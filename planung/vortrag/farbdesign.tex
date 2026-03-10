@@ -1,6 +1,31 @@
-\documentclass[tikz]{standalone}
+% =============================================================================
+% AMR Farbdesign - DIN A4 Querformat
+% Build: xelatex farbdesign.tex
+% =============================================================================
+\documentclass[a4paper, landscape]{article}
 
+% Erzwingt ein randloses DIN A4 Format (297mm x 210mm)
+\usepackage[margin=0pt]{geometry}
+\usepackage{tikz}
 \usepackage{xcolor}
+\usepackage{iftex}
+\usepackage{hyperref}
+
+% PDF direkt im Vollbildmodus oeffnen
+\hypersetup{pdfpagemode=FullScreen}
+
+% Schriftarten-Weiche (Fira Sans/Mono wenn mit XeLaTeX kompiliert)
+\ifxetex
+  \usepackage{fontspec}
+  \setsansfont{Fira Sans}
+  \setmonofont{Fira Mono}
+\else
+  \usepackage[T1]{fontenc}
+  \renewcommand{\familydefault}{\sfdefault}
+\fi
+
+% Seitenzahlen ausblenden
+\pagestyle{empty}
 
 % Farbdefinitionen im HEX-Format
 \definecolor{BgBase}{HTML}{0B131E}
@@ -10,38 +35,42 @@
 \definecolor{StatSucc}{HTML}{00FF66}
 \definecolor{StatCrit}{HTML}{FF2A40}
 
-\begin{document}
+\begin{document}%
+\noindent%
+\begin{tikzpicture}[x=1mm, y=-1mm]
 
-\begin{tikzpicture}[x=1pt, y=-1pt]
+  % Container-Hintergruende (A4 Format exakt ausfuellen: 297 x 210 mm)
+  \fill[BgBase] (0,0) rectangle (297,210);
+  \fill[BgPanel, rounded corners=4mm] (10,10) rectangle (287,200);
 
-  % Container-Hintergründe
-  \fill[BgBase, rounded corners=12pt] (0,0) rectangle (600,730);
-  \fill[BgPanel, rounded corners=8pt] (20,20) rectangle (580,710);
+  % Titel und Untertitel
+  \node[anchor=base west, text=AccPrim, font=\ttfamily\bfseries\Huge] at (20,30) {AMR DASHBOARD THEME};
+  \node[anchor=base west, text=TextSec, font=\sffamily\Large] at (20,40) {Corporate Design \& Farbpalette};
 
-  % Titel
-  \node[anchor=base west, text=AccPrim, font=\ttfamily\bfseries\Large] at (50,70) {AMR DASHBOARD THEME};
-
-  % Makro für einheitliche Farbfelder
-  % Parameter: 1=y-Offset, 2=Fill, 3=Stroke, 4=Var-Name, 5=Hex-Text, 6=RGB-Text
-  \def\paletteentry#1#2#3#4#5#6{
-    \begin{scope}[shift={(50,#1)}]
-      \filldraw[fill=#2, draw=#3, line width=1pt, rounded corners=8pt] (0,0) rectangle (70,70);
-      \node[anchor=base west, text=AccPrim, font=\sffamily\bfseries\large] at (95,25) {#4};
-      \node[anchor=base west, text=TextSec, font=\ttfamily] at (95,45) {#5};
-      \node[anchor=base west, text=TextSec, font=\ttfamily] at (95,65) {#6};
+  % Makro fuer einheitliche Farbfelder (Grid-basiert)
+  % Parameter: 1=x, 2=y, 3=Fill, 4=Stroke, 5=Var-Name, 6=Hex-Text, 7=RGB-Text
+  \def\paletteentry#1#2#3#4#5#6#7{
+    \begin{scope}[shift={(#1,#2)}]
+      % Farbquadrat (30x30 mm)
+      \filldraw[fill=#3, draw=#4, line width=1pt, rounded corners=3mm] (0,0) rectangle (30,30);
+      % Textbeschriftungen rechts daneben
+      \node[anchor=base west, text=AccPrim, font=\sffamily\bfseries\Large] at (35,10) {#5};
+      \node[anchor=base west, text=TextSec, font=\ttfamily\large] at (35,20) {#6};
+      \node[anchor=base west, text=TextSec, font=\ttfamily\large] at (35,30) {#7};
     \end{scope}
   }
 
-  % Rendering der Paletten-Einträge
-  \paletteentry{110}{BgBase}{TextSec}{--bg-base}{HEX: \#0B131E | Hintergrund (Basis)}{RGB: 11, 19, 30}
-  \paletteentry{210}{BgPanel}{TextSec}{--bg-panel}{HEX: \#111D2B | Hintergrund (Panel)}{RGB: 17, 29, 43}
-  \paletteentry{310}{TextSec}{TextSec}{--text-secondary}{HEX: \#517C96 | Text (Label)}{RGB: 81, 124, 150}
+  % Rendering der Paletten-Eintraege (2 Spalten, 3 Zeilen)
 
-  % Leuchtende Akzentfarben nutzen dieselbe Farbe für Fill und Stroke
-  \paletteentry{410}{AccPrim}{AccPrim}{--accent-primary}{HEX: \#00E5FF | Akzent (Daten)}{RGB: 0, 229, 255}
-  \paletteentry{510}{StatSucc}{StatSucc}{--status-success}{HEX: \#00FF66 | Status (Aktiv)}{RGB: 0, 255, 102}
-  \paletteentry{610}{StatCrit}{StatCrit}{--status-critical}{HEX: \#FF2A40 | Aktion (Kritisch)}{RGB: 255, 42, 64}
+  % Spalte 1: x = 20
+  \paletteentry{20}{60}{BgBase}{TextSec}{--bg-base}{HEX: \#0B131E | Hintergrund (Basis)}{RGB: 11, 19, 30}
+  \paletteentry{20}{105}{BgPanel}{TextSec}{--bg-panel}{HEX: \#111D2B | Hintergrund (Karten/Panels)}{RGB: 17, 29, 43}
+  \paletteentry{20}{150}{TextSec}{BgBase}{--text-sec}{HEX: \#517C96 | Text (Sekundaer) \& Rahmen}{RGB: 81, 124, 150}
 
-\end{tikzpicture}
+  % Spalte 2: x = 155
+  \paletteentry{155}{60}{AccPrim}{BgBase}{--acc-prim}{HEX: \#00E5FF | Akzent (Primaer) \& Linien}{RGB: 0, 229, 255}
+  \paletteentry{155}{105}{StatSucc}{BgBase}{--stat-succ}{HEX: \#00FF66 | Status: Erfolg / Aktiv}{RGB: 0, 255, 102}
+  \paletteentry{155}{150}{StatCrit}{BgBase}{--stat-crit}{HEX: \#FF2A40 | Status: Kritisch / Fehler}{RGB: 255, 42, 64}
 
+\end{tikzpicture}%
 \end{document}
