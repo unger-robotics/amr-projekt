@@ -1,5 +1,5 @@
 # pre-commit Konfiguration fuer amr-projekt
-# Installation: pip3 install pre-commit && pre-commit install
+# Installation: .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pre-commit install
 # Manuell: pre-commit run --all-files
 repos:
   # Ruff: Python Linting + Format-Check

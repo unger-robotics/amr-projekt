@@ -254,7 +254,7 @@ clang-format --dry-run --Werror amr/mcu_firmware/drive_node/src/*.cpp amr/mcu_fi
 pre-commit run --all-files         # Alle Hooks (ruff, mypy, clang-format, eslint, trailing-whitespace)
 ```
 
-Einmalig einrichten: `pip3 install pre-commit && pre-commit install`
+Einmalig einrichten: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pre-commit install`
 
 ### Tests und Validierung
 
@@ -389,9 +389,8 @@ Planung und Betrieb: `planung/` enthaelt Testanleitungen, Messprotokolle, System
 - Nav-Struktur: Startseite, Erste Schritte (3), Architektur (3), Firmware (3), ROS 2 (3), Referenz (2)
 
 ```bash
-# Lokal testen
-pip install mkdocs-material mkdocs-minify-plugin pymdown-extensions
-mkdocs serve --dev-addr 0.0.0.0:8000
+# Lokal testen (mkdocs-material und mkdocs-minify-plugin stehen in requirements-dev.txt)
+.venv/bin/mkdocs serve --dev-addr 0.0.0.0:8000
 
 # Build pruefen
 mkdocs build --strict

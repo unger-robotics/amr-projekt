@@ -354,7 +354,7 @@ cd dashboard && npm run lint
 pre-commit run --all-files
 ```
 
-Einmalig: `pip3 install pre-commit && pre-commit install`
+Einmalig: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pre-commit install`
 
 ## Dokumentation
 

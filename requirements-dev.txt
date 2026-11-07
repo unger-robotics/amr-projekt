@@ -1,12 +1,15 @@
-# Entwicklungs- und Pruefwerkzeuge auf dem Host (Python 3.13, .venv)
+# Entwicklungs- und Pruefwerkzeuge auf dem Host (Python 3.13 oder neuer, .venv)
 #
 # Installation:
 #   python3 -m venv .venv
 #   .venv/bin/pip install -r requirements-dev.txt
+#   .venv/bin/pre-commit install            # Git-Hook aus .pre-commit-config.yaml
 #
 # Verwendung:
 #   .venv/bin/python -m pytest tests/       # T-09 can_dbc_check (K2), bag_check (K7-V)
 #   ./scripts/can_generate.sh               # C-Code und Signalkatalog aus der DBC
+#   .venv/bin/mkdocs serve                  # Dokumentation lokal (mkdocs.yml)
+#   .venv/bin/mypy --config-file mypy.ini   # Typpruefung wie im pre-commit-Hook
 #
 # Diese Datei betrifft nur den Host. Die ROS-2-Laufzeit im Container hat eigene
 # Abhaengigkeiten (amr/docker/Dockerfile). cantools wird dort erst mit
@@ -15,5 +18,9 @@
 # (reference_bags.yaml); ohne PyYAML wird sie uebersprungen.
 
 cantools==43.0.2
+mkdocs-material==9.8.1
+mkdocs-minify-plugin==0.8.0
+mypy==2.4.1
+pre-commit==4.7.0
 pytest==9.1.1
 PyYAML==6.0.3
