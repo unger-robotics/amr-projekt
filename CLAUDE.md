@@ -10,17 +10,27 @@ Kurzarchitektur:
 - Raspberry Pi 5 als ROS2-, SLAM-, Navigation- und Integrationsrechner
 - XIAO ESP32-S3 Drive-Node fuer Antrieb, PID, Odometrie und LED
 - XIAO ESP32-S3 Sensor-Node fuer Ultraschall, Cliff, IMU, Batterie und Servo
-- Verbindung zwischen Pi 5 und MCU-Knoten ueber micro-ROS/UART und CAN-Bus (Dual-Path)
+- Verbindung zwischen Pi 5 und MCU-Knoten ueber micro-ROS/UART; CAN-Bus parallel fuer Telemetrie und Notstopp-Direktpfad (kein CAN-Fahrbefehlspfad, siehe Architektur)
 
 ## Arbeitsregeln
 
 - Sprache: Deutsch im wissenschaftlich-technischen Stil
 - In Markdown-Dateien keine UTF-8-Umlaute, sondern ae, oe, ue, ss (gilt fuer Git-Markdown; in LaTeX-/Pandoc-Quelltexten der Projektarbeit sind UTF-8-Umlaute zulaessig)
-- udev-Seriennummern fuer die ESP32-S3-Zuordnung stehen in docs/serial_port_management.md
+- ESP32-S3-Zuordnung per udev: Ablauf in docs/serial_port_management.md; die Seriennummern liest `amr/scripts/udev_setup.sh` selbst aus (lokal in `/etc/udev/rules.d/99-amr-mcu.rules`, nicht im Repository)
 - Terminologie konsistent beibehalten
 - Keine Annahmen ueber ungelesene Dateien, Messwerte oder Hardware-Zustaende treffen
 - Kleine, pruefbare Aenderungen bevorzugen
 - Folgen fuer Architektur, Schnittstellen und Sicherheit explizit beachten
+
+## Oeffentliches Repository
+
+Das Repository ist auf GitHub oeffentlich, `docs/` erscheint zusaetzlich auf GitHub Pages. Was einmal gepusht ist, bleibt ueber Historie, Forks und Caches abrufbar, auch nach dem Loeschen.
+
+- Nie committen: API-Schluessel, Tokens, Passwoerter, private IP-Adressen, WLAN-SSIDs, Host- und Benutzernamen der Arbeitsrechner, Geraeteseriennummern und MAC-Adressen, Standort- und Personendaten, Beleg- und Zahlungsnummern
+- Schluessel nur in `amr/docker/.env` (per `.gitignore` ausgeschlossen) oder in der Shell-Umgebung ablegen; im Code nur ueber Umgebungsvariablen lesen; in Ausgaben hoechstens die letzten vier Zeichen zeigen
+- In Doku und Beispielen Platzhalter verwenden (`<pi-ip>`, `<ssid>`, `<user>`), Hostname `amr.local` ist zulaessig
+- Lokale vertrauliche Dokumente (Sicherheits- und Auditberichte, Kosten) ueber `.gitignore` oder `.git/info/exclude` ausschliessen; offene Schwachstellen nicht im Detail in oeffentliche Dokumente schreiben, dort genuegen Betriebshinweise
+- Vor jedem Commit `git status` und `git diff --cached` pruefen; `scripts/sync/push-to-github.sh` nimmt mit `git add -A` alles auf
 
 ## Freigaberegeln fuer Hardwaretests
 
@@ -85,10 +95,12 @@ Normierte Begriffe in allen Dokumenten konsistent verwenden:
   IMU, Ultraschall, Cliff, Batterie, Servo
 
 [Beide ESP32-S3] --CAN-Bus 1 Mbit/s (optional)--> can_bridge_node im Container
+[Sensor-Node] --CAN 0x120 Kante, 0x141 Batterieabschaltung--> [Drive-Node] (ohne Pi 5)
 ```
 
 - MCU Dual-Core: Core 0 = micro-ROS Executor, Core 1 = Echtzeit-Datenerfassung + CAN
-- Dual-Path-Redundanz: Prio 1 micro-ROS/UART → Prio 2 CAN-Fallback (UART > 500 ms Timeout) → Prio 3 Firmware-Stopp (tv=0, tw=0). Pi 5 ist fuer Notstopp nicht erforderlich
+- Stopp-Pfade (Ist-Stand): (1) `cliff_safety_node` auf dem Pi 5 ueber micro-ROS, (2) CAN-Direktpfad Sensor-Node → Drive-Node (0x120 Kante, 0x141 Batterieabschaltung), (3) Firmware-Stopp bei > 500 ms ohne `/cmd_vel` (tv=0, tw=0). Pfade 2 und 3 brauchen den Pi 5 nicht
+- Fahrbefehle laufen nur ueber micro-ROS. Einen CAN-Fahrbefehlspfad mit Arbitrierung micro-ROS → CAN → Stopp gibt es noch nicht (OP-08 in `docs/anforderungsliste-L1.md`, geplant K5/SIA-11). Doku nicht als umgesetzt darstellen
 - `full_stack.launch.py` orchestriert alle ROS2-Nodes (micro-ROS Agents, SLAM, Nav2, Dashboard, Vision)
 - Vision-Pipeline: Host-seitiger Hailo-8L Runner (HTTPS MJPEG) → UDP → Docker-Receiver → Gemini Cloud mit Sensorfusion (Ultraschall + LiDAR, optional, Frische-Pruefung 5 s)
 - Vision-Toggle: Dashboard AI-Schalter steuert Broadcast-Gate in Bridge + `/vision/enable` Topic fuer TTS
@@ -151,7 +163,7 @@ except ImportError:
 - PlatformIO CLI (MCU-Firmware)
 - Node.js 20+ (Dashboard)
 - mkcert (HTTPS-Zertifikate fuer Dashboard)
-- `GEMINI_API_KEY` in Host-Umgebung (fuer Vision und TTS; nicht fuer Sprachsteuerung)
+- Optional `GEMINI_API_KEY` (Gemini-Szenenanalyse in `use_vision`, Gemini Audio-STT in `use_voice`); Hailo-Runner und TTS (gTTS) brauchen keinen Schluessel
 
 ## Build-Befehle
 
@@ -224,7 +236,7 @@ python3 -c "import serial,time;[exec('s=serial.Serial(p,921600);s.dtr=False;s.rt
 cd ~/amr-projekt/amr/docker
 ./run.sh ros2 launch my_bot full_stack.launch.py use_dashboard:=True use_camera:=True use_vision:=True use_audio:=True use_respeaker:=True use_tts:=True use_voice:=True
 
-# T3: Hailo-8L Vision auf dem Host (Python 3.13, erfordert GEMINI_API_KEY)
+# T3: Hailo-8L Vision auf dem Host (Python 3.13, ohne API-Schluessel)
 cd ~/amr-projekt
 python3 amr/scripts/host_hailo_runner.py
 
@@ -240,7 +252,7 @@ T1 ist einmalig (Reset + Pruefung), T2-T4 sind langlebige Prozesse in separaten 
 ```bash
 cd projektarbeit/latex/ && make        # Projektarbeit PDF (2x pdflatex)
 cd projektarbeit/latex/ && make once   # Schnelldurchlauf (1x)
-cd hardware/latex/ && make             # Hardware-Spezifikation PDF
+cd hardware/latex/ && make             # Hardware-Spezifikation PDF (Quellen nur lokal, gitignored)
 cd planung/vortrag/ && make            # Beamer-Vortrag PDF
 ```
 
@@ -258,10 +270,14 @@ Einmalig einrichten: `python3 -m venv .venv && .venv/bin/pip install -r requirem
 
 ### Tests und Validierung
 
-Keine automatisierten Unit-Tests — Validierung erfolgt experimentell ueber ROS2-Testknoten auf dem Pi 5 (V-Modell-Phasenplan):
+Automatisierte Tests gibt es nur auf dem Host, ohne Hardware: `.venv/bin/python -m pytest tests/` (CAN-DBC-Pruefung T-09 und `bag_check`). GitHub Actions fuehrt die DBC-Pruefung bei Aenderungen an `hardware/can-bus/`, `scripts/can_*` oder `tests/` aus (`.github/workflows/can-dbc-check.yml`); `./scripts/can_generate.sh` erzeugt C-Code und Signalkatalog aus der DBC.
+
+Die uebrige Validierung erfolgt experimentell ueber ROS2-Testknoten auf dem Pi 5 (V-Modell-Phasenplan). Aktorik- und Fahrtests nur nach Freigabe (siehe Freigaberegeln):
 
 ```bash
 cd amr/docker/
+./run.sh ros2 run my_bot baseline_snapshot --mode can --duration 120 --name <name>  # Baseline (passiv)
+./run.sh ros2 run my_bot bag_check /amr_bags/<JJJJMMTT_HHMM>_<szene>               # Referenzaufnahme pruefen
 ./run.sh ros2 run my_bot motor_test          # Motortest
 ./run.sh ros2 run my_bot encoder_test        # Encoder-Validierung
 ./run.sh ros2 run my_bot pid_tuning          # PID-Abstimmung
@@ -287,11 +303,9 @@ Testprozeduren und erwartete Messwerte: `planung/testanleitung_phase*.md` und `p
 ```bash
 # Projekt-Abhaengigkeiten aktualisieren (npm, pip, PlatformIO, Docker, ROS2-Image)
 ./scripts/update_dependencies.sh
-
-# Systemwartung mit AMR-Diagnose (Temperatur, Speicher, Services, USB, EEPROM)
-sudo ./scripts/rover_wartung.sh            # Vollstaendig mit apt-Updates
-sudo ./scripts/rover_wartung.sh --check    # Nur Diagnose, keine Aenderungen
 ```
+
+Ein Wartungsskript fuer das Host-System gibt es nicht mehr (`rover_wartung.sh` entfernt). Host-Updates per `apt` nur ausserhalb von Messkampagnen einspielen und vorher pruefen, ob Hailo-Treiber und Kamera-Bridge zum neuen Kernel passen.
 
 ## Code-Style-Kurzreferenz
 
@@ -305,14 +319,18 @@ sudo ./scripts/rover_wartung.sh --check    # Nur Diagnose, keine Aenderungen
 - `amr/mcu_firmware/drive_node/` — ESP32-S3 Firmware Antrieb (eigene CLAUDE.md in `amr/mcu_firmware/`)
 - `amr/mcu_firmware/sensor_node/` — ESP32-S3 Firmware Sensorik
 - `amr/pi5/ros2_ws/src/my_bot/` — ROS2 ament_python-Paket (Launch, Knoten, Config)
-- `amr/docker/` — Dockerfile, docker-compose.yml, run.sh, verify.sh
+- `amr/docker/` — Dockerfile, docker-compose.yml (Pi), docker-compose.dev.yml (ohne Roboter), run.sh, verify.sh
 - `amr/scripts/` — Validierungsskripte, ROS2-Runtime-Knoten, Host-Only-Tools
-- `scripts/` — Wartungsskripte (update_dependencies.sh, rover_wartung.sh)
+- `scripts/` — update_dependencies.sh, CAN-Generator (`can_generate.sh`, `can_model.py`, `can_signalkatalog.py`), Sync-Skripte
 - `docs/` — MkDocs-Quelldateien (Online-Doku) + Architektur-, Build-, System- und Validierungsdokumentation
+- `docs/plan/` — Phasenplan K0–K10, Arbeitsplaene, Berichte (K7-V)
 - `dashboard/` — React/Vite Benutzeroberflaeche
 - `projektarbeit/` — Projektarbeit (Markdown-Kapitel + LaTeX)
 - `planung/vortrag/` — Beamer-Praesentationen
-- `hardware/` — Hardware-Spezifikationen + LaTeX-Dokument
+- `hardware/` — Hardware-Spezifikationen; `hardware/can-bus/amr_vehicle.dbc` ist die CAN-Signaldatenbank (Single Source of Truth). `hardware/latex/` und `hardware/kosten/` sind nur lokal (gitignored)
+- `validation/` — Messdaten und Auswertungen je Pruefung (P-CAN2, P-AD1)
+- `tests/` — pytest auf dem Host (CAN-DBC, bag_check)
+- `transfer/` — Eingangsordner fuer Auftraege; uebernommene Inhalte gehoeren nach `docs/plan/` bzw. `validation/`
 
 Detaillierte CLAUDE.md fuer Teilbereiche: `amr/CLAUDE.md`, `amr/mcu_firmware/CLAUDE.md` und `dashboard/CLAUDE.md`.
 
@@ -333,7 +351,11 @@ Detaillierte CLAUDE.md fuer Teilbereiche: `amr/CLAUDE.md`, `amr/mcu_firmware/CLA
 
 ## Umgebungsvariablen
 
-- `GEMINI_API_KEY`: Erforderlich fuer Vision (`use_vision`), TTS (`use_tts`) und Gemini Audio-STT in der Sprachsteuerung (`use_voice` mit `use_gemini_stt:=True`). Wird via `docker-compose.yml` aus der Host-Umgebung in den Container durchgereicht (`${GEMINI_API_KEY:-}`). Ohne Key starten Vision/TTS mit Fehler; Sprachsteuerung faellt automatisch auf lokales faster-whisper zurueck (offline, kein API-Key noetig).
+Alle Werte kommen aus der Host-Umgebung oder aus `amr/docker/.env` (gitignored) und werden ueber `docker-compose.yml` in den Container durchgereicht. Werte nie in versionierte Dateien schreiben (siehe Abschnitt "Oeffentliches Repository").
+
+- `GEMINI_API_KEY`: Erforderlich fuer `gemini_semantic_node` (Szenenanalyse in `use_vision`); ohne Key bricht dieser Knoten mit Fehler ab, die Hailo-Detektion laeuft weiter. Optional fuer Gemini Audio-STT in `use_voice` (`use_gemini_stt:=True`); ohne Key faellt die Sprachsteuerung auf lokales faster-whisper zurueck. Nicht noetig fuer `host_hailo_runner.py` und `tts_speak_node` (gTTS, braucht Internet); ohne Key spricht TTS nur Kommando-Antworten von `/tts/speak`, keine Szenenanalyse
+- `GEMINI_VISION_MODEL`, `GEMINI_VOICE_MODEL`, `GEMINI_MODEL`, `GEMINI_THINKING_BUDGET`, `GEMINI_REQUEST_INTERVAL`: optionale Modell- und Taktvorgaben (Default-Modell `gemini-2.5-flash`)
+- `OPENWEATHER_API_KEY`, `AMR_LOCATION`: optional fuer Sprachbefehle zu Wetter und Standort; den Standort nur in `.env` setzen
 
 ## Bekannte Fallstricke
 
@@ -352,6 +374,8 @@ Detaillierte CLAUDE.md fuer Teilbereiche: `amr/CLAUDE.md`, `amr/mcu_firmware/CLA
 - **Gemini-Quota (Free-Tier)**: Die Kontingente (RPM, RPD) haengen vom Modell ab. Standard des `gemini_semantic_node` ist `gemini-2.5-flash`, `GEMINI_VISION_MODEL` (Host-Umgebung oder `amr/docker/.env`) waehlt ein anderes. Bei 8s-Intervall (~450 Req/h) kann das Tageslimit nach wenigen Stunden erreicht sein. Symptom: `429 RESOURCE_EXHAUSTED` in Logs, Dashboard zeigt dauerhaft "Warte auf Vision-Pipeline...". Quota-Status pruefen unter https://aistudio.google.com/
 - **Vision-Pipeline stille Fehler**: `gemini_semantic_node` scheitert still wenn `/camera/image_raw` fehlt (v4l2_camera_node abgestuerzt) oder Gemini-Quota erschoepft. Warn-Log fuer fehlendes Kamerabild seit 03.04.2026 eingebaut (gedrosselt 10s)
 - **Referenzaufnahmen nur im dev-Container abspielen**: Bags in `~/amr_bags/` enthalten `/cmd_vel`, `/nav_cmd_vel` und `/dashboard_cmd_vel`. Im Pi-Container `amr_ros2` (Host-Netz, Domain 0) erreicht eine Wiedergabe den Fahrkern. Abspielen nur mit `amr/docker/docker-compose.dev.yml` (isoliert, Domain 42, localhost only; auf dem Pi `up -d --no-build`, nie `build`). Aufnahme und Pruefung: `amr/scripts/record_reference_bags.sh`, `bag_check` (`docs/ros2/referenz-bags.md`)
+- **CAN-Bridge und micro-ROS publizieren dieselben Topics**: `can_bridge_node` (`use_can:=True`) publiziert `/imu`, `/range/front`, `/cliff`, `/battery` und `/battery_shutdown` parallel zu den micro-ROS-Agents. Bei Messungen nur eine Quelle aktiv lassen, sonst ist die Herkunft der Daten nicht bestimmbar
+- **CAN-Empfang am Pi 5 (MCP2515)**: Der Controller verliert Frames im Burst (Empfangsueberlauf, `rx_over_errors`), vor allem 0x200. Befund und Werte in `validation/P-CAN2/P-CAN2-A.md`; Tausch auf MCP2518FD in K3 vorgesehen
 
 ## Harte Randbedingungen
 
@@ -369,13 +393,17 @@ Technische Referenzen in `docs/`:
 - `firmware.md` — MCU-Firmware-Details
 - `dashboard.md` — Dashboard-Architektur und WebSocket-Protokoll
 - `vision_pipeline.md` — Hailo/Gemini Vision-Pipeline mit Sensorfusion
-- `serial_port_management.md` — udev-Regeln und Seriennummern
+- `serial_port_management.md` — udev-Regeln, Symlinks, DTR/RTS-Reset
 - `robot_parameters.md` — Physikalische Parameter (Raddurchmesser, PID, Batterie)
 - `build_and_deploy.md`, `validation.md`, `quality_checks.md` — Build, Validierung, Qualitaet
+- `anforderungsliste-L1.md` — Anforderungen (SIA, NFA, SA) und offene Punkte (OP)
+- `architecture/zielarchitektur.md`, `architecture/can-signalkatalog.md` — Zielbild K0–K10, CAN-Signale
+- `plan/phasenplan-v2.md` — Ausbau in zwei Makrozyklen (K0–K10)
+- `ros2/referenz-bags.md` — Referenzaufnahmen und `bag_check`
 
 Schreibstil und Literatur: `docs/projektarbeit_style.md`, `docs/literature_workflow.md`
 
-Planung und Betrieb: `planung/` enthaelt Testanleitungen, Messprotokolle, Systemdokumentation, Benutzerhandbuch und Netzwerkkonfiguration
+Planung und Betrieb: `planung/` enthaelt Testanleitungen, Messprotokolle, Systemdokumentation und Benutzerhandbuch. `planung/Netzwerkkonfiguration.md` liegt nur lokal (gitignored). Referenzwerte und Regressionsschwellen: `planung/baseline_k0_referenzwerte.md`
 
 ## Online-Dokumentation (MkDocs Material + GitHub Pages)
 
@@ -386,7 +414,8 @@ Planung und Betrieb: `planung/` enthaelt Testanleitungen, Messprotokolle, System
 - Deployment: `.github/workflows/deploy-docs.yml` (GitHub Actions, Trigger bei docs/** oder mkdocs.yml)
 - Sitemap: automatisch generiert, in Google Search Console eingereicht
 - Mermaid-Diagramme: `<br>` statt `<br/>`, keine Bindestriche in Subgraph-IDs, `<-->` nur im Systemdiagramm (getestet)
-- Nav-Struktur: Startseite, Erste Schritte (3), Architektur (3), Firmware (3), ROS 2 (3), Referenz (2)
+- Nav-Struktur (`nav:` in `mkdocs.yml`): Startseite, Erste Schritte, Architektur, Firmware, ROS 2, Benutzeroberflaeche, Betrieb, Validierung, Referenz. Neue Seiten dort eintragen, sonst fehlen sie im Menue
+- `mkdocs.yml` hat kein `exclude_docs`: Jede Datei unter `docs/` wird auf GitHub Pages ausgeliefert, auch ohne Eintrag in `nav:` (z. B. `docs/plan/`)
 
 ```bash
 # Lokal testen (mkdocs-material und mkdocs-minify-plugin stehen in requirements-dev.txt)
@@ -404,4 +433,4 @@ mkdocs build --strict
 ./scripts/sync/sync_from_mac.sh mac                      # Medien ← Mac
 ```
 
-Code wird ueber GitHub synchronisiert, grosse Mediendateien direkt via rsync zwischen Pi 5 und Mac(s).
+Code wird ueber GitHub synchronisiert, grosse Mediendateien direkt via rsync zwischen Pi 5 und Mac(s). `push-to-github.sh` nimmt mit `git add -A` alle Aenderungen auf; vorher `git status` pruefen (oeffentliches Repository).
