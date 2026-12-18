@@ -88,6 +88,9 @@ dashboard/dist/
 amr/docker/.env
 *.pem
 
+# Lokale Netzwerk- und Zugangskonfiguration (Hosts, WLAN-Profile, SSH), nicht oeffentlich
+planung/Netzwerkkonfiguration.md
+
 # Logs
 hailort.log
 *.log

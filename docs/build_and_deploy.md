@@ -163,17 +163,22 @@ print('Warte 2s auf Boot...')
 
 ## Gemini API-Schluessel
 
-Fuer Vision (Hailo + Gemini), TTS-Sprachausgabe und Sprachsteuerung wird ein Gemini API-Schluessel benoetigt.
+Ein Gemini API-Schluessel wird fuer die Gemini-Szenenanalyse (`gemini_semantic_node` in `use_vision`) benoetigt und optional fuer Gemini Audio-STT in der Sprachsteuerung (ohne Schluessel faellt sie auf lokales faster-whisper zurueck). Hailo-Runner und TTS-Sprachausgabe (gTTS) kommen ohne Schluessel aus.
 
 ```bash
-# Neuen Gemini API-Schluessel erstellen unter https://aistudio.google.com/apikey
-# Genutztes Modell: gemini-2.0-flash-lite (Semantic Vision und TTS; Voice nutzt Gemini Audio-STT primaer / faster-whisper Fallback)
+# Schluessel erstellen unter https://aistudio.google.com/apikey
+# Ablage nur in amr/docker/.env (per .gitignore ausgeschlossen), Rechte 600:
+#   GEMINI_API_KEY=<schluessel>
+chmod 600 amr/docker/.env
 
-# Schluessel anzeigen
-cat ~/amr-projekt/scripts/.gemini_api.key
+# Pruefen, ohne den Schluessel auszugeben (nur die letzten vier Zeichen)
+echo "...${GEMINI_API_KEY: -4}"
 
-# Schluessel wird via docker-compose.yml als GEMINI_API_KEY in den Container durchgereicht
+# docker-compose.yml reicht GEMINI_API_KEY in den Container durch.
+# Modell: Default gemini-2.5-flash, aenderbar ueber GEMINI_VISION_MODEL bzw. GEMINI_VOICE_MODEL
 ```
+
+Den Schluessel nie im Klartext ausgeben, in Dateien des Repositorys schreiben oder als URL-Parameter in Logs gelangen lassen.
 
 ## Vollstart (alle Subsysteme, vier Terminals)
 
@@ -182,7 +187,7 @@ Dieser Ablauf startet das Gesamtsystem fuer den Live-Betrieb mit SLAM, Kamera, D
 ### Voraussetzungen
 
 - Das HEF-Modell liegt unter `hardware/models/yolov8s.hef`.
-- `GEMINI_API_KEY` ist in der Host-Umgebung gesetzt (siehe oben).
+- `GEMINI_API_KEY` ist in `amr/docker/.env` oder der Host-Umgebung gesetzt (siehe oben), sonst laeuft die Szenenanalyse nicht.
 - Das Docker-Image ist aktuell (`docker compose build`).
 - Kein anderer Prozess blockiert die seriellen Ports.
 - Auf dem Drive-Knoten laeuft die korrekte Firmware, nicht `led_test`.

@@ -796,7 +796,7 @@ class WebSocketServer:
 
     def _handle_location(self):
         """Ermittelt Standort via AMR_LOCATION oder IP-Geolocation, kombiniert mit Odometrie."""
-        # Bevorzugt: konfigurierter Standort (z.B. AMR_LOCATION="Wuppertal Vohwinkel")
+        # Bevorzugt: konfigurierter Standort (z.B. AMR_LOCATION="Musterstadt Nord")
         configured = os.environ.get("AMR_LOCATION", "").strip()
         geo_text = ""
         if configured:
@@ -852,7 +852,7 @@ class WebSocketServer:
         # Standort aus AMR_LOCATION (Stadtname), Fallback Nuernberg-Koordinaten
         location = os.environ.get("AMR_LOCATION", "").strip()
         if location:
-            # Erster Teil vor Komma als Stadtname (z.B. "Wuppertal" aus "Wuppertal Vohwinkel")
+            # Erster Teil vor Komma als Stadtname (z.B. "Musterstadt" aus "Musterstadt Nord")
             city_query = location.split(",")[0].split()[0]
             url = (
                 f"https://api.openweathermap.org/data/2.5/weather"

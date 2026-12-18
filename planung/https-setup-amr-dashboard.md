@@ -36,10 +36,10 @@ Dann auf **einem** Mac das Zertifikat erzeugen (siehe Abschnitt "Zertifikat gene
 
 ```bash
 # Auf dem mac – CA-Pfad:
-# /Users/jan/Library/Application Support/mkcert
+# ~/Library/Application Support/mkcert   (Ausgabe von: mkcert -CAROOT)
 
 # CA-Datei vom mac auf das MacBook kopieren und importieren:
-scp jan@mac.local:"/Users/jan/Library/Application Support/mkcert/rootCA.pem" ~/Downloads/rootCA-mac.pem
+scp <user>@mac.local:"Library/Application Support/mkcert/rootCA.pem" ~/Downloads/rootCA-mac.pem
 sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/Downloads/rootCA-mac.pem
 ```
 
@@ -60,9 +60,9 @@ Das Zertifikat muss alle moeglichen Zugriffswege enthalten. Bei wechselnden Netz
 ```bash
 # Auf dem Mac, der die CA besitzt:
 mkcert amr.local \
-       192.168.1.24 \
-       10.0.0.1 \
-       172.20.10.2 \
+       <pi-ip-wlan> \
+       <pi-ip-ethernet> \
+       <pi-ip-hotspot> \
        localhost \
        127.0.0.1
 ```
@@ -72,9 +72,9 @@ Erklaerung der SANs (Subject Alternative Names):
 | SAN          | Netzwerk        | Bemerkung                      |
 |--------------|-----------------|--------------------------------|
 | amr.local    | alle            | mDNS – funktioniert immer      |
-| 192.168.1.24 | Home-WLAN       | statisch oder DHCP-Reservation |
-| 10.0.0.1     | Ethernet direkt | falls Point-to-Point genutzt   |
-| 172.20.10.x  | iPhone-Hotspot  | typischer Hotspot-Bereich      |
+| `<pi-ip-wlan>` | Home-WLAN     | statisch oder DHCP-Reservation |
+| `<pi-ip-ethernet>` | Ethernet direkt | falls Point-to-Point genutzt |
+| `<pi-ip-hotspot>` | iPhone-Hotspot | typischer Bereich 172.20.10.x |
 | localhost    | Pi lokal        | lokale Entwicklung             |
 | 127.0.0.1    | Pi lokal        | lokale Entwicklung             |
 

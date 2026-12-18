@@ -14,7 +14,7 @@ description: Schritt-fuer-Schritt Ersteinrichtung der AMR-Plattform.
 - PlatformIO CLI (`pip install platformio`)
 - Node.js 20+ (fuer das Dashboard)
 - mkcert (HTTPS-Zertifikate)
-- `GEMINI_API_KEY` in der Host-Umgebung (fuer Vision und TTS; nicht fuer Sprachsteuerung)
+- Optional `GEMINI_API_KEY` in `amr/docker/.env` (Gemini-Szenenanalyse in `use_vision`, Gemini Audio-STT in `use_voice`; Hailo-Runner und TTS brauchen keinen Schluessel)
 
 ### Gruppenzugehoerigkeit
 

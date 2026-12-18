@@ -5,13 +5,15 @@
 # Verwendung: ./scripts/sync/sync_to_mac.sh [ZIEL]
 #   ZIEL: mac, book (alias mbp), all (Standard: all)
 #
-# Hosts (aus ~/.ssh/config):
-#   mac         = 192.168.1.210 (iMac)
-#   book / mbp  = mbp.local (MacBook, Bonjour-Name statt fester IP)
+# Hosts sind SSH-Aliase aus ~/.ssh/config (Adressen stehen nur dort):
+#   mac         = iMac
+#   book / mbp  = MacBook
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-REMOTE_BASE="/Users/jan/daten/projekts/amr-projekt"
+# Zielpfad relativ zum Home-Verzeichnis auf dem Mac (rsync host:pfad),
+# ueberschreibbar per AMR_SYNC_REMOTE_BASE
+REMOTE_BASE="${AMR_SYNC_REMOTE_BASE:-daten/projekts/amr-projekt}"
 
 sync_to_host() {
     local host="$1"

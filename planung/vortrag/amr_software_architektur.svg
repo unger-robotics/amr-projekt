@@ -178,7 +178,7 @@
     <rect width="240" height="70" class="node" style="stroke: #00FF66;" />
     <text x="15" y="25" class="node-text" fill="#00FF66">Frontend (Vite)</text>
     <text x="15" y="45" class="sub-text">Port: TCP 5173</text>
-    <text x="15" y="60" class="status-text">http://192.168.1.24</text>
+    <text x="15" y="60" class="status-text">https://amr.local:5173</text>
   </g>
 
 </svg>

@@ -14,10 +14,17 @@ Stabile und konfliktarme Nutzung der seriellen Schnittstellen fuer Drive-Knoten,
 
 Beide ESP32-S3 (Seeed Studio XIAO) haben identische USB VID/PID. Die Linux-Enumeration (`/dev/ttyACM0` vs `/dev/ttyACM1`) ist nicht-deterministisch. Loesung: udev-Regeln basierend auf der Hardware-Seriennummer (`ATTRS{serial}`), die stabile Symlinks erzeugen.
 
-| Symlink | ESP32-S3 | Seriennummer | Funktion |
-|---|---|---|---|
-| `/dev/amr_drive` | #1 | `E8:06:90:9D:9B:A0` | Antrieb, PID, Odometrie, LED |
-| `/dev/amr_sensor` | #2 | `98:3D:AE:EA:08:1C` | Ultraschall, Cliff, IMU, Batterie, Servo |
+| Symlink | ESP32-S3 | Funktion |
+|---|---|---|
+| `/dev/amr_drive` | #1 | Antrieb, PID, Odometrie, LED |
+| `/dev/amr_sensor` | #2 | Ultraschall, Cliff, IMU, Batterie, Servo |
+
+Die Seriennummern sind geraetespezifisch (beim ESP32-S3 aus der MAC-Adresse abgeleitet) und stehen deshalb nicht im Repository. `amr/scripts/udev_setup.sh` liest sie beim Einrichten selbst aus und schreibt sie nach `/etc/udev/rules.d/99-amr-mcu.rules`. Pruefen auf dem Pi:
+
+```bash
+udevadm info -a -n /dev/ttyACM0 | grep '{serial}' | head -n1
+cat /etc/udev/rules.d/99-amr-mcu.rules
+```
 
 ## Einrichtung
 

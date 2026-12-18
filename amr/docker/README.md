@@ -75,9 +75,9 @@ docker compose build
 |---|---|---|
 | `DISPLAY` | Host | X11-Display fuer RViz2 |
 | `ROS_DOMAIN_ID` | `0` | ROS2 DDS Domain |
-| `GEMINI_API_KEY` | Host-Env | Vision, TTS und Gemini Audio-STT (optional; Sprachsteuerung faellt auf lokales Whisper zurueck ohne Key) |
+| `GEMINI_API_KEY` | Host-Env oder `.env` | Gemini-Szenenanalyse (`use_vision`) und Gemini Audio-STT (optional; Sprachsteuerung faellt ohne Key auf lokales Whisper zurueck). TTS (gTTS) und Hailo-Runner brauchen keinen Key |
 | `OPENWEATHER_API_KEY` | Host-Env | Standort/Wetter in Sprachsteuerung (optional) |
-| `AMR_LOCATION` | Host-Env | Standort fuer Wetter-Abfragen (Default: "Wuppertal Vohwinkel") |
+| `AMR_LOCATION` | Host-Env oder `.env` | Standort fuer Standort- und Wetter-Abfragen (Default: leer, dann IP-Geolocation; nur in `.env` setzen, nie im Repository) |
 
 **Entrypoint:** `entrypoint.sh` sourced automatisch alle Workspaces (ROS2 Humble, micro-ROS Agent, Projekt-Workspace) und erstellt bei Bedarf eine ALSA-Konfiguration fuer den MAX98357A-Verstaerker. Kein manuelles `source setup.bash` noetig.
 

@@ -160,7 +160,7 @@ sudo rsync -avz \
   --exclude={".claude.json.tmp.*",".vscode-server/",".hailo/","amr-projekt-backup.git"} \
   --exclude={"embedded_projekt/","selection-panel/"} \
   -e "ssh -i /home/pi/.ssh/id_ed25519" \
-  / jan@192.168.1.210:~/amr-rootfs-$(date +%Y%m%d)/
+  / <user>@<backup-host>:~/amr-rootfs-$(date +%Y%m%d)/
 ```
 
 tmux-Session trennen: `Ctrl+B`, dann `D`. Wieder verbinden: `tmux attach -t backup`.

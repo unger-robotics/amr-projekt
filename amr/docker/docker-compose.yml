@@ -87,7 +87,9 @@ services:
       - GEMINI_THINKING_BUDGET=${GEMINI_THINKING_BUDGET:-0}
       - GEMINI_REQUEST_INTERVAL=${GEMINI_REQUEST_INTERVAL:-}
       - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY:-}
-      - AMR_LOCATION=${AMR_LOCATION:-Wuppertal Vohwinkel}
+      # Standort nur in .env oder Host-Umgebung setzen (oeffentliches Repository);
+      # leer: IP-Geolocation in dashboard_bridge.py
+      - AMR_LOCATION=${AMR_LOCATION:-}
 
     # Container bleibt interaktiv
     stdin_open: true
