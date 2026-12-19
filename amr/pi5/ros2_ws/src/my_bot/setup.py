@@ -18,8 +18,8 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="Jan",
-    maintainer_email="student@university.de",
+    maintainer="Jan Unger",
+    maintainer_email="16193593+unger-robotics@users.noreply.github.com",
     description="AMR navigation and control package",
     license="MIT",
     entry_points={

@@ -4,7 +4,7 @@
   <name>my_bot</name>
   <version>0.1.0</version>
   <description>AMR navigation and control package for differential-drive robot with XIAO ESP32-S3 and Raspberry Pi 5</description>
-  <maintainer email="student@university.de">Jan</maintainer>
+  <maintainer email="16193593+unger-robotics@users.noreply.github.com">Jan Unger</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_python</buildtool_depend>
