@@ -9,7 +9,7 @@ description: Vorgehen fuer System-, Docker- und Firmware-Updates des AMR ohne Br
 
 ## Annahmen und Randbedingungen
 
-- Das System laeuft auf Debian 13 (trixie), seit dem 9. August 2025 die stabile Debian-Version. Paketquellen sind `trixie`, `trixie-updates` und `trixie-security` von Debian sowie das Raspberry-Pi-Archiv, das Kernel und Firmware liefert. Stand 19.12.2026: Debian 13.8, Kernel `6.12.62+rpt-rpi-2712`; Kernel-, Header- und Hailo-Pakete sowie `v4l2loopback-dkms` sind per `apt-mark hold` gesperrt (Schicht 1 und 2). Punkt-Releases und Sicherheitsupdates kommen trotzdem regelmaessig; das Risiko liegt vor allem bei Kernel, Overlays und Hailo-Treiber.
+- Das System laeuft auf Debian 13 (trixie), seit dem 9. August 2025 die stabile Debian-Version. Paketquellen sind `trixie`, `trixie-updates` und `trixie-security` von Debian sowie das Raspberry-Pi-Archiv, das Kernel und Firmware liefert. Stand 19.12.2026: Debian 13.8, Kernel `6.18.65+rpt-rpi-2712` (Reihe 6.18 LTS; bis 19.12.2026: `6.12.62+rpt-rpi-2712`), `v4l2loopback-dkms` 0.15.3, HailoRT 4.23.0; Kernel-, Header- und Hailo-Pakete sowie `v4l2loopback-dkms` sind per `apt-mark hold` gesperrt (Schicht 1 und 2), der Vorgaengerkernel 6.12.62 bleibt als Rueckfall installiert und gesperrt. Punkt-Releases und Sicherheitsupdates kommen trotzdem regelmaessig; das Risiko liegt vor allem bei Kernel, Overlays und Hailo-Treiber.
 - ROS 2 Humble laeuft containerisiert (Docker), was es teilweise vom Host-System entkoppelt.
 - Die Messwerte aus Kapitel 6 (Lateraldrift 2,1 cm, Heading Error 0,06° etc.) sind die Referenzbasis — jedes Update muss gegen diese Werte validiert werden.
 - Der Kernel ist ein RPi-spezifischer Build mit Custom-Overlays (imx296, mcp2515-can0, hifiberry-dac), die bei Kernel-Updates brechen koennen.
@@ -20,7 +20,7 @@ Die Abhaengigkeiten im Stack lassen sich in drei Risikokategorien einteilen:
 
 **Hohes Risiko** (kann validierte Messwerte oder Hardwarezugriff brechen): Kernel-Updates betreffen direkt die Device-Tree-Overlays fuer CAN-Bus (mcp2515), Kamera (imx296) und Audio (hifiberry-dac). Ein neuer Kernel kann dazu fuehren, dass `/dev/can0`, die CSI-Kamera oder der HifiBerry-DAC nicht mehr erkannt werden. Ebenso kritisch ist HailoRT — Version 4.23.0 ist an den PCIe-Treiber im aktuellen Kernel gebunden. Ein Versionssprung erfordert, dass Kernel-Modul und Userspace-Library synchron bleiben. Python-Major-Updates (3.13 → 3.14) koennen OpenCV, NumPy und python3-hailort ueber ABI-Inkompatibilitaeten brechen.
 
-**Mittleres Risiko** (kann Toolchain oder Workflow stoeren): Docker-Engine-Updates sind grundsaetzlich abwaertskompatibel, aber ein Major-Sprung kann das ROS-2-Image invalidieren. PlatformIO und die ESP32-Toolchain koennen bei Updates die `platformio.ini`-Konfiguration oder den Espressif-Framework-Build brechen. Die v4l2loopback-DKMS-Module werden bei Kernel-Updates neu kompiliert — wenn der Header-Match fehlt, faellt die Kamera-Bridge aus.
+**Mittleres Risiko** (kann Toolchain oder Workflow stoeren): Docker-Engine-Updates sind grundsaetzlich abwaertskompatibel, aber ein Major-Sprung kann das ROS-2-Image invalidieren. PlatformIO und die ESP32-Toolchain koennen bei Updates die `platformio.ini`-Konfiguration oder den Espressif-Framework-Build brechen. Die v4l2loopback-DKMS-Module werden bei Kernel-Updates neu kompiliert — wenn der Header-Match fehlt, faellt die Kamera-Bridge aus. Der Hailo-Treiber `hailo_pci` wird dagegen nicht automatisch neu gebaut (Schicht 2).
 
 **Niedriges Risiko** (isoliert, unabhaengig vom Kernstack): Userspace-Tools wie `rpicam-apps`, Git, rsync und reine Python-Pakete innerhalb von virtualenvs.
 
@@ -37,12 +37,15 @@ Neue Kernel-Pakete kommen ueber das Raspberry-Pi-Archiv regelmaessig und werden 
 sudo apt-mark hold \
   linux-image-$(uname -r) \
   linux-image-rpi-2712 \
+  linux-image-rpi-v8 \
   linux-headers-$(uname -r) \
   linux-headers-rpi-2712 \
   linux-headers-rpi-v8 \
-  linux-headers-6.12.62+rpt-rpi-v8 \
-  linux-headers-6.12.62+rpt-common-rpi \
-  linux-image-6.12.62+rpt-rpi-v8
+  linux-headers-6.18.65+rpt-rpi-v8 \
+  linux-headers-6.18.65+rpt-common-rpi \
+  linux-image-6.18.65+rpt-rpi-v8
+# $(uname -r) = 6.18.65+rpt-rpi-2712. Die Pakete des Vorgaengerkernels
+# (linux-*-6.12.62+rpt-*) bleiben gesperrt und installiert.
 
 # Status pruefen
 apt-mark showhold
@@ -53,16 +56,22 @@ sudo apt autoremove
 
 Ein Kernel-Update erfolgt nur, wenn ein konkreter Grund vorliegt (Sicherheitsluecke, neuer Treiber). Dann: auf einem separaten SD-Karten-Image testen, alle Overlays pruefen (`dtoverlay -l`), CAN-Bus-Frames senden/empfangen, Kamerabild verifizieren, Hailo-Inferenz laufen lassen.
 
+**Kernel-Update 19.12.2026 (6.12.62 → 6.18.65).** 6.18 ist wie 6.12 eine Longterm-Reihe (LTS); fuer beide nennt kernel.org als voraussichtliches Supportende Dezember 2028 (kernel.org, Releases, abgerufen am 19.12.2026). Der Raspberry-Pi-Build folgt den Upstream-Punktversionen mit Abstand (19.12.2026: Archiv 6.18.65, kernel.org 6.18.69). Anlass: Seit `raspberrypi-sys-mods` 1:20260914 ist `/dev/vcio` nur noch fuer root zugaenglich; `vcgencmd` braucht fuer normale Benutzer `/dev/vcio_gencmd`, das es erst ab Kernel 6.18 gibt. Reihenfolge: zuerst `v4l2loopback-dkms` 0.15.3 auf dem alten Kernel (0.15.0 laesst sich fuer 6.18 nicht bauen), dann Kernel und Headers, dann `hailo_pci` von Hand bauen (Schicht 2), erst danach Neustart. Passive Pruefung vorher/nachher ohne Unterschied: `vcgencmd get_throttled` laeuft jetzt ohne `sudo`; `can0` ERROR-ACTIVE mit unveraendertem Bit-Timing; Kamera-Bridge mit Bild; Hailo-Kurztest 28 FPS; `verify.sh` 14 PASS, 2 WARN, 0 FAIL; CAN-Baseline (`baseline_snapshot --mode can`, 120 s) 23 157 Frames bei 0,53 % Verlust, innerhalb der Referenzwerte aus `planung/baseline_k0_referenzwerte.md`.
+
 Gepinnte Kernel-Pakete:
 
 | Paket | Version |
 |---|---|
-| `linux-image-6.12.62+rpt-rpi-2712` | Laufender Kernel |
-| `linux-image-6.12.62+rpt-rpi-v8` | v8-Variante |
+| `linux-image-6.18.65+rpt-rpi-2712` | Laufender Kernel |
+| `linux-image-6.18.65+rpt-rpi-v8` | v8-Variante |
 | `linux-image-rpi-2712` | Meta-Paket |
-| `linux-headers-*` (4 Pakete) | Passende Headers |
+| `linux-image-rpi-v8` | Meta-Paket der v8-Variante (Sperre fehlte bis 19.12.2026, siehe unten) |
+| `linux-headers-*` (5 Pakete) | Passende Headers: 6.18.65 fuer rpi-2712, rpi-v8 und common sowie die Meta-Pakete |
+| `linux-*-6.12.62+rpt-*` (5 Pakete) | Vorgaengerkernel mit Headers, Rueckfall |
 
 `apt upgrade` ueberspringt diese Pakete. Zum Entsperren bei Bedarf: `sudo apt-mark unhold <paket>`.
+
+**Beide Meta-Pakete sperren.** Am 18.12.2026 war `linux-image-rpi-v8` nicht gesperrt; ein `apt full-upgrade` installierte darueber `linux-image-6.18.65+rpt-rpi-v8`. Der Pi 5 startet zwar `kernel_2712.img` (weiter 6.12.62), der Kernel-Hook `/etc/kernel/postinst.d/z50-raspi-firmware` schrieb aber `kernel8.img`, `bcm2712-rpi-5-b.dtb` und alle Overlays aus 6.18.65 auf die Bootpartition. Seitdem laeuft der Kernel 6.12.62 mit dem Device Tree aus 6.18.65. Die vier genutzten Overlays (imx296, mcp2515-can0, hifiberry-dac, vc4-kms-v3d) sind in beiden Staenden identisch. Folgerung: Die Bootpartition gehoert zum zuletzt installierten Kernelpaket, gleich welcher Variante.
 
 ### Schicht 2 — Systemnahe Pakete (monatlich, selektiv)
 
@@ -93,7 +102,20 @@ Gepinnte Versionen:
 | `hailort` | 4.23.0 |
 | `hailort-pcie-driver` | 4.23.0 |
 | `python3-hailort` | 4.23.0-1 |
-| `v4l2loopback-dkms` | 0.15.0-2 |
+| `v4l2loopback-dkms` | 0.15.3-1~bpo13+1 (Raspberry-Pi-Archiv, seit 19.12.2026; Debian trixie fuehrt nur 0.15.0-2, das sich fuer Kernel 6.18 nicht bauen laesst) |
+
+**Hailo-Treiber nach jedem Kernel-Update neu bauen.** `hailo_pci` steht nicht unter DKMS. Die postinst-Routine von `hailort-pcie-driver` versucht `make install_dkms`, faellt bei einem Fehler auf `make install` zurueck und legt das Modul unter `/lib/modules/<kernel>/kernel/drivers/misc/` ab. Ein neuer Kernel bringt kein `hailo_pci` mit; ohne Neubau fehlt nach dem Neustart `/dev/hailo0`. Vor dem Neustart in den neuen Kernel:
+
+```bash
+KVER=<neue Version>+rpt-rpi-2712          # z. B. aus ls /lib/modules
+cd /usr/src/hailort-pcie-driver/linux/pcie
+sudo make all kernelver=$KVER
+sudo make install kernelver=$KVER
+sudo depmod $KVER                         # make install ueberspringt depmod (System.map fehlt)
+modinfo -k $KVER -F version hailo_pci     # erwartet: 4.23.0
+```
+
+`make install_dkms` ruft vorher `make uninstall` auf und entfernt damit auch das Modul des laufenden Kernels; deshalb nicht verwenden. Bekannter Befund: `hailo_pci` 4.23.0 ruft `find_vma()` ohne `mmap_read_lock` auf und schreibt bei Inferenz Kernel-Warnungen (`cut here`) ins Journal; Vergleichswert: je 26 Warnungen bei 20 s `hailortcli run yolov8s.hef` unter Kernel 6.12.62 und 6.18.65; das Kernel-Update hat den Befund weder ausgeloest noch verstaerkt.
 
 ### Schicht 3 — Docker / ROS 2 (quartalsweise oder bei Bedarf)
 
@@ -154,6 +176,8 @@ Die fruehere Anleitung mit `rsync` auf den Mac und Rueckschreiben aus einem Dock
 
 **Stand 19.12.2026:** Die Wiederherstellung aus dem Kartenabbild ist noch nicht erprobt. Bis zu einem erfolgreichen Probelauf gilt sie als ungepruefte Rueckfallebene. Die Originalkarte bleibt nach einem fehlgeschlagenen Update moeglichst unveraendert; das Abbild wird bevorzugt auf eine zweite Karte geschrieben.
 
+**Ohne Kartenabbild:** Fuer das Kernel-Update 6.12.62 → 6.18 (Dezember 2026) wurde bewusst nur das Dateiarchiv angelegt. Das genuegt, solange der alte Kernel installiert bleibt (Pakete gesperrt, kein `autoremove`): Startet der neue Kernel nicht, fuehrt der Abschnitt „Kernel-Rueckweg ohne Kartenabbild“ in wenigen Minuten zurueck. Gegen einen Totalschaden (defekte Karte, zerstoertes Dateisystem) schuetzt nur das Kartenabbild; ohne Abbild muss ein frisches Raspberry Pi OS aufgesetzt, das Archiv auf einem laufenden Linux-System zurueckgespielt und das Docker-Image neu gebaut werden.
+
 ### Kartenabbild erstellen (Mac, Pi ausgeschaltet)
 
 Das Abbild entsteht offline, damit beide Partitionen einen konsistenten Stand haben.
@@ -202,8 +226,9 @@ sudo tar -C / --create --numeric-owner --acls --xattrs --sparse \
   --exclude='./var/cache/*' --exclude='./var/tmp/*' --exclude='./var/log/*' \
   --exclude='./var/lib/docker/*' --exclude='./var/lib/containerd/*' \
   --exclude='./home/pi/.cache/*' --exclude='./home/pi/.local/share/Trash/*' \
+  --exclude='./home/*.img' \
   --no-anchored \
-  --exclude='*.img' --exclude='.pio' --exclude='.venv' --exclude='__pycache__' \
+  --exclude='.pio' --exclude='.venv' --exclude='__pycache__' \
   --exclude='node_modules' --exclude='.docker' --exclude='.platformio' \
   --exclude='.claude.json.tmp.*' --exclude='.vscode-server' --exclude='.hailo' \
   --exclude='amr-projekt-backup.git' --exclude='embedded_projekt' --exclude='selection-panel' \
@@ -216,9 +241,10 @@ Hinweise zum Befehl:
 
 - `--anchored` gilt fuer die folgenden Muster bis `--no-anchored`: `./proc/*` trifft nur `/proc`, nicht etwa `/usr/lib/.../proc`. Die Muster nach `--no-anchored` treffen den Namen an jeder Stelle.
 - `/boot/firmware` ist eine eigene Partition und wird mitgesichert, weil der Befehl kein `--one-file-system` setzt.
-- Docker-Images und Build-Volumes (`/var/lib/docker`) fehlen im Archiv; sie lassen sich neu bauen (Schicht 3) und sind im Kartenabbild enthalten.
+- `./home/*.img` schliesst Abbilddateien unter `/home` in jeder Tiefe aus. Bis 19.12.2026 stand dort `--exclude='*.img'` ohne Anker; das traf auch `kernel_2712.img` und `kernel8.img` auf der Bootpartition. Archive aus dieser Zeit enthalten den Kernel trotzdem als `./boot/vmlinuz-<version>` (inhaltsgleich mit `kernel_2712.img`, per `sha256sum` geprueft).
+- Docker-Images und Build-Volumes (`/var/lib/docker`, `/var/lib/containerd`; Stand 19.12.2026 rund 20 GB unter `/var/lib/containerd`) fehlen im Archiv; sie lassen sich neu bauen (Schicht 3) und sind im Kartenabbild enthalten.
 - `ssh` laeuft ohne `sudo` als Benutzer `pi` und nutzt dessen Schluessel; nur `tar` braucht Root-Rechte.
-- Meldungen wie `socket ignored` oder `file changed as we read it` sind im laufenden Betrieb normal.
+- Meldungen wie `socket ignored` oder `file changed as we read it` sind im laufenden Betrieb normal; `tar` endet dann mit Code 1. Massgeblich ist, dass `gzip` und `ssh` mit 0 enden (`echo ${PIPESTATUS[@]}` direkt nach dem Befehl).
 
 tmux-Session trennen: `Ctrl+B`, dann `D`. Wieder verbinden: `tmux attach -t backup`.
 
@@ -228,8 +254,31 @@ Archiv auf dem Mac pruefen (vorhandene Staende anzeigen, dann einen waehlen):
 ls -lh ~/amr-backup/
 STAND=JJJJMMTT   # gewaehlten Stand eintragen
 gzip -t ~/amr-backup/amr-rootfs-$STAND.tar.gz && echo "Archiv lesbar"
-tar -tzf ~/amr-backup/amr-rootfs-$STAND.tar.gz | grep -m1 'home/pi/amr-projekt/'
+shasum -a 256 ~/amr-backup/amr-rootfs-$STAND.tar.gz > ~/amr-backup/amr-rootfs-$STAND.tar.gz.sha256
+tar -tzf ~/amr-backup/amr-rootfs-$STAND.tar.gz \
+  | grep -E 'home/pi/amr-projekt/$|boot/firmware/(config.txt|initramfs_2712)$|boot/vmlinuz-'
 ```
+
+### Kernel-Rueckweg ohne Kartenabbild (Mac)
+
+Startet der Pi nach einem Kernel-Update nicht mehr, laesst sich der alte Kernel ueber die Bootpartition (FAT32, auf dem Mac beschreibbar) zurueckholen. Voraussetzung: Die Pakete des alten Kernels sind noch installiert, seine Module liegen also weiter unter `/lib/modules/<alte Version>`, ebenso das dafuer gebaute `hailo_pci` und `v4l2loopback`.
+
+```bash
+STAND=JJJJMMTT                     # Stand des Archivs vor dem Update
+KVER=6.12.62+rpt-rpi-2712          # Kernel vor dem Update (hier: Update vom 19.12.2026)
+mkdir -p ~/amr-backup/boot-firmware-$STAND && cd ~/amr-backup/boot-firmware-$STAND
+tar -xzf ~/amr-backup/amr-rootfs-$STAND.tar.gz \
+  ./boot/firmware ./boot/vmlinuz-$KVER ./boot/initrd.img-$KVER
+
+# Pi herunterfahren, Karte in den Mac; die Bootpartition erscheint als /Volumes/bootfs
+cp -X boot/vmlinuz-$KVER    /Volumes/bootfs/kernel_2712.img
+cp -X boot/initrd.img-$KVER /Volumes/bootfs/initramfs_2712
+# Device Tree und Overlays des alten Stands nur bei Bedarf (Kamera, CAN oder Audio fehlen):
+# cp -X boot/firmware/bcm2712-rpi-5-b.dtb /Volumes/bootfs/ && cp -X boot/firmware/overlays/*.dtbo /Volumes/bootfs/overlays/
+diskutil eject /Volumes/bootfs
+```
+
+`cp -X` laesst die erweiterten Attribute des Mac weg und verhindert `._`-Dateien auf der Bootpartition. Nach dem Start `uname -r` pruefen. Jede weitere Installation eines Kernelpakets schreibt den neuesten Kernel wieder nach `kernel_2712.img`; vor dem naechsten `apt`-Lauf deshalb entscheiden, ob der neue Kernel gesperrt oder entfernt wird.
 
 ### Einzelne Dateien zurueckholen (Pi)
 

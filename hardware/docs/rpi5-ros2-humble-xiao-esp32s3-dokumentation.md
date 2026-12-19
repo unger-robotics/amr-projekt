@@ -84,7 +84,7 @@ Für den AMR-Einsatz eignet sich USB-Serial als primärer Kanal (deterministisch
 | **Stromversorgung**   | USB-C, 5 V / 5 A (27 W) empfohlen                       |
 | **Leistungsaufnahme** | ~4 W (Idle), ~12 W (Volllast)                           |
 | **Betriebssystem**    | Raspberry Pi OS Trixie (Debian 13), aarch64             |
-| **Kernel**            | Linux 6.12 LTS (RPi-Patch)                              |
+| **Kernel**            | Linux 6.18 LTS (RPi-Patch; AMR seit 19.12.2026: 6.18.65) |
 | **Abmessungen**       | 85 × 56 × 17 mm                                         |
 
 ### 2.2 Seeed Studio XIAO ESP32-S3
@@ -163,7 +163,7 @@ Raspberry Pi OS Trixie basiert auf Debian 13 „Trixie" und wurde im Dezember 20
 
 | Komponente    | Trixie (Debian 13) | Bookworm (Debian 12)    |
 |---------------|--------------------|-------------------------|
-| Linux-Kernel  | 6.12 LTS           | 6.1 LTS                 |
+| Linux-Kernel  | 6.18 LTS (vorher 6.12 LTS) | 6.1 LTS                 |
 | GCC           | 14.x               | 12.x                    |
 | Python        | 3.12               | 3.11                    |
 | Docker Engine | 26.x+ (via apt)    | 24.x                    |
@@ -191,7 +191,7 @@ sudo reboot
 
 # 4. Systeminfo prüfen
 uname -a
-# Linux rover 6.12.x+rpt-rpi-2712 ... aarch64 GNU/Linux
+# Linux rover 6.18.x+rpt-rpi-2712 ... aarch64 GNU/Linux
 
 cat /etc/os-release | grep VERSION_CODENAME
 # VERSION_CODENAME=trixie
@@ -974,7 +974,7 @@ sudo systemctl status microros-agent
 │   SoC                        │ BCM2712, 4× Cortex-A76 @ 2,4 GHz        │
 │   RAM                        │ 8 GB LPDDR4X                             │
 │   OS                         │ Raspberry Pi OS Trixie (Debian 13)       │
-│   Kernel                     │ Linux 6.12 LTS (aarch64)                 │
+│   Kernel                     │ Linux 6.18 LTS (aarch64)                 │
 │   ROS 2                      │ Humble Hawksbill (Docker, Ubuntu 22.04)  │
 │   DDS-Middleware              │ Fast-DDS (rmw_fastrtps_cpp)              │
 │   Docker-Image               │ ros:humble-ros-base (~800 MB, arm64)     │

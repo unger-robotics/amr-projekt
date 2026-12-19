@@ -213,7 +213,7 @@ Aus Schaltplan-Tabelle:
 | Modell | Raspberry Pi 5 Model B Rev 1.1 |
 | CPU | 4 Kerne @ 2400 MHz (BCM2712) |
 | RAM | 8 GB |
-| OS | Debian GNU/Linux 13 (Trixie), Kernel 6.12 |
+| OS | Debian GNU/Linux 13 (Trixie), Kernel 6.18 LTS (6.18.65+rpt-rpi-2712, seit 19.12.2026; vorher 6.12 LTS) |
 | Disk | 128 GB microSD |
 
 ### 9.2 USB-Geraete (verifiziert)
@@ -353,31 +353,69 @@ Die A/B-Kanaele sind bewusst getauscht, damit die Drehrichtung korrekt ist:
 
 ---
 
-## 12) Software-Stack (verifiziert 2026-02-15)
+## 12) Software-Stack (verifiziert 2026-12-19)
 
-Quelle: `amr/scripts/hardware_info.py` → `hardware_info_20260215_180556.md`
+Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18 (`docs/update_strategy.md`). Vorheriger Stand: `hardware_info_20260215_180556.md`.
 
-### 12.1 Toolchain & Laufzeit
+### 12.1 Raspberry Pi 5 (Host)
 
 | Komponente | Version | Hinweis |
 |---|---|---|
-| PlatformIO Core | 6.1.19 | Platform `espressif32` (6.12.0) |
-| ESP32-S3 Toolchain | xtensa-esp32s3-elf-gcc **8.4.0** | crosstool-NG esp-2021r2-patch5 |
-| C++-Standard | C++11 (`-std=gnu++11`) | Siehe `hardware/docs/toolchain_analyse.md` |
-| Docker | 29.2.1 | `docker compose` v5.0.2 |
-| System-GCC (Host) | 14.2.0 | Debian Trixie, nur fuer Host-Tools |
-| Python (Host) | 3.13.5 | Fuer Validierungsskripte |
+| Betriebssystem | Debian 13.8 (Trixie), aarch64 | Raspberry Pi OS |
+| Kernel | 6.18.65+rpt-rpi-2712 | Reihe 6.18 LTS; per `apt-mark hold` gesperrt |
+| Bootloader (EEPROM) | 02.12.2026 | `rpi-eeprom` 28.41 |
+| Firmware-Pakete | `raspi-firmware` 1:1.20260915, `raspberrypi-sys-mods` 1:20260914 | |
+| Docker | 29.10.2 | `docker compose` 5.8.1, containerd 2.4.3 |
+| Python (Host) | 3.13.5 | nur `host_hailo_runner.py` und Host-Werkzeuge |
+| HailoRT | 4.23.0 | `hailort`, `hailort-pcie-driver`, `python3-hailort`; gesperrt |
+| Hailo-Treiber `hailo_pci` | 4.23.0 | ausserhalb von DKMS gebaut, nach Kernel-Updates neu bauen |
+| `hailo-all` / TAPPAS | 5.1.1 / 5.1.0 | |
+| v4l2loopback-dkms | 0.15.3 | Kamera-Bridge (`/dev/video10`); gesperrt |
+| libcamera / rpicam-apps | 0.8.0 / 1.15.0 | `rpicam-vid` fuer die Kamera-Bridge |
+| python3-opencv / python3-numpy / python3-serial | 4.10.0 / 2.2.4 / 3.5 | Host-Pakete |
+| can-utils | 2023.03 | `candump` fuer passive Diagnose |
+| Node.js / npm | 20.19.2 / 9.2.0 | Vite-Entwicklungsserver der Benutzeroberflaeche |
+| PlatformIO Core | 6.1.19 | Platform `espressif32` 6.13.0 |
 
-### 12.2 Relevante Host-Pakete
+### 12.2 ROS-2-Container (`amr-ros2-humble:latest`)
 
-| Paket | Version | Verwendung |
+| Komponente | Version | Hinweis |
 |---|---|---|
-| python3-opencv | 4.10.0 | ArUco-Docking (via Docker/cv_bridge) |
-| python3-numpy | 2.2.4 | UMBmark-Analyse, Validierung |
-| python3-serial | 3.5 | ESP32-Reset-Skripte |
-| python3-hailort | 4.23.0 | Hailo-8L AI Accelerator |
-| v4l2loopback-dkms | 0.15.0 | Kamera-Bridge (`/dev/video10`) |
-| rpicam-apps | 1.10.1 | `rpicam-vid` fuer Kamera-Bridge |
+| Image | gebaut am 03.04.2026, 4,4 GB | Basis `ros:humble-ros-base` |
+| Betriebssystem / Python | Ubuntu 22.04.5 / 3.10.12 | ROS-Code muss Python-3.10-kompatibel bleiben |
+| ROS 2 | Humble (`ros-base` 0.10.0) | Supportende Mai 2027 |
+| Nav2 / SLAM Toolbox | 1.1.20 / 2.6.10 | |
+| rplidar_ros / v4l2_camera / cv_bridge | 2.1.4 / 0.6.2 / 3.2.1 | |
+| Middleware | Fast DDS (`rmw_fastrtps_cpp` 6.2.10) | |
+| micro-ROS Agent | aus Source, Zweig `humble` | `/opt/microros_ws` |
+| NumPy / OpenCV | 1.26.4 / 4.5.4 | NumPy < 2 wegen cv_bridge |
+| Sprachschnittstelle und Vision | google-genai 1.70.0, faster-whisper 1.2.1, openwakeword 0.6.0, gTTS 2.5.4 | openwakeword fixiert |
+| CAN / WebSocket | python-can 4.6.1 / websockets 16.0 | |
+
+### 12.3 Firmware und Benutzeroberflaeche
+
+| Komponente | Version | Hinweis |
+|---|---|---|
+| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino auf `espressif32`, Board `seeed_xiao_esp32s3`, micro-ROS humble ueber UART |
+| Sensor-Node (`config_sensors.h`) | 3.0.0 | wie Drive-Node |
+| React / Vite | 19.2.4 / 7.3.1 | installierter Stand auf dem Pi |
+| TypeScript / Tailwind CSS / ESLint | 5.9 / 4.2 / 9.39 | laut `dashboard/package.json` |
+
+### 12.4 Entwicklungsrechner (Mac)
+
+| Komponente | Version | Hinweis |
+|---|---|---|
+| macOS | 27.3 (arm64) | |
+| Python (`.venv`) | 3.14.11 | mypy 2.4.1, pre-commit 4.7.0, mkdocs 1.6.1 |
+| ruff | 0.9.10 | ueber pre-commit (`.pre-commit-config.yaml`) |
+| PlatformIO Core | 6.2.0 | weicht vom Pi ab (6.1.19) |
+| clang-format / Node.js / Docker | 23.1.7 / 24.24.0 / 29.10.1 | |
+
+### 12.5 Relevante Abweichungen
+
+- PlatformIO steht auf dem Mac bei 6.2.0, auf dem Pi bei 6.1.19. Firmware-Builds fuer Messungen auf dem Pi bauen, bis die Versionen abgeglichen sind (Schicht 4).
+- Das ROS-Image stammt vom 03.04.2026; ein Neubau ist Schicht 3 und braucht die Validierung gegen die Referenzwerte.
+- ROS 2 Humble erreicht im Mai 2027 das Supportende; der Migrationspfad nach Jazzy ist zu planen.
 
 ---
 
