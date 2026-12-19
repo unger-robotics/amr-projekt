@@ -326,11 +326,9 @@ Die Benutzeroberflaeche verbindet sich automatisch per WebSocket (`wss://amr.loc
 ```bash
 # Projekt-Abhaengigkeiten aktualisieren (npm, pip, PlatformIO, Docker, ROS2-Image)
 ./scripts/update_dependencies.sh
-
-# Systemwartung mit AMR-Diagnose (Temperatur, Speicher, Services, USB, EEPROM)
-sudo ./scripts/rover_wartung.sh            # Vollstaendig mit apt-Updates
-sudo ./scripts/rover_wartung.sh --check    # Nur Diagnose, keine Aenderungen
 ```
+
+Ein Wartungs- und Diagnoseskript fuer das Host-System gibt es nicht mehr (`rover_wartung.sh` wurde entfernt). `update_dependencies.sh` fragt vor jedem Schritt nach, veraendert aber Pakete und ist kein Diagnosewerkzeug. Host-Updates per `apt` nur ausserhalb von Messkampagnen einspielen und vorher pruefen, ob Hailo-Treiber und Kamera-Bridge zum neuen Kernel passen (siehe [Update-Strategie](update_strategy.md)).
 
 ## Typische Fehlerbilder
 

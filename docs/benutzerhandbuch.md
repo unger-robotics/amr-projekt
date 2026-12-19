@@ -467,12 +467,7 @@ Das Skript `update_dependencies.sh` aktualisiert npm, pip, PlatformIO, Docker un
 
 ### 9.4 Systemwartung
 
-Das Wartungsskript fuehrt Temperaturpruefung, Speicheranalyse, Service-Status, USB-Enumeration und EEPROM-Pruefung durch:
-
-```bash
-sudo ./scripts/rover_wartung.sh            # Vollstaendig mit apt-Updates
-sudo ./scripts/rover_wartung.sh --check    # Nur Diagnose, keine Aenderungen
-```
+Ein Wartungs- und Diagnoseskript fuer das Host-System gibt es nicht mehr (`rover_wartung.sh` wurde entfernt). `update_dependencies.sh` fragt vor jedem Schritt nach, veraendert aber Pakete und ist kein Diagnosewerkzeug. Host-Updates per `apt` nur ausserhalb von Messkampagnen einspielen und vorher pruefen, ob Hailo-Treiber und Kamera-Bridge zum neuen Kernel passen (siehe [Update-Strategie](update_strategy.md)).
 
 ### 9.5 System herunterfahren
 

@@ -192,12 +192,10 @@ Alle Befehle gelten relativ zum Wurzelverzeichnis des Repositorys.
 
 ```bash
 # Drive-Knoten (Kfz: Motorsteuergeraet)
-cd amr/mcu_firmware/drive_node
-pio run -e drive_node -t upload -t monitor
+(cd amr/mcu_firmware/drive_node && pio run -e drive_node -t upload -t monitor)
 
 # Sensor-Knoten (Kfz: Sensorsteuergeraet)
-cd amr/mcu_firmware/sensor_node
-pio run -e sensor_node -t upload -t monitor
+(cd amr/mcu_firmware/sensor_node && pio run -e sensor_node -t upload -t monitor)
 ```
 
 > **Wichtig:** Immer `-e <environment>` angeben! Ohne `-e` werden alle Environments geflasht.
@@ -332,7 +330,7 @@ clang-format --dry-run --Werror amr/mcu_firmware/drive_node/src/*.cpp \
   amr/mcu_firmware/sensor_node/include/*.hpp
 
 # Dashboard
-cd dashboard && npm run lint
+(cd dashboard && npm run lint)
 
 # Host-Tests ohne Hardware (CAN-DBC, bag_check)
 .venv/bin/python -m pytest tests/

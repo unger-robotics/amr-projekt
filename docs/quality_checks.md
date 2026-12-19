@@ -97,12 +97,26 @@ clang-format --dry-run --Werror \
     amr/mcu_firmware/sensor_node/src/*.cpp \
     amr/mcu_firmware/sensor_node/include/*.hpp
 
-# TypeScript (Dashboard)
-cd dashboard && npx tsc --noEmit
-cd dashboard && npm run lint
+# TypeScript (Dashboard), Unterschale haelt das Arbeitsverzeichnis im Projektstamm
+(cd dashboard && npx tsc --noEmit)
+(cd dashboard && npm run lint)
+
+# Host-Tests ohne Hardware
+.venv/bin/python -m pytest tests/
 ```
+
+## Automatisierte Tests (pytest)
+
+Die Tests laufen auf dem Host ohne Hardware (`.venv/bin/python -m pytest tests/`):
+
+| Datei | Gegenstand |
+|---|---|
+| `tests/test_can_dbc_check.py` | T-09: Konsistenz der CAN-Signaldatenbank `hardware/can-bus/amr_vehicle.dbc` (Kennungen, Laengen, Bitlagen, Skalierungen, Zykluszeiten) |
+| `tests/test_bag_check.py` | ROS-freie Statistik- und Launch-Funktionen von `amr/scripts/bag_check.py` mit synthetischen Daten |
+
+GitHub Actions fuehrt beide Suiten ueber `.github/workflows/can-dbc-check.yml` aus.
 
 ## Grenzen
 
 - **clang-tidy:** Auf Xtensa-Toolchain (ESP32) nicht verfuegbar. Statische C++-Analyse beschraenkt sich auf `clang-format`.
-- **Unit-Tests:** Keine automatisierten Unit-Tests vorhanden. Validierung erfolgt experimentell ueber ROS2-Knoten (V-Modell-Phasenplan).
+- **Tests:** Automatisiert sind nur die Host-Tests ohne Hardware (siehe oben). ROS-2-Knoten, Firmware und Benutzeroberflaeche haben keine Unit-Tests; ihre Validierung erfolgt experimentell ueber ROS2-Testknoten (V-Modell-Phasenplan). Das Lesen einer Aufnahme mit `rosbag2_py` wird im Container mit einer Probeaufnahme geprueft.

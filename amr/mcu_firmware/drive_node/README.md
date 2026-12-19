@@ -173,4 +173,4 @@ Baut in ~30 s (ohne micro-ROS). Diagnostiziert Floating Gate, Kurzschluesse und 
 
 ## Lizenz
 
-MIT -- siehe [`../LICENSE`](../LICENSE).
+MIT -- siehe [`amr/LICENSE`](../../LICENSE).

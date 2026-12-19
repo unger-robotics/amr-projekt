@@ -276,4 +276,4 @@ Gibt rohe PWM-Tick-Werte fuer Kalibrierung aus. Baut schnell (~30 s, ohne micro-
 
 ## Lizenz
 
-MIT -- siehe [`../LICENSE`](../LICENSE).
+MIT -- siehe [`amr/LICENSE`](../../LICENSE).
