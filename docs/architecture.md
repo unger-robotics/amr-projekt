@@ -34,7 +34,7 @@ Zielbild des laufenden Ausbaus (noch nicht umgesetzt, Stand K1):
 │                                         │                                       │
 │                                         ▼                                       │
 │                              [gemini_semantic_node]──>/vision/semantics          │
-│                               Gemini 2.0 flash-lite         │                   │
+│                               Gemini 2.5 flash              │                   │
 │                                                             ▼                   │
 │                                                      [tts_speak_node]           │
 │                                                       gTTS → mpg123            │
