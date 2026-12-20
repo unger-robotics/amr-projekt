@@ -29,7 +29,8 @@ Das Repository ist auf GitHub oeffentlich, `docs/` erscheint zusaetzlich auf Git
 - Nie committen: API-Schluessel, Tokens, Passwoerter, private IP-Adressen, WLAN-SSIDs, Host- und Benutzernamen der Arbeitsrechner, Geraeteseriennummern und MAC-Adressen, Standort- und Personendaten, Beleg- und Zahlungsnummern
 - Schluessel nur in `amr/docker/.env` (per `.gitignore` ausgeschlossen) oder in der Shell-Umgebung ablegen; im Code nur ueber Umgebungsvariablen lesen; in Ausgaben hoechstens die letzten vier Zeichen zeigen
 - In Doku und Beispielen Platzhalter verwenden (`<pi-ip>`, `<ssid>`, `<user>`), Hostname `amr.local` ist zulaessig
-- Lokale vertrauliche Dokumente (Sicherheits- und Auditberichte, Kosten) ueber `.gitignore` oder `.git/info/exclude` ausschliessen; offene Schwachstellen nicht im Detail in oeffentliche Dokumente schreiben, dort genuegen Betriebshinweise
+- Lokale vertrauliche Dokumente (Sicherheits- und Auditberichte, Rechnungen und Belege) ueber `.gitignore` oder `.git/info/exclude` ausschliessen; offene Schwachstellen nicht im Detail in oeffentliche Dokumente schreiben, dort genuegen Betriebshinweise
+- Die Kostenuebersicht `planung/kosten.md` ist oeffentlich: nur Bauteile, Mengen und Preise, keine Bestell-, Liefer- und Zahlungsdaten und keine Haendleranschriften
 - Vor jedem Commit `git status` und `git diff --cached` pruefen; `scripts/sync/push-to-github.sh` nimmt mit `git add -A` alles auf
 
 ## Freigaberegeln fuer Hardwaretests

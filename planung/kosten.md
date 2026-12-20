@@ -10,32 +10,32 @@
 
 ### Phase 1–2 (Nov–Dez 2025)
 
-| Haendler                        | Datum      | Betrag         |
-|---------------------------------|------------|----------------|
-| BerryBase                       | 28.11.2025 | 253,90 EUR     |
-| Welectron                       | 28.11.2025 | 78,85 EUR      |
-| Botland                         | 02.12.2025 | 42,99 EUR      |
-| Botland                         | 02.12.2025 | 25,49 EUR      |
-| AliExpress                      | 28.11.2025 | 45,34 EUR      |
-| AliExpress                      | 28.11.2025 | 19,22 EUR      |
-| AliExpress                      | 28.11.2025 | 5,57 EUR       |
-| Amazon                          | 28.11.2025 | 11,12 EUR      |
-| Kleinteile (Einzelhandel/Lager) | –          | 3,00 EUR       |
-| **Zwischensumme Phase 1–2**     |            | **485,48 EUR** |
+| Haendler                        | Betrag         |
+|---------------------------------|----------------|
+| BerryBase                       | 253,90 EUR     |
+| Welectron                       | 78,85 EUR      |
+| Botland                         | 42,99 EUR      |
+| Botland                         | 25,49 EUR      |
+| AliExpress                      | 45,34 EUR      |
+| AliExpress                      | 19,22 EUR      |
+| AliExpress                      | 5,57 EUR       |
+| Amazon                          | 11,12 EUR      |
+| Kleinteile (Einzelhandel/Lager) | 3,00 EUR       |
+| **Zwischensumme Phase 1–2**     | **485,48 EUR** |
 
 ### Phase 3 (Feb 2026) – Servo/Pan-Tilt, Spannungsregler, Audio
 
-| Haendler                  | Datum      | Betrag                |
-|---------------------------|------------|-----------------------|
-| Roboter-Bausatz (anzado)  | 27.02.2026 | 32,35 EUR             |
-| RobotShop                 | 23.02.2026 | 53,28 EUR             |
-| Amazon.com                | 27.02.2026 | 20,87 USD (~28 EUR) * |
-| Botland                   | 23.02.2026 | 64,49 EUR             |
-| BerryBase                 | 20.02.2026 | 9,30 EUR              |
-| BerryBase                 | –          | ~21,40 EUR            |
-| **Zwischensumme Phase 3** |            | **~209 EUR**          |
+| Haendler                  | Betrag                |
+|---------------------------|-----------------------|
+| Roboter-Bausatz           | 32,35 EUR             |
+| RobotShop                 | 53,28 EUR             |
+| Amazon.com                | 20,87 USD (~28 EUR) * |
+| Botland                   | 64,49 EUR             |
+| BerryBase                 | 9,30 EUR              |
+| BerryBase                 | ~21,40 EUR            |
+| **Zwischensumme Phase 3** | **~209 EUR**          |
 
-\* Amazon-Bestellung in USD. Warenwert 20,87 USD ≈ 17,69 EUR (Kurs 1 EUR = 1,18 USD, Stand 27.02.2026). Versand- und Einfuhrabgaben nicht im Screenshot ersichtlich – geschaetzt ~10 EUR. Endbetrag abhaengig vom tatsaechlichen PayPal-/Kreditkartenauszug.
+\* Preis in USD: Warenwert 20,87 USD ≈ 17,69 EUR (Kurs 1 EUR = 1,18 USD, Stand Februar 2026); Versand und Einfuhrabgaben geschaetzt ~10 EUR.
 
 
 
@@ -142,7 +142,7 @@ Bauteile aus Bestand bzw. Einzelhandel ohne Einzelrechnung – geschaetzt **3,00
 
 ### E. Phase 3 – Servo-Upgrade, Spannungsregler, Audio (Feb 2026)
 
-**Roboter-Bausatz / anzado GmbH** – 32,35 EUR
+**Roboter-Bausatz** – 32,35 EUR
 
 | Position                                                            | Menge | Einzelpreis | Gesamt    |
 |---------------------------------------------------------------------|-------|-------------|-----------|
@@ -150,7 +150,6 @@ Bauteile aus Bestand bzw. Einzelhandel ohne Einzelrechnung – geschaetzt **3,00
 | Versand DHL                                                         | 1     | 4,45 EUR    | 4,45 EUR  |
 
 Netto: 27,18 EUR, MwSt 19 %: 5,16 EUR, **Brutto: 32,35 EUR**
-Zahlungsart: PayPal. Haendler: anzado GmbH, Saarbruecken.
 
 **RobotShop** – 53,28 EUR
 
@@ -160,7 +159,6 @@ Zahlungsart: PayPal. Haendler: anzado GmbH, Saarbruecken.
 | Versand Standard                                             | 1     | 13,00 EUR   | 13,00 EUR |
 
 Teilsumme: 44,77 EUR, USt 19 %: 8,51 EUR, **Brutto: 53,28 EUR**
-Zahlungsart: PayPal. Versand aus: Venlo, Niederlande (RobotShop Inc., Kanada).
 
 **Amazon.com** – 20,87 USD (~28 EUR geschaetzt)
 
@@ -172,8 +170,7 @@ Zahlungsart: PayPal. Versand aus: Venlo, Niederlande (RobotShop Inc., Kanada).
 | Versand + Einfuhrabgaben (geschaetzt)                        |        |             | ~10 EUR      |
 | **Geschaetzter Gesamtbetrag**                                |        |             | **~28 EUR**  |
 
-Umrechnungskurs: 1 EUR = 1,18 USD (Xe Mid-Market, 27.02.2026). Zustellung: 2. Maerz 2026.
-**Hinweis:** Endgueltiger EUR-Betrag abhaengig vom PayPal-/Kreditkartenauszug.
+Umrechnungskurs: 1 EUR = 1,18 USD (Xe Mid-Market, Februar 2026). Versand und Einfuhrabgaben sind geschaetzt.
 
 **Botland** – 64,49 EUR
 
@@ -183,7 +180,6 @@ Umrechnungskurs: 1 EUR = 1,18 USD (Xe Mid-Market, 27.02.2026). Zustellung: 2. Ma
 | Versand                                                 | 1     | 4,99 EUR    | 4,99 EUR  |
 
 Netto: 54,19 EUR, MwSt 19 %: 10,30 EUR, **Brutto: 64,49 EUR**
-Zahlungsart: PayPal EUR. Haendler: Botland B. Derkacz Sp.k., Bralin, Polen.
 
 **BerryBase** – 9,30 EUR
 
@@ -193,7 +189,6 @@ Zahlungsart: PayPal EUR. Haendler: Botland B. Derkacz Sp.k., Bralin, Polen.
 | Versand DHL Paket                          | 1     | 4,95 EUR    | 4,95 EUR |
 
 Netto: 7,82 EUR, MwSt 19 %: 1,48 EUR, **Brutto: 9,30 EUR**
-Zahlungsart: PayPal. Haendler: BerryBase GmbH, Berlin.
 
 ---
 
@@ -276,5 +271,5 @@ Die Phase-1-Komponenten (MG90S, PTZ-Halterung) bleiben als Kosten bestehen. Die 
 
 ---
 
-*Kostenuebersicht erstellt: 2025-12-12 | Aktualisiert: 2026-02-27 | Projekt: AMR Bachelor-Thesis*
-*Phase-3-Belege: Roboter-Bausatz, RobotShop, Amazon.com, Botland, BerryBase (Rechnungs-, Bestell- und Transaktionsnummern nicht veroeffentlicht)*
+*Kostenuebersicht erstellt: 2025-12-12 | Aktualisiert: 2026-02-27 | Projekt: AMR-Projektarbeit*
+*Preise laut Rechnungen der Haendler; Bestell-, Liefer- und Zahlungsdaten sowie Beleg- und Transaktionsnummern sind nicht veroeffentlicht.*
