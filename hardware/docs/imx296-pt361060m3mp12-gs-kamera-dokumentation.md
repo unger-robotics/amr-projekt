@@ -524,11 +524,11 @@ lux = metadata.get("Lux", None)             # Geschätzte Beleuchtungsstärke
 
 ### 11.1 Kamera-Node (camera_ros)
 
-Für ROS 2 Humble auf dem Raspberry Pi 5 steht das Paket `camera_ros` zur Verfügung, das libcamera nativ nutzt.
+Für ROS 2 Jazzy auf dem Raspberry Pi 5 steht das Paket `camera_ros` zur Verfügung, das libcamera nativ nutzt.
 
 ```bash
 # Installation
-sudo apt install ros-humble-camera-ros
+sudo apt install ros-jazzy-camera-ros
 
 # Starten
 ros2 run camera_ros camera_node --ros-args \
@@ -564,7 +564,7 @@ Die Kalibrierung liefert die intrinsische Kameramatrix $K$ und Verzerrungskoeffi
 ### 11.4 AMR-Systemarchitektur
 
 ```
-Raspberry Pi 5 (ROS 2 Humble)
+Raspberry Pi 5 (ROS 2 Jazzy)
     │
     CSI-2 ──── IMX296 + PT361060M3MP12
     │

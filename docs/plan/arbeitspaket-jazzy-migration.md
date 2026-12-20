@@ -299,7 +299,7 @@ Offene Fragen:
 
 1. Aendern sich Parameter der SLAM Toolbox zwischen 2.6.10 und 2.8.5 (`mapper_params_online_async.yaml`)? Im Probelauf J1 pruefen.
 2. Wie verhaelt sich der micro-ROS-Agent (Zweig `jazzy`, Source-Build) beim Wiederverbinden? Heute braucht ein Verbindungsverlust einen Power-Cycle des ESP32.
-3. Ist der rclpy-Fehler beim Beenden mit Strg-C (Befund Image 19.12.2026) unter Jazzy noch vorhanden? Ursache unter Humble: Die Signalhandler von rclpy schliessen den Kontext vor dem `finally`-Block; der Stopp-Befehl auf `/cmd_vel` scheiterte. Fuer `dashboard_bridge` und `aruco_docking` behoben (Commit `665a3c3`); unter Jazzy in J1 erneut pruefen.
+3. Ist der rclpy-Fehler beim Beenden mit Strg-C (Befund Image 19.12.2026) unter Jazzy noch vorhanden? Ursache unter Humble: Die Signalhandler von rclpy schliessen den Kontext vor dem `finally`-Block; der Stopp-Befehl auf `/cmd_vel` scheiterte. Fuer `dashboard_bridge` und `aruco_docking` behoben (Commit `665a3c3`); unter Jazzy in J1 erneut pruefen. Stand 20.12.2026 (Beenden nach J4, Protokoll `~/wartung-2026-12/j4-stopp.log`): weiter vorhanden in `cliff_safety_node` (`RCLError: rcl_shutdown already called`, Exit-Code 1); `odom_to_tf` endet mit KeyboardInterrupt-Traceback; `controller_server` beendet sich weder auf SIGINT noch auf SIGTERM und wird nach 15 s per SIGKILL beendet. Der Firmware-Stopp nach 500 ms ohne `/cmd_vel` bleibt davon unberuehrt.
 4. Wo laufen die Firmware-Builds fuer Messungen: Pi (penv) oder Mac? Fuer WP-J beide wie in Schicht 4, Vergleich der Groessen. Stand 20.12.2026: Mit demselben `libmicroros`-Archiv unterscheiden sich beide Builds nur durch eingebettete Quellpfade (Abschnitt 4.3); geflasht ist der Pi-Build.
 
 ## 7 Liefergegenstaende

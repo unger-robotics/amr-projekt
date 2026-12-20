@@ -523,7 +523,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | E2E | AUTOSAR E2E Protocol Specification, Profil 1 | CRC-8, Alive Counter 4 Bit, Data-ID |
 | MCP2515 | Microchip MCP2515 Datenblatt | 2 Empfangspuffer (RXB0, RXB1) |
 | MCP2518FD | Microchip MCP2518FD Datenblatt | FIFO-basierter Empfang, 2 KB Nachrichten-RAM |
-| twist_mux | ROS 2 Humble, Paket twist_mux | Arbiter FA-19 |
+| twist_mux | ROS 2 Jazzy, Paket twist_mux (`ros-jazzy-twist-mux`) | Arbiter FA-19 |
 | MCP2518FD-BO | Soldered CAN-Bus Breakout MCP2518FD (Art. 333020), Datenblatt | Breakout-Formfaktor, Terminierungs-Jumper, 2,7–5 V |
 | XENSIV | Infineon, sensor-xensiv-bgt60trxx (GitHub); Datenblatt BGT60TR13C | Treiberbasis Radar-ECU; Band 58–63,5 GHz, 1 TX / 3 RX |
 | ESP-DSP | Espressif ESP-DSP | FFT-Laufzeitprobe in S-B |

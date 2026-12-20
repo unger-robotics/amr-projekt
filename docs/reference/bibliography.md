@@ -17,10 +17,10 @@ description: Standards, Frameworks und Werkzeuge der AMR-Plattform.
 
 | Projekt | Version | Verwendung |
 |---------|---------|-----------|
-| [ROS 2 Humble](https://docs.ros.org/en/humble/) | Humble Hawksbill | Middleware, Message-Passing, Launch |
-| [Nav2](https://docs.nav2.org/) | Humble | Navigation (RPP Controller, NavFn Planer) |
+| [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/) | Jazzy Jalisco (bis 20.12.2026 Humble) | Middleware, Message-Passing, Launch |
+| [Nav2](https://docs.nav2.org/) | 1.3 (Jazzy) | Navigation (RPP Controller, NavFn Planer) |
 | [SLAM Toolbox](https://github.com/SteveMacenski/slam_toolbox) | — | Lokalisierung und Kartierung |
-| [micro-ROS](https://micro.ros.org/) | Humble | ROS2-Anbindung der ESP32-S3-Knoten |
+| [micro-ROS](https://micro.ros.org/) | Jazzy | ROS2-Anbindung der ESP32-S3-Knoten |
 
 ## Firmware und Embedded
 

@@ -15,7 +15,7 @@ Die Hardware-Architektur gliedert sich in zwei funktionale Ebenen:
 
 | Komponente                   | Funktion / Subsystem             | Technische Daten                                                               | Schnittstelle / Bus                     | Quelle |
 |------------------------------|----------------------------------|--------------------------------------------------------------------------------|-----------------------------------------|--------|
-| **Raspberry Pi 5**           | Host-Ebene                       | ROS 2 Humble in Docker, Debian Trixie, bis **15 W**                            | I2C B, I2S, USB, PCIe, CSI, SPI (CAN)   |        |
+| **Raspberry Pi 5**           | Host-Ebene                       | ROS 2 Jazzy in Docker, Debian Trixie, bis **15 W**                             | I2C B, I2S, USB, PCIe, CSI, SPI (CAN)   |        |
 | **Seeed XIAO ESP32-S3 #1**   | Fahrkern / Antrieb               | micro-ROS, Regelschleife mit **50 Hz**                                         | PWM, Interrupts, TWAI (CAN), USB-CDC    |        |
 | **Seeed XIAO ESP32-S3 #2**   | Sensor- und Sicherheitsbasis     | micro-ROS, Sensorerfassung und Aktorik                                         | I2C A, GPIO, TWAI (CAN), USB-CDC        |        |
 | **3S Li-Ion Pack**           | Hauptenergiequelle               | Samsung INR18650-35E 3S1P, **10.8 V** nominal, Dauer **8 A**, maximal **13 A** | DC-Hauptpfad                            |        |

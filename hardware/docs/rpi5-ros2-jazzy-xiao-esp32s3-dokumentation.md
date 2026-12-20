@@ -1,11 +1,12 @@
-# Raspberry Pi 5 + ROS 2 Humble (Docker) + Seeed XIAO ESP32-S3 (micro-ROS)
+# Raspberry Pi 5 + ROS 2 Jazzy (Docker) + Seeed XIAO ESP32-S3 (micro-ROS)
 
 > **Technische Dokumentation** – Systemintegration für autonome mobile Robotik (AMR)
 > Host: Raspberry Pi 5 (8 GB) | OS: Raspberry Pi OS Trixie (Debian 13, aarch64)
-> ROS 2: Humble Hawksbill via Docker (Ubuntu 22.04 arm64)
+> ROS 2: Jazzy Jalisco via Docker (Ubuntu 24.04 arm64); bis 20.12.2026 Humble (Arbeitspaket WP-J, `docs/plan/arbeitspaket-jazzy-migration.md`)
+> Hinweis: Integrationsanleitung mit allgemeinen Beispielen. Massgeblich fuer den Projektstand sind `amr/docker/Dockerfile`, `amr/docker/docker-compose.yml` und `hardware/docs/hardware-setup.md`, Abschnitt 12
 > MCU: Seeed Studio XIAO ESP32-S3 | Firmware: micro-ROS Client (FreeRTOS)
 > Kommunikation: USB-Serial oder WiFi-UDP über micro-ROS Agent
-> Quellen: [ROS 2 Humble Dokumentation](https://docs.ros.org/en/humble/), [micro-ROS](https://micro.ros.org/), [Seeed Studio Wiki XIAO ESP32S3](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/), [Raspberry Pi OS Trixie Ankündigung](https://www.raspberrypi.com/news/trixie-the-new-version-of-raspberry-pi-os/), [micro_ros_espidf_component (GitHub)](https://github.com/micro-ROS/micro_ros_espidf_component)
+> Quellen: [ROS 2 Jazzy Dokumentation](https://docs.ros.org/en/jazzy/), [micro-ROS](https://micro.ros.org/), [Seeed Studio Wiki XIAO ESP32S3](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/), [Raspberry Pi OS Trixie Ankündigung](https://www.raspberrypi.com/news/trixie-the-new-version-of-raspberry-pi-os/), [micro_ros_espidf_component (GitHub)](https://github.com/micro-ROS/micro_ros_espidf_component)
 
 ---
 
@@ -20,14 +21,14 @@ Das System besteht aus zwei Ebenen: einem leistungsfähigen Einplatinencomputer 
 │                    ROS 2 DDS-Domäne                             │
 │                                                                 │
 │  ┌──────────────────────────────────────────────┐               │
-│  │  Docker-Container (Ubuntu 22.04 arm64)       │               │
+│  │  Docker-Container (Ubuntu 24.04 arm64)       │               │
 │  │  ┌──────────┐  ┌──────────┐  ┌────────────┐ │               │
 │  │  │ Nav2     │  │ SLAM     │  │ Eigene     │ │               │
 │  │  │ Stack    │  │ Toolbox  │  │ Nodes      │ │               │
 │  │  └────┬─────┘  └────┬─────┘  └─────┬──────┘ │               │
 │  │       │              │              │        │               │
 │  │  ─────┴──────────────┴──────────────┴─────── │               │
-│  │              ROS 2 Humble (DDS)              │               │
+│  │              ROS 2 Jazzy (DDS)               │               │
 │  │  ────────────────────┬─────────────────────  │               │
 │  │                      │                       │               │
 │  │              ┌───────┴────────┐              │               │
@@ -225,13 +226,13 @@ sudo nano /boot/firmware/config.txt
 
 ---
 
-## 4 Docker-Installation und ROS 2 Humble
+## 4 Docker-Installation und ROS 2 Jazzy
 
 ### 4.1 Warum Docker?
 
-ROS 2 Humble Hawksbill (Mai 2022, EOL Mai 2027) ist offiziell für **Ubuntu 22.04 Jammy** paketiert. Raspberry Pi OS basiert auf Debian, das nur Tier-3-Support erhält (Kompilierung aus Quellcode erforderlich). Docker löst dieses Problem: Der ROS-2-Stack läuft in einem Ubuntu-22.04-Container auf dem Debian-Trixie-Host, mit vollem Tier-1-Support und binären Paketen.
+ROS 2 Jazzy Jalisco (Mai 2024, EOL Mai 2029) ist offiziell für **Ubuntu 24.04 Noble** paketiert. Raspberry Pi OS basiert auf Debian, das nur Tier-3-Support erhält (Kompilierung aus Quellcode erforderlich). Docker löst dieses Problem: Der ROS-2-Stack läuft in einem Ubuntu-24.04-Container auf dem Debian-Trixie-Host, mit vollem Tier-1-Support und binären Paketen.
 
-| Aspekt               | Nativ auf Debian       | Docker (Ubuntu 22.04)           |
+| Aspekt               | Nativ auf Debian       | Docker (Ubuntu 24.04)           |
 |----------------------|------------------------|---------------------------------|
 | ROS-2-Support-Tier   | Tier 3 (Quellcode)     | **Tier 1 (Binärpakete)**        |
 | Installationsaufwand | Stunden (colcon build) | **Minuten (docker pull)**       |
@@ -258,20 +259,20 @@ docker --version
 docker run --rm hello-world
 ```
 
-### 4.3 ROS 2 Humble Docker-Image
+### 4.3 ROS 2 Jazzy Docker-Image
 
 Docker erkennt automatisch die ARM64-Architektur des Raspberry Pi 5 und zieht das passende Image:
 
 ```bash
 # Basis-Image (ros-base enthält Core + grundlegende Pakete)
-docker pull ros:humble-ros-base
+docker pull ros:jazzy-ros-base
 
 # Alternativ: Nur ROS-Core (minimal)
-docker pull ros:humble-ros-core
+docker pull ros:jazzy-ros-core
 
 # Image-Größe prüfen
-docker images | grep humble
-# ros    humble-ros-base    ...    ~800 MB (arm64)
+docker images | grep jazzy
+# ros    jazzy-ros-base    ...
 ```
 
 ### 4.4 Benutzerdefiniertes Dockerfile (AMR-Projekt)
@@ -280,7 +281,7 @@ Das folgende Dockerfile erweitert das Basis-Image um den micro-ROS Agent und pro
 
 ```dockerfile
 # Datei: Dockerfile.amr-ros2
-FROM ros:humble-ros-base
+FROM ros:jazzy-ros-base
 
 # Umgebungsvariablen
 ENV ROS_DOMAIN_ID=0
@@ -290,23 +291,23 @@ ENV RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-colcon-common-extensions \
     python3-rosdep \
-    ros-humble-rmw-fastrtps-cpp \
-    ros-humble-diagnostic-updater \
-    ros-humble-robot-state-publisher \
-    ros-humble-joint-state-publisher \
-    ros-humble-xacro \
+    ros-jazzy-rmw-fastrtps-cpp \
+    ros-jazzy-diagnostic-updater \
+    ros-jazzy-robot-state-publisher \
+    ros-jazzy-joint-state-publisher \
+    ros-jazzy-xacro \
     git cmake build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 # micro-ROS Agent aus Quellcode bauen
 WORKDIR /microros_ws
 RUN mkdir -p src && \
-    git clone --depth 1 --branch humble \
+    git clone --depth 1 --branch jazzy \
         https://github.com/micro-ROS/micro-ROS-Agent.git src/micro-ROS-Agent && \
-    . /opt/ros/humble/setup.sh && \
+    . /opt/ros/jazzy/setup.sh && \
     rosdep update && \
     rosdep install --from-paths src --ignore-src -y && \
-    apt-get update && apt-get install -y ros-humble-fastcdr && \
+    apt-get update && apt-get install -y ros-jazzy-fastcdr && \
     colcon build --symlink-install && \
     rm -rf /var/lib/apt/lists/* log/ build/
 
@@ -315,7 +316,7 @@ WORKDIR /amr_ws
 COPY src/ src/
 
 # Automatisches Sourcing
-RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc && \
+RUN echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc && \
     echo "source /microros_ws/install/setup.bash" >> ~/.bashrc
 
 # Standardmäßig bash starten
@@ -327,14 +328,14 @@ CMD ["bash"]
 ```bash
 # Image bauen (auf dem Pi 5, dauert ca. 15-30 Minuten)
 cd ~/amr-platform
-docker build -t amr-ros2:humble -f Dockerfile.amr-ros2 .
+docker build -t amr-ros2:jazzy -f Dockerfile.amr-ros2 .
 
 # Alternativ: Vorgefertigtes micro-ROS Agent Image verwenden
-docker pull microros/micro-ros-agent:humble
+docker pull microros/micro-ros-agent:jazzy
 
 # Container starten (mit Hardware-Zugriff)
 docker run -it --rm \
-    --name=ros2_humble \
+    --name=ros2_jazzy \
     --net=host \
     --privileged \
     -v /dev:/dev \
@@ -342,7 +343,7 @@ docker run -it --rm \
     -v /tmp/.X11-unix:/tmp/.X11-unix \
     -e DISPLAY=$DISPLAY \
     -e ROS_DOMAIN_ID=0 \
-    amr-ros2:humble \
+    amr-ros2:jazzy \
     bash
 ```
 
@@ -364,7 +365,7 @@ version: '3.8'
 
 services:
   ros2-base:
-    image: amr-ros2:humble
+    image: amr-ros2:jazzy
     container_name: ros2_base
     network_mode: host
     privileged: true
@@ -376,7 +377,7 @@ services:
       - ROS_DOMAIN_ID=0
       - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
     command: >
-      bash -c "source /opt/ros/humble/setup.bash &&
+      bash -c "source /opt/ros/jazzy/setup.bash &&
                source /microros_ws/install/setup.bash &&
                bash"
     stdin_open: true
@@ -384,7 +385,7 @@ services:
     restart: unless-stopped
 
   microros-agent-serial:
-    image: microros/micro-ros-agent:humble
+    image: microros/micro-ros-agent:jazzy
     container_name: microros_agent
     network_mode: host
     privileged: true
@@ -396,7 +397,7 @@ services:
       - ros2-base
 
   microros-agent-udp:
-    image: microros/micro-ros-agent:humble
+    image: microros/micro-ros-agent:jazzy
     container_name: microros_agent_udp
     network_mode: host
     command: udp4 --port 8888 -v6
@@ -456,20 +457,20 @@ docker run -it --rm \
     -v /dev:/dev \
     --privileged \
     --net=host \
-    microros/micro-ros-agent:humble \
+    microros/micro-ros-agent:jazzy \
     serial --dev /dev/ttyACM0 -b 115200 -v6
 
 # UDP-Transport (WiFi)
 docker run -it --rm \
     --net=host \
-    microros/micro-ros-agent:humble \
+    microros/micro-ros-agent:jazzy \
     udp4 --port 8888 -v6
 ```
 
 **Variante B: Aus Quellcode (im ROS-2-Container)**
 
 ```bash
-source /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash
 source /microros_ws/install/setup.bash
 
 # Serial
@@ -543,12 +544,12 @@ board = seeed_xiao_esp32s3
 framework = arduino
 monitor_speed = 115200
 
-; micro-ROS für Humble
+; micro-ROS für Jazzy
 lib_deps =
     https://github.com/micro-ROS/micro_ros_platformio
 
 ; micro-ROS Konfiguration
-board_microros_distro = humble
+board_microros_distro = jazzy
 board_microros_transport = serial
 
 ; ESP32-S3 spezifisch
@@ -834,7 +835,7 @@ ls -la /dev/ttyACM0    # oder /dev/ttyXIAO (mit udev-Regel)
 # 2. micro-ROS Agent starten (in Terminal 1)
 docker run -it --rm \
     -v /dev:/dev --privileged --net=host \
-    microros/micro-ros-agent:humble \
+    microros/micro-ros-agent:jazzy \
     serial --dev /dev/ttyACM0 -b 115200 -v6
 
 # Erwartete Ausgabe nach ESP32-S3 Reset:
@@ -843,8 +844,8 @@ docker run -it --rm \
 # [info] | SessionManager.hpp   | establish_session | session established
 
 # 3. ROS 2 Container starten (in Terminal 2)
-docker run -it --rm --net=host ros:humble-ros-base bash
-source /opt/ros/humble/setup.bash
+docker run -it --rm --net=host ros:jazzy-ros-base bash
+source /opt/ros/jazzy/setup.bash
 
 # 4. Topics auflisten
 ros2 topic list
@@ -921,10 +922,10 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{serial}=="DEF456", \
 
 # Zwei Agent-Instanzen starten
 docker run -d --rm --privileged -v /dev:/dev --net=host \
-    microros/micro-ros-agent:humble serial --dev /dev/ttyXIAO_MOTOR -v4
+    microros/micro-ros-agent:jazzy serial --dev /dev/ttyXIAO_MOTOR -v4
 
 docker run -d --rm --privileged -v /dev:/dev --net=host \
-    microros/micro-ros-agent:humble serial --dev /dev/ttyXIAO_SENSOR -v4
+    microros/micro-ros-agent:jazzy serial --dev /dev/ttyXIAO_SENSOR -v4
 ```
 
 ### 8.3 Autostart (systemd-Service)
@@ -947,7 +948,7 @@ ExecStart=/usr/bin/docker run --rm \
     --privileged \
     -v /dev:/dev \
     --net=host \
-    microros/micro-ros-agent:humble \
+    microros/micro-ros-agent:jazzy \
     serial --dev /dev/ttyXIAO -b 115200 -v4
 ExecStop=/usr/bin/docker stop microros_agent
 
@@ -967,7 +968,7 @@ sudo systemctl status microros-agent
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│   AMR-System: RPi 5 + ROS 2 Humble + XIAO ESP32-S3 – Kurzprofil       │
+│   AMR-System: RPi 5 + ROS 2 Jazzy + XIAO ESP32-S3 – Kurzprofil        │
 ├──────────────────────────────┬───────────────────────────────────────────┤
 │                              │                                           │
 │   HOST (Raspberry Pi 5)      │                                           │
@@ -975,9 +976,9 @@ sudo systemctl status microros-agent
 │   RAM                        │ 8 GB LPDDR4X                             │
 │   OS                         │ Raspberry Pi OS Trixie (Debian 13)       │
 │   Kernel                     │ Linux 6.18 LTS (aarch64)                 │
-│   ROS 2                      │ Humble Hawksbill (Docker, Ubuntu 22.04)  │
+│   ROS 2                      │ Jazzy Jalisco (Docker, Ubuntu 24.04)     │
 │   DDS-Middleware              │ Fast-DDS (rmw_fastrtps_cpp)              │
-│   Docker-Image               │ ros:humble-ros-base (~800 MB, arm64)     │
+│   Docker-Image               │ ros:jazzy-ros-base (arm64)               │
 │   Stromversorgung            │ 5 V / 5 A (USB-C oder DC/DC + config)   │
 │                              │                                           │
 │   MCU (XIAO ESP32-S3)       │                                           │
@@ -994,13 +995,13 @@ sudo systemctl status microros-agent
 │   Primär                     │ USB-Serial (CDC-ACM, 115200 Baud)       │
 │   Sekundär                   │ WiFi-UDP (Port 8888)                    │
 │   Protokoll                  │ Micro XRCE-DDS (über micro-ROS Agent)   │
-│   Agent-Image                │ microros/micro-ros-agent:humble          │
+│   Agent-Image                │ microros/micro-ros-agent:jazzy           │
 │   Latenz (Serial)            │ < 1 ms                                   │
 │   Latenz (WiFi-UDP)          │ 2 … 20 ms                               │
 │                              │                                           │
 │   TOOLCHAIN                  │                                           │
 │   ESP32-S3 Entwicklung       │ PlatformIO + Arduino-Framework           │
-│   micro-ROS Distro           │ Humble                                   │
+│   micro-ROS Distro           │ Jazzy                                    │
 │   ESP-IDF (Basis)            │ v5.x (via PlatformIO espressif32)       │
 │   ROS-2-Build                │ colcon (im Docker-Container)            │
 │   Versionskontrolle          │ Git (unger-robotics/amr-projekt)        │
@@ -1013,8 +1014,8 @@ sudo systemctl status microros-agent
 
 | Typ                                    | Link                                                                                                                                                                           |
 |----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ROS 2 Humble Dokumentation             | [docs.ros.org/en/humble](https://docs.ros.org/en/humble/)                                                                                                                      |
-| ROS 2 auf Raspberry Pi (offiziell)     | [docs.ros.org/…/Installing-on-Raspberry-Pi](https://docs.ros.org/en/humble/How-To-Guides/Installing-on-Raspberry-Pi.html)                                                      |
+| ROS 2 Jazzy Dokumentation              | [docs.ros.org/en/jazzy](https://docs.ros.org/en/jazzy/)                                                                                                                      |
+| ROS 2 auf Raspberry Pi (offiziell)     | [docs.ros.org/…/Installing-on-Raspberry-Pi](https://docs.ros.org/en/jazzy/How-To-Guides/Installing-on-Raspberry-Pi.html)                                                      |
 | micro-ROS Projekt                      | [micro.ros.org](https://micro.ros.org/)                                                                                                                                        |
 | micro-ROS Agent (Docker)               | [hub.docker.com/r/microros/micro-ros-agent](https://hub.docker.com/r/microros/micro-ros-agent)                                                                                 |
 | micro_ros_espidf_component (GitHub)    | [github.com/micro-ROS/micro_ros_espidf_component](https://github.com/micro-ROS/micro_ros_espidf_component)                                                                     |
@@ -1026,11 +1027,11 @@ sudo systemctl status microros-agent
 | PlatformIO ESP32-S3 Board              | [docs.platformio.org/…/seeed_xiao_esp32s3](https://docs.platformio.org/en/latest/boards/espressif32/seeed_xiao_esp32s3.html)                                                   |
 | Raspberry Pi OS Trixie                 | [raspberrypi.com/news/trixie](https://www.raspberrypi.com/news/trixie-the-new-version-of-raspberry-pi-os/)                                                                     |
 | Docker ROS Images (OSRF)               | [hub.docker.com/_/ros](https://hub.docker.com/_/ros)                                                                                                                           |
-| ROS 2 Humble + Pi 5 + ESP32 (Tutorial) | [Medium – Antonio Consiglio](https://medium.com/@antonioconsiglio/how-to-install-ros2-humble-on-raspberry-pi-5-and-enable-communication-with-esp32-via-micro-ros-2d30dfcf2111) |
+| ROS 2 Humble + Pi 5 + ESP32 (Tutorial, Humble-Stand) | [Medium – Antonio Consiglio](https://medium.com/@antonioconsiglio/how-to-install-ros2-humble-on-raspberry-pi-5-and-enable-communication-with-esp32-via-micro-ros-2d30dfcf2111) |
 | ESP32 micro-ROS WiFi/UDP (Tutorial)    | [RoboFoundry (Medium)](https://robofoundry.medium.com/esp32-micro-ros-actually-working-over-wifi-and-udp-transport-519a8ad52f65)                                               |
 | micro-ROS on ESP32 Tutorial            | [Technologie Hub Wien](https://technologiehub.at/project-posts/micro-ros-on-esp32-tutorial/)                                                                                   |
 | Pi 5 Stromversorgung (Guide)           | [bret.dk/how-to-power-the-raspberry-pi-5](https://bret.dk/how-to-power-the-raspberry-pi-5-a-complete-guide/)                                                                   |
 
 ---
 
-*Dokumentversion: 1.0 | Datum: 2026-02-24 | Quellen: ROS 2 Humble Dokumentation, micro-ROS Projekt, Seeed Studio Wiki, Raspberry Pi OS Trixie Release Notes, Espressif ESP32-S3 Datasheet, Raspberry Pi Forums, Community-Tutorials (Medium, Technologie Hub Wien, Hackster.io)*
+*Dokumentversion: 1.1 (Jazzy) | Datum: 2026-12-20, Erstfassung 2026-02-24 | Quellen: ROS 2 Jazzy Dokumentation, micro-ROS Projekt, Seeed Studio Wiki, Raspberry Pi OS Trixie Release Notes, Espressif ESP32-S3 Datasheet, Raspberry Pi Forums, Community-Tutorials (Medium, Technologie Hub Wien, Hackster.io)*

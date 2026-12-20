@@ -401,8 +401,8 @@ Seit 20.12.2026 nur noch Jazzy (Arbeitspaket WP-J, Abschnitt 4.2). Das Humble-Im
 |---|---|---|
 | Drive-Node (`config_drive.h`) | 4.0.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS ueber UART mit `micro_ros_platformio#cfee17f`; seit 20.12.2026 ist der Jazzy-Build geflasht (`board_microros_distro = jazzy`, gebaut auf dem Pi, Arbeitspaket WP-J, Abschnitt 4.3) |
 | Sensor-Node (`config_sensors.h`) | 3.0.0 | wie Drive-Node |
-| React / Vite | 19.2.4 / 7.3.1 | installierter Stand auf dem Pi |
-| TypeScript / Tailwind CSS / ESLint | 5.9 / 4.2 / 9.39 | laut `dashboard/package.json` |
+| React / Vite | 19.3.1 / 7.3.8 | installierter Stand auf dem Pi (Minor-Updates vom 20.12.2026, `npm audit` ohne Befund) |
+| TypeScript / Tailwind CSS / ESLint | 5.9.3 / 4.3.5 / 9.39.5 | installierter Stand auf dem Pi; Hauptversionen (Vite 8, ESLint 10, TypeScript 7) bewusst nicht eingespielt |
 
 ### 12.4 Entwicklungsrechner (Mac)
 
@@ -421,7 +421,7 @@ Seit 20.12.2026 nur noch Jazzy (Arbeitspaket WP-J, Abschnitt 4.2). Das Humble-Im
 - Stackpruefung J4 (20.12.2026, aufgebockt, Jazzy-Image und Jazzy-Firmware, SLAM, Nav2 und Benutzeroberflaeche, ohne Fahrbefehl, `baseline_snapshot --mode ros`, 120 s): beide micro-ROS-Sitzungen nach ca. 12 s, Nav2 aktiv, dieselben 4 TF-Kanten wie K0; `/odom` 19,9 Hz, `/imu` 37,0 Hz, `/scan` 7,4 Hz, `/range/front` 8,9 Hz (mit Feld `variance` lesbar), `/cliff` 15,5 Hz. Ohne Roboter geprueft: Nav2 mit einer Referenzaufnahme im dev-Container, ArUco-Erkennung mit einem synthetischen Marker, Build der Benutzeroberflaeche, Aufrufsignaturen von google-genai. Zurueckgestellt (Entscheidung 20.12.2026, Vorrang hat das Update von Pi 5 und AMR): Fahrversuche gegen Kapitel 6 (J5), Brueckenmessung A1-B2 und ein echter Aufruf der Gemini-API (Schicht 3).
 - Werkzeugversionen: Der pre-commit-Hook legt ruff 0.9.10, mypy 2.4.1 und clang-format 23.1.8 fest und gilt auf Mac und Pi gleich. Ein direkter Aufruf ausserhalb des Hooks nutzt die lokale Installation (Pi: clang-format 19.1.7, ruff 0.15.6 im Benutzer-Python); massgeblich ist der Hook. pre-commit selbst: Pi 4.5.1, Mac 4.7.0.
 - Seit 20.12.2026 ist das Repository nur noch auf Jazzy ausgelegt (WP-J), seit demselben Abend tragen beide Knoten die Jazzy-Firmware. Humble-Firmware und Jazzy-Container passen nicht zusammen: `sensor_msgs/Range` hat unter Jazzy das zusaetzliche Feld `variance`, `/range/front` einer Humble-Firmware ist fuer den Jazzy-Agenten nicht lesbar (Ultraschall-Stopp der Sicherheitslogik faellt aus). Der Rueckweg auf Humble braucht deshalb Image und Firmware zusammen (WP-J, Abschnitt 4.2).
-- Benutzeroberflaeche: Das Zertifikat `dashboard/amr.local+5.pem` stammt von der mkcert-CA des iMac. Ein Rechner ohne diese CA (z. B. das MacBook) erhaelt eine Zertifikatswarnung fuer `https://amr.local:5173`; WebSocket (9090) und MJPEG (8082) nutzen dasselbe Zertifikat. Abhilfe: das oeffentliche CA-Zertifikat (`rootCA.pem`, nie `rootCA-key.pem`) dort als vertrauenswuerdig eintragen oder im Browser fuer alle drei Ports eine Ausnahme bestaetigen.
+- Benutzeroberflaeche: Das Zertifikat `dashboard/amr.local+5.pem` (gitignored, auf Pi und Entwicklungsrechner) stammt seit 20.12.2026 von der mkcert-CA des MacBook (mkcert 1.4.4, gueltig bis 03/2029, Namen und Adressen wie zuvor); vorher von der CA des iMac (Sicherung auf dem Pi unter `~/wartung-2026-12/zertifikat-imac-ca/`). WebSocket (9090) und MJPEG (8082) nutzen dasselbe Zertifikat. Ein Rechner ohne diese CA erhaelt eine Zertifikatswarnung fuer `https://amr.local:5173`; Abhilfe: das oeffentliche CA-Zertifikat (`rootCA.pem` aus `mkcert -CAROOT`, nie `rootCA-key.pem`) dort als vertrauenswuerdig eintragen. Fuer den iMac steht das noch aus.
 
 ---
 

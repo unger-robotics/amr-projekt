@@ -12,7 +12,7 @@ bearbeitet am 24-2-26
 - [x] DC/DC Wandler: B0DRRMM71M 12V/5V@5A (IP68, USB-C)
 - [x] 3S Li-Ion Akkupack: Samsung INR18650-35E 12V@8A.  (10 A Sicherung)
 - [x] Longlife Strip 12V LED Streifen 5M 7,2W/m 30LED/m 10mm und IRLZ24N (Low-Side MOSFET)
-- [x] Raspberry Pi 5 (8 GB), ROS 2 Humble (Docker), Debian Trixie und Seeed XIAO ESP32-S3, micro-ROS Client
+- [x] Raspberry Pi 5 (8 GB), ROS 2 Jazzy (Docker), Debian Trixie und Seeed XIAO ESP32-S3, micro-ROS Client
 - [x] Motor-Treiber: Cytron MDD3A PWM 12V@3A und Antriebsmotoren: JGA25-370 (2x) 12V Quadratur Hall-Encoder
 - [x] IMU: MPU6050 6-Achsen Beschleunigung und Gyroskop (I2C)
 - [x] 2D Lidar Scanner: RPLIDAR A1 (USB)

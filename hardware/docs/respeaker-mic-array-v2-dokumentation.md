@@ -414,7 +414,7 @@ Das Paket [`respeaker_ros`](https://github.com/furushchev/respeaker_ros) von Yuk
 Auf dem Raspberry Pi 5 des AMR-Projekts kann das ReSpeaker Mic Array v2.0 über USB angeschlossen und als ROS 2-Knoten betrieben werden. Der DoA-Wert lässt sich für die Ausrichtung des Roboters auf den Sprecher verwenden.
 
 ```
-Raspberry Pi 5 (ROS 2 Humble)
+Raspberry Pi 5 (ROS 2 Jazzy)
     │
     USB ──── ReSpeaker Mic Array v2.0
     │
@@ -423,7 +423,7 @@ Raspberry Pi 5 (ROS 2 Humble)
     └── /audio → Whisper / Vosk / Google STT
 ```
 
-### 8.3 Installationsschritte (ROS 2 Humble, Ubuntu 22.04)
+### 8.3 Installationsschritte (ROS 2 Jazzy, Ubuntu 24.04)
 
 ```bash
 # Abhängigkeiten

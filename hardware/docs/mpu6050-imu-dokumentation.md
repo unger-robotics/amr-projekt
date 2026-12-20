@@ -16,7 +16,7 @@ Die IMU liefert Drehrate (Gyroskop) und Translationsbeschleunigung (Beschleunigu
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│  Raspberry Pi 5 – ROS 2 Humble (Docker)             │
+│  Raspberry Pi 5 – ROS 2 Jazzy (Docker)              │
 │                                                     │
 │  ┌─────────────────┐     ┌────────────────────┐    │
 │  │ robot_localization│◄───│ micro-ROS Agent     │    │
@@ -824,7 +824,7 @@ board     = seeed_xiao_esp32s3
 framework = arduino
 lib_deps  =
     https://github.com/micro-ROS/micro_ros_platformio
-board_microros_distro   = humble
+board_microros_distro   = jazzy
 board_microros_transport = serial
 
 ; Wire-Bibliothek ist im Arduino-Framework enthalten
@@ -879,7 +879,7 @@ linear_acceleration_covariance: [0.006, 0, 0, 0, 0.006, 0, 0, 0, 0.006]
 ```bash
 # 1. micro-ROS Agent starten
 docker run -it --rm -v /dev:/dev --privileged --net=host \
-    microros/micro-ros-agent:humble serial --dev /dev/ttyACM0 -v6
+    microros/micro-ros-agent:jazzy serial --dev /dev/ttyACM0 -v6
 
 # 2. I²C-Verbindung prüfen (auf dem ESP32 via Serial-Monitor)
 #    → Meldung "MPU6050 initialization successful" erwartet
@@ -1082,7 +1082,7 @@ Diese Kompensation ist für AMR-Indoor-Anwendungen (stabile Raumtemperatur ~20 �
 | ROS 2 MPU6050 Driver (Python) | [github.com/hiwad-aziz/ros2_mpu6050_driver](https://github.com/hiwad-aziz/ros2_mpu6050_driver) |
 | ESP32 + MPU6050 I²C Tutorial | [tutorialspoint.com](https://www.tutorialspoint.com/esp32_for_iot/interfacing_esp32_with_mpu6050.htm) |
 | IMU + ROS 2 Lessons Learned (BNO055 vs. MPU6050) | [robofoundry.medium.com](https://robofoundry.medium.com/lessons-learned-while-working-with-imu-sensor-ros2-and-raspberry-pi-a4fec18a7c7) |
-| robot_localization (ROS 2) | [docs.ros.org](https://docs.ros.org/en/humble/p/robot_localization/) |
+| robot_localization (ROS 2) | [index.ros.org](https://index.ros.org/p/robot_localization/) |
 | REP 103 – Standard Units of Measure | [ros.org/reps/rep-0103](https://www.ros.org/reps/rep-0103.html) |
 
 ---

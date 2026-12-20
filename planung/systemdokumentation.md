@@ -36,7 +36,7 @@ Eine Sony-IMX296-Global-Shutter-Kamera ermoeglicht visuelles Docking. Die native
 
 Zwei ESP32-S3 arbeiten als echtzeitfaehige Steuerungseinheiten in einer Zwei-Knoten-Architektur. Das Dual-Core-Design (240 MHz) trennt Kommunikations- und Regelaufgaben. Die USB-CDC-Verbindung operiert mit 921600 Baud.
 
-Der Raspberry Pi 5 (Debian Trixie, aarch64) uebernimmt als Teil des Fahrkerns (Ebene A) die Navigation und Lokalisierung sowie die Bedien- und Leitstandsebene (Ebene B). ROS 2 Humble laeuft containerisiert (`ros:humble-ros-base`), da Debian Trixie kein natives Paket bereitstellt. Der Container nutzt den Host-Network-Modus fuer DDS-Multicast.
+Der Raspberry Pi 5 (Debian Trixie, aarch64) uebernimmt als Teil des Fahrkerns (Ebene A) die Navigation und Lokalisierung sowie die Bedien- und Leitstandsebene (Ebene B). ROS 2 Jazzy laeuft containerisiert (`ros:jazzy-ros-base`, bis 20.12.2026 Humble), da Debian Trixie kein natives Paket bereitstellt. Der Container nutzt den Host-Network-Modus fuer DDS-Multicast.
 
 ## 3. Software-Architektur
 

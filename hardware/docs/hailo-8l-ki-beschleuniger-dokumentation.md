@@ -18,7 +18,7 @@ Der Hailo-8L KI-Beschleuniger ermöglicht die Echtzeit-Inferenz neuronaler Netze
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│  Raspberry Pi 5 – ROS 2 Humble                                         │
+│  Raspberry Pi 5 – ROS 2 Jazzy                                          │
 │                                                                         │
 │  ┌──────────────────┐    ┌────────────────┐    ┌────────────────────┐  │
 │  │  Nav2 / Planner   │◄──│ Detektions-    │◄───│  Hailo-8L NPU     │  │
@@ -337,7 +337,7 @@ Auf dem AMR-Raspberry-Pi-5 mit Ubuntu 22.04 (Docker-basiertes ROS-2-Setup) ist d
 # docker-compose.yml – Hailo-Zugriff im Container
 services:
   ai_perception:
-    image: amr-ros2:humble
+    image: amr-ros2-jazzy:latest
     network_mode: host
     privileged: true
     devices:

@@ -556,7 +556,7 @@ pca.deinit()
 ### 10.1 Systemarchitektur
 
 ```
-Raspberry Pi 5 (ROS 2 Humble)
+Raspberry Pi 5 (ROS 2 Jazzy)
     │
     I²C (GPIO 2/3) ──── PCA9685 ──┬── CH0: MG996R (Pan)
     │                              └── CH1: MG996R (Tilt)

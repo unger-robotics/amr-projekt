@@ -5,7 +5,7 @@
 > Schnittstelle: USB (CP2102 UART-zu-USB-Adapter) am Raspberry Pi 5  
 > ROS 2: `rplidar_ros` / `sllidar_ros2` → Topic `/scan` (sensor_msgs/LaserScan)  
 > Anwendung: SLAM (slam_toolbox), Navigation (Nav2), Hinderniserkennung  
-> Quellen: [Slamtec RPLIDAR A1 Spec](https://www.slamtec.com/en/lidar/a1spec), [RPLIDAR A1 Datasheet (PDF)](https://www.generationrobots.com/media/rplidar-a1m8-360-degree-laser-scanner-development-kit-datasheet-1.pdf), [RPLIDAR A1 User Manual (PDF)](http://bucket.download.slamtec.com/e680b4e2d99c4349c019553820904f28c7e6ec32/LM108_SLAMTEC_rplidarkit_usermaunal_A1M8_v1.0_en.pdf), [rplidar_ros (ROS 2)](https://docs.ros.org/en/humble/p/rplidar_ros/), [Slamtec rplidar_ros (GitHub)](https://github.com/Slamtec/rplidar_ros)
+> Quellen: [Slamtec RPLIDAR A1 Spec](https://www.slamtec.com/en/lidar/a1spec), [RPLIDAR A1 Datasheet (PDF)](https://www.generationrobots.com/media/rplidar-a1m8-360-degree-laser-scanner-development-kit-datasheet-1.pdf), [RPLIDAR A1 User Manual (PDF)](http://bucket.download.slamtec.com/e680b4e2d99c4349c019553820904f28c7e6ec32/LM108_SLAMTEC_rplidarkit_usermaunal_A1M8_v1.0_en.pdf), [rplidar_ros (ROS 2)](https://docs.ros.org/en/jazzy/p/rplidar_ros/), [Slamtec rplidar_ros (GitHub)](https://github.com/Slamtec/rplidar_ros)
 
 ---
 
@@ -17,7 +17,7 @@ Der RPLIDAR A1 ist ein 2D-Laserscanner, der eine 360°-Umgebungsabtastung in ein
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│  Raspberry Pi 5 – ROS 2 Humble (Docker)                           │
+│  Raspberry Pi 5 – ROS 2 Jazzy (Docker)                            │
 │                                                                    │
 │  ┌─────────────────┐     ┌────────────────┐     ┌──────────────┐ │
 │  │  slam_toolbox    │◄───│ rplidar_node   │◄────│  /dev/ttyUSB0│ │
@@ -263,7 +263,7 @@ RUN mkdir -p /home/ros/lidar_ws/src && \
     cd /home/ros/lidar_ws/src && \
     git clone -b ros2 https://github.com/Slamtec/rplidar_ros.git && \
     cd /home/ros/lidar_ws && \
-    . /opt/ros/humble/setup.sh && \
+    . /opt/ros/jazzy/setup.sh && \
     colcon build --symlink-install && \
     echo "source /home/ros/lidar_ws/install/setup.bash" >> ~/.bashrc
 ```
@@ -297,7 +297,7 @@ ros2 launch rplidar_ros rplidar_a1_launch.py \
 # docker-compose.yml – Ergänzung für RPLIDAR A1
 services:
   rplidar:
-    image: amr-ros2:humble    # Eigenes Image mit rplidar_ros
+    image: amr-ros2-jazzy:latest  # Eigenes Image mit rplidar_ros
     network_mode: host
     privileged: true
     devices:
@@ -305,7 +305,7 @@ services:
     volumes:
       - /dev:/dev
     command: >
-      bash -c "source /opt/ros/humble/setup.bash &&
+      bash -c "source /opt/ros/jazzy/setup.bash &&
                source /home/ros/lidar_ws/install/setup.bash &&
                ros2 launch rplidar_ros rplidar_a1_launch.py
                serial_port:=/dev/ttyUSB0
@@ -661,7 +661,7 @@ Der Scanner benötigt eine Aufwärmphase von **ca. 2 Minuten** nach dem Einschal
 | RPLIDAR A1 Datasheet (PDF) | [generationrobots.com (PDF)](https://www.generationrobots.com/media/rplidar-a1m8-360-degree-laser-scanner-development-kit-datasheet-1.pdf) |
 | RPLIDAR A1 User Manual (PDF) | [slamtec.com (PDF)](http://bucket.download.slamtec.com/e680b4e2d99c4349c019553820904f28c7e6ec32/LM108_SLAMTEC_rplidarkit_usermaunal_A1M8_v1.0_en.pdf) |
 | rplidar_ros – ROS 2 Paket (GitHub) | [github.com/Slamtec/rplidar_ros](https://github.com/Slamtec/rplidar_ros) |
-| rplidar_ros – ROS 2 Humble Docs | [docs.ros.org/en/humble/p/rplidar_ros](https://docs.ros.org/en/humble/p/rplidar_ros/) |
+| rplidar_ros – ROS 2 Jazzy Docs | [docs.ros.org/en/jazzy/p/rplidar_ros](https://docs.ros.org/en/jazzy/p/rplidar_ros/) |
 | slam_toolbox (ROS 2) | [github.com/SteveMacenski/slam_toolbox](https://github.com/SteveMacenski/slam_toolbox) |
 | Nav2 – Costmap Configuration | [docs.nav2.org](https://docs.nav2.org/) |
 | RPLidar in ROS 2 Docker (Tutorial) | [medium.com/@jiayi.hoffman](https://medium.com/@jiayi.hoffman/prlidar-in-ros-2-docker-on-raspberry-pi-06086e968564) |

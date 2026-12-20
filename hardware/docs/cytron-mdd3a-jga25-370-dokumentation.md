@@ -708,7 +708,7 @@ Die PID-Parameter ($K_p$, $K_i$, $K_d$) müssen empirisch am realen System besti
 # 3. Firmware flashen und micro-ROS Agent starten
 pio run --target upload
 docker run -it --rm -v /dev:/dev --privileged --net=host \
-    microros/micro-ros-agent:humble serial --dev /dev/ttyACM0 -v6
+    microros/micro-ros-agent:jazzy serial --dev /dev/ttyACM0 -v6
 
 # 4. Topics prüfen
 ros2 topic list

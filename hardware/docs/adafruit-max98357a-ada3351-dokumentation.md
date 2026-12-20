@@ -528,7 +528,7 @@ Im AMR-Projekt kann die Sprachausgabe über den I²S-Pfad des ESP32-S3 oder dire
 **Variante A – Audio über Raspberry Pi 5 (empfohlen für TTS):**
 
 ```
-Raspberry Pi 5 (ROS 2 Humble)
+Raspberry Pi 5 (ROS 2 Jazzy)
     │
     I²S (GPIO 18/19/21) ──── MAX98357A ──── ADA3351
     │
