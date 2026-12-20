@@ -21,7 +21,7 @@ HTTPS erfordert mkcert-Zertifikate (`amr.local+5.pem` / `amr.local+5-key.pem`) i
 
 Das Dashboard benoetigt zwei parallele Prozesse:
 1. ROS2-seitig: `use_dashboard:=True` im `full_stack.launch.py` (startet `dashboard_bridge.py` als WebSocket/MJPEG-Backend im Docker-Container)
-2. Lokal: `npm run dev -- --host 0.0.0.0`
+2. Lokal: `npm run dev`
 
 WebSocket-Backend laeuft auf Port 9090 (wss/ws), MJPEG-Kamerastream auf Port 8082.
 

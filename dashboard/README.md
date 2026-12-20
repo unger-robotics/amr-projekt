@@ -22,7 +22,7 @@ Benutzeroberflaeche (Bedien- und Leitstandsebene) fuer den Autonomen Mobilen Rob
 
 ```bash
 npm install
-npm run dev -- --host 0.0.0.0    # https://amr.local:5173
+npm run dev    # https://amr.local:5173
 npm run build                     # Produktion (tsc + vite build)
 npm run lint                      # ESLint
 npx tsc --noEmit                  # TypeScript Type-Check (ohne Build)

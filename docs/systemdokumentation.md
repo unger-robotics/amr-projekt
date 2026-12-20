@@ -370,7 +370,7 @@ Die Benutzeroberflaeche basiert auf React 19 mit TypeScript, Vite als Build-Tool
 
 Die HTTPS-Verschluesselung erfolgt ueber mkcert-Zertifikate (`amr.local+5.pem`, `amr.local+5-key.pem`). Ohne Zertifikate greift ein Fallback auf unverschluesseltes HTTP/WS. Das visuelle Design folgt einem SciFi-HUD-Theme mit dunklem Hintergrund, Cyan-Akzenten und der Monospace-Schrift JetBrains Mono.
 
-Die Entwicklung des Dashboards erfordert zwei parallele Prozesse: den ROS2-Launch mit `use_dashboard:=True` im Container und den Vite-Entwicklungsserver (`npm run dev -- --host 0.0.0.0`) auf dem Host. Die Benutzeroberflaeche ist dann unter `https://amr.local:5173` erreichbar.
+Die Entwicklung des Dashboards erfordert zwei parallele Prozesse: den ROS2-Launch mit `use_dashboard:=True` im Container und den Vite-Entwicklungsserver (`npm run dev`) auf dem Host. Die Benutzeroberflaeche ist dann unter `https://amr.local:5173` erreichbar.
 
 Detaillierte Komponentenbeschreibung: [dashboard.md](dashboard.md)
 

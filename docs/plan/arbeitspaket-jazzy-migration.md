@@ -211,7 +211,7 @@ Ergebnisse J1–J3 am 2026-12-20 (Pi, ohne Hardware; Image-Bau und Pruefungen in
 
 Folge aus RJ6 fuer die Sicherheit: Mit Humble-Firmware und Jazzy-Agent ist `/range/front` nicht lesbar, der Ultraschall-Stopp der Sicherheitslogik fiele aus. Den Stack erst nach dem Flashen beider Knoten mit der Jazzy-Firmware starten (J4, erledigt am 20.12.2026, Abschnitt 4.3).
 
-Rueckweg nach E-J6: Git-Stand `b45ada5` auschecken, Image `amr-ros2-humble:latest` (`0cac5ef5bf59`, bleibt auf dem Pi) mit der damaligen `docker-compose.yml` starten und die Humble-Firmware flashen (freigabepflichtig). Die zuletzt geflashte Humble-Firmware liegt auf dem Pi unter `~/wartung-2026-12/build-nachher-pi/` (sha256 Drive-Node `19aa9a35…`, Sensor-Node `4c6a8b05…`).
+Rueckweg nach E-J6: Git-Stand `b45ada5` auschecken, Image `amr-ros2-humble:latest` aus diesem Stand neu bauen (das Image `0cac5ef5bf59` ist seit dem 20.12.2026 abends geloescht) und mit der damaligen `docker-compose.yml` starten und die Humble-Firmware flashen (freigabepflichtig). Die zuletzt geflashte Humble-Firmware liegt auf dem Pi unter `~/wartung-2026-12/build-nachher-pi/` (sha256 Drive-Node `19aa9a35…`, Sensor-Node `4c6a8b05…`).
 
 ### 4.3 Ergebnisse J2 (Flash) und J4 (2026-12-20)
 

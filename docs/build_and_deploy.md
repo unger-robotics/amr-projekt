@@ -202,7 +202,7 @@ Der Live-Betrieb benoetigt vier Terminals. T1 ist einmalig (Reset + Pruefung), T
 lsusb
 ls /dev/ttyACM* /dev/ttyUSB* /dev/amr_*
 cd ~/amr-projekt
-python3 -c "import serial,time;[exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
+python3 -c "import serial,time;[exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;time.sleep(0.05);s.dtr=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
 ```
 
 ### T2: Full-Stack Launch mit allen Subsystemen
@@ -248,7 +248,7 @@ Kriterium:
 
 ```bash
 cd ~/amr-projekt/dashboard
-npm run dev -- --host 0.0.0.0
+npm run dev
 ```
 
 Die Benutzeroberflaeche ist danach erreichbar unter `https://amr.local:5173/`.
@@ -313,7 +313,7 @@ python3 amr/scripts/can_validation_test.py --duration 30
 
 ```bash
 cd dashboard/
-npm install && npm run dev -- --host 0.0.0.0   # Entwicklung (https://amr.local:5173)
+npm install && npm run dev                      # Entwicklung (https://amr.local:5173)
 npm run build                                   # Produktion (tsc + vite build)
 npm run lint                                    # ESLint
 npx tsc --noEmit                                # TypeScript Type-Check

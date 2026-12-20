@@ -24,6 +24,10 @@ Beide Knoten verwenden dasselbe Dual-Core-Pattern:
 
 CAN-Sends laufen auf Core 1, damit sie unabhaengig vom micro-ROS Agent funktionieren. Ein Inter-Core-Watchdog auf Core 0 prueft den Heartbeat von Core 1 und loest bei Ausbleiben einen Failsafe-Stopp aus.
 
+## Zeitstempel und Zeitabgleich
+
+Die Knoten stempeln `/odom`, `/imu`, `/range/front` und `/battery` beim Publizieren auf Core 0 mit `rmw_uros_epoch_nanos()`, also mit der beim Agenten abgeglichenen Pi-Zeit. Der Abgleich (`rmw_uros_sync_session`) laeuft einmal in `setup()` und seit 20.12.2026 zusaetzlich alle 10 s in `loop()` (`amr::timing::time_sync_period_ms`, Zeitlimit 10 ms). Ohne Neuabgleich driften die ESP32-Uhren gegen die Pi-Uhr (Stackpruefung J4: 49 ms nach 17 min); TF-Abfragen mit gemischten Zeitbasen (`odom -> base_link` aus dem Drive-Knoten, `/range/front` aus dem Sensor-Knoten, `/scan` vom Pi) scheitern dann, und die Range-Layer von Nav2 staut sich auf. Mit Neuabgleich blieb der Versatz ueber 24 min zwischen -4 und -7 ms (Befund B-V5 in `docs/plan/bericht-k7v-phase0.md`).
+
 ## Schluesselmodule
 
 **Drive-Knoten** (kein I2C):

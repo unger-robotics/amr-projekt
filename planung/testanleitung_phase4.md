@@ -65,7 +65,7 @@ Die Dashboard-Benutzeroberflaeche laeuft ausserhalb des Docker-Containers:
 
 ```bash
 cd dashboard/
-npm run dev -- --host 0.0.0.0
+npm run dev
 # Erreichbar unter https://<Pi-IP>:5173/
 ```
 
@@ -236,7 +236,7 @@ docker compose down
 
 Fuer saubere Ergebnisse:
 
-1. Dashboard-Benutzeroberflaeche starten (`cd dashboard/ && npm run dev -- --host 0.0.0.0`)
+1. Dashboard-Benutzeroberflaeche starten (`cd dashboard/ && npm run dev`)
 2. Stack starten mit `use_slam:=True use_nav:=True use_cliff_safety:=True` (ESP32-Reset)
 3. Test 4.1 Schritt 1: Quadrat per cmd_vel abfahren (SLAM baut Karte)
 4. Test 4.1 Schritt 2: Karte speichern (`map_saver_cli`)

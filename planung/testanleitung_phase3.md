@@ -60,7 +60,7 @@ Die Dashboard-Benutzeroberflaeche laeuft ausserhalb des Docker-Containers:
 
 ```bash
 cd dashboard/
-npm run dev -- --host 0.0.0.0
+npm run dev
 # Erreichbar unter https://<Pi-IP>:5173/
 ```
 
@@ -149,7 +149,7 @@ docker compose down
 
 Fuer saubere Ergebnisse:
 
-1. Dashboard-Benutzeroberflaeche starten (`cd dashboard/ && npm run dev -- --host 0.0.0.0`)
+1. Dashboard-Benutzeroberflaeche starten (`cd dashboard/ && npm run dev`)
 2. Stack starten mit SLAM + Dashboard (ESP32-Reset)
 3. Test 3.1: Manuelle Rundfahrt mit Loop Closure (120 s)
 4. Stack stoppen, ESP32-Reset

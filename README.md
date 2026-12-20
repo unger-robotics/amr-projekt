@@ -218,7 +218,7 @@ docker compose build              # Image bauen (~15-20 Min)
 ```bash
 # T1: Beide ESP32-S3 per DTR/RTS zuruecksetzen (vor dem Stackstart)
 ls /dev/amr_*
-python3 -c "import serial,time; [exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
+python3 -c "import serial,time; [exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;time.sleep(0.05);s.dtr=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
 
 # T2: Gesamtstack im Container
 cd amr/docker
@@ -231,7 +231,7 @@ python3 amr/scripts/host_hailo_runner.py
 
 # T4: Dashboard (Vite-Dev-Server, https://amr.local:5173)
 cd dashboard
-npm install && npm run dev -- --host 0.0.0.0
+npm install && npm run dev
 ```
 
 - **T1** ist noetig, weil die ESP32-S3 nach Verlust der Agent-Verbindung nicht selbst neu verbinden. Bleibt ein Knoten nach dem Start stumm, den Reset wiederholen.

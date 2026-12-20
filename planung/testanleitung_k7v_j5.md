@@ -65,7 +65,7 @@ Je Szene ein Foto und kurze Notizen: Objekt, Abstaende, Weg, Boden, Licht. Die N
 ```bash
 # T1: ESP32-Reset (die seriellen Ports muessen frei sein, kein micro_ros_agent darf laufen)
 cd ~/amr-projekt
-python3 -c "import serial,time;[exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
+python3 -c "import serial,time;[exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;time.sleep(0.05);s.dtr=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
 
 # T2: Stack mit den Argumenten der Szenen a und c (woertlich, mit grossem T)
 cd ~/amr-projekt/amr/docker

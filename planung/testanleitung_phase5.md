@@ -57,7 +57,7 @@ XIAO ESP32-S3 Boards druecken und Launch neu starten.
 
 ```bash
 cd dashboard/
-npm run dev -- --host 0.0.0.0
+npm run dev
 # Erreichbar unter https://<Pi-IP>:5173/
 ```
 
@@ -152,7 +152,7 @@ Subscriber prueft die Zeit bis zum Null-Twist auf `/cmd_vel`.
 
 ## Reihenfolge (empfohlen)
 
-1. Dashboard-Benutzeroberflaeche starten (`cd dashboard/ && npm run dev -- --host 0.0.0.0`)
+1. Dashboard-Benutzeroberflaeche starten (`cd dashboard/ && npm run dev`)
 2. Stack starten mit `use_dashboard:=True use_cliff_safety:=True use_audio:=True` (ESP32-Reset)
 3. Warten (15-20 s), Topic-Raten pruefen
 4. `dashboard_latency_test.py` ausfuehren (alle 5 Tests automatisch)

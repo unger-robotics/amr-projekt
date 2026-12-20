@@ -285,8 +285,7 @@ Laufendes Ziel per `nav_cancel` abbrechbar.
 ```bash
 cd dashboard/
 npm install                    # Abhaengigkeiten installieren
-npm run dev                    # Entwicklungsserver (https://amr.local:5173)
-npm run dev -- --host 0.0.0.0  # Extern erreichbar
+npm run dev                    # Entwicklungsserver (https://amr.local:5173, IPv4 und IPv6)
 npm run build                  # Produktion (tsc + vite build)
 npm run lint                   # ESLint
 npx tsc --noEmit               # TypeScript Type-Check
@@ -295,7 +294,7 @@ npx tsc --noEmit               # TypeScript Type-Check
 ### Entwicklungsmodus (zwei Prozesse noetig)
 
 1. ROS2-Launch: `./run.sh ros2 launch my_bot full_stack.launch.py use_dashboard:=True use_rviz:=False`
-2. Vite-Dev: `cd dashboard && npm run dev -- --host 0.0.0.0`
+2. Vite-Dev: `cd dashboard && npm run dev`
 
 ### HTTPS-Zertifikate (mkcert)
 

@@ -58,13 +58,13 @@ docker compose build                        # Image bauen (~15-20 Min)
 
 ```bash
 cd ../dashboard/
-npm install && npm run dev -- --host 0.0.0.0   # Entwicklung (https://amr.local:5173)
+npm install && npm run dev                      # Entwicklung (https://amr.local:5173)
 npm run build                                   # Produktion (tsc + vite build)
 npm run lint                                    # ESLint
 npx tsc --noEmit                                # TypeScript Type-Check
 ```
 
-Dashboard-Entwicklung erfordert zwei Prozesse: `use_dashboard:=True` im Launch UND `cd dashboard && npm run dev -- --host 0.0.0.0`. HTTPS via mkcert-Zertifikate in `dashboard/`.
+Dashboard-Entwicklung erfordert zwei Prozesse: `use_dashboard:=True` im Launch UND `cd dashboard && npm run dev`. HTTPS via mkcert-Zertifikate in `dashboard/`.
 
 ### Linting (aus amr/ ausfuehren)
 

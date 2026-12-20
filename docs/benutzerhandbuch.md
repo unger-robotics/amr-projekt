@@ -238,7 +238,7 @@ PYTHONUNBUFFERED=1 python3 amr/scripts/host_hailo_runner.py --fallback
 
 ```bash
 cd ~/amr-projekt/dashboard
-npm run dev -- --host 0.0.0.0
+npm run dev
 ```
 
 Die Benutzeroberflaeche ist danach erreichbar unter `https://amr.local:5173/`. Das Kamerabild wird als MJPEG-Stream ueber Port 8082 eingebunden. Erkennungen des Hailo-8L erscheinen als farbige Bounding-Boxen im Kamerabild. Navigationsziele koennen per Klick auf die SLAM-Karte gesetzt werden.
@@ -588,7 +588,7 @@ Erfolgsindikatoren im Launch-Log: `micro_ros_agent_drive: session established` u
 | TF pruefen | `./run.sh exec ros2 run tf2_ros tf2_echo odom base_link` |
 | Batteriespannung abfragen | `./run.sh exec ros2 topic echo /battery` |
 | ROS2-Workspace bauen | `./run.sh colcon build --packages-select my_bot --symlink-install` |
-| Benutzeroberflaeche starten | `cd dashboard && npm run dev -- --host 0.0.0.0` |
+| Benutzeroberflaeche starten | `cd dashboard && npm run dev` |
 | Ports freigeben | `fuser -k 8082/tcp 9090/tcp 5173/tcp` |
 | Gesamt-Verifikation | `./verify.sh` |
 | Firmware Drive flashen | `cd amr/mcu_firmware/drive_node && pio run -e drive_node -t upload` |

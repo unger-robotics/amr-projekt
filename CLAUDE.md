@@ -136,7 +136,7 @@ Beispiel: `./run.sh ros2 launch my_bot full_stack.launch.py use_nav:=false use_d
 - Die serielle Kommunikation erfolgt ueber getrennte Pfade pro Knoten
 - Dashboard, Kamera, Vision (AI-Toggle), Audio und ReSpeaker sind optionale Teilsysteme
 - Cliff-Safety-Node multiplext /cmd_vel: blockiert bei Cliff ODER Ultraschall < 100 mm (nur Vorwaertsfahrt; Rueckwaerts und Drehung bleiben erlaubt)
-- Dashboard-Entwicklung erfordert zwei Prozesse: `use_dashboard:=True` im Launch UND `cd dashboard && npm run dev -- --host 0.0.0.0` (HTTPS via mkcert)
+- Dashboard-Entwicklung erfordert zwei Prozesse: `use_dashboard:=True` im Launch UND `cd dashboard && npm run dev` (HTTPS via mkcert)
 - Lange Tabellen, Parameterlisten und Betriebsprozeduren nicht in diese Datei duplizieren
 
 ## Neues ROS2-Skript hinzufuegen
@@ -156,6 +156,8 @@ try:
 except ImportError:
     from my_bot.amr_utils import quaternion_to_yaw
 ```
+
+**Beenden:** In `main()` `rclpy.try_shutdown()` statt `rclpy.shutdown()` (der rclpy-Signalhandler hat den Kontext nach Strg+C schon beendet) und `ExternalShutdownException` mit abfangen. Knoten, die beim Beenden einen Stopp auf `/cmd_vel` senden, initialisieren mit `SignalHandlerOptions.NO` und setzen SIGINT/SIGTERM auf `signal.default_int_handler` (Vorbild `dashboard_bridge.py`), sonst scheitert der Stopp am geschlossenen Kontext.
 
 ## Voraussetzungen
 
@@ -212,7 +214,7 @@ Nach ESP32-Flash muessen Symlinks aktualisiert werden — naechster `./run.sh`-A
 
 ```bash
 cd dashboard/
-npm install && npm run dev -- --host 0.0.0.0   # Entwicklung (https://amr.local:5173)
+npm install && npm run dev     # Entwicklung (https://amr.local:5173)
 npm run build                  # Produktion (tsc + vite build)
 npm run lint                   # ESLint
 npx tsc --noEmit               # TypeScript Type-Check (ohne Build)
@@ -230,7 +232,7 @@ Backend (dashboard_bridge.py) faellt auf HTTP/WS zurueck; Vite-Frontend erforder
 lsusb
 ls /dev/ttyACM* /dev/ttyUSB* /dev/amr_*
 cd ~/amr-projekt
-python3 -c "import serial,time;[exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
+python3 -c "import serial,time;[exec('s=serial.Serial(p,921600);s.dtr=False;s.rts=True;time.sleep(0.1);s.dtr=True;s.rts=False;time.sleep(0.05);s.dtr=False;s.close()') for p in ['/dev/amr_drive','/dev/amr_sensor']]"
 
 # T2: Full-Stack Launch mit allen Subsystemen
 cd ~/amr-projekt/amr/docker
@@ -242,7 +244,7 @@ python3 amr/scripts/host_hailo_runner.py
 
 # T4: Vite-Dev-Server Dashboard
 cd ~/amr-projekt/dashboard
-npm run dev -- --host 0.0.0.0
+npm run dev
 ```
 
 T1 ist einmalig (Reset + Pruefung), T2-T4 sind langlebige Prozesse in separaten Terminals.
@@ -361,11 +363,13 @@ Alle Werte kommen aus der Host-Umgebung oder aus `amr/docker/.env` (gitignored) 
 
 - **Cliff-Safety/Dashboard-Remapping**: Bei `use_cliff_safety:=True` UND `use_dashboard:=True` wird `/cmd_vel` der Dashboard-Bridge auf `/dashboard_cmd_vel` remapped — die Cliff-Safety-Node multiplext dann zwischen Dashboard- und Nav2-Befehlen. Bei `use_cliff_safety:=False` entfaellt das Remapping
 - **micro-ROS kein Reconnect**: Verlust der Agent-Verbindung erfordert ESP32 Power-Cycle (kein automatisches Wiederverbinden). Serielle Symlinks nach Flash erst beim naechsten `./run.sh`-Aufruf aktualisiert
-- **ESP32 Boot-Reihenfolge**: Sensor-Node braucht ggf. DTR/RTS-Reset NACH Container-Start, da `setup()` blockiert bis der micro-ROS Agent den Port geoeffnet hat. Wenn der Agent vor dem ESP32 startet, verbindet sich der ESP32 nicht automatisch
+- **ESP32 Boot-Reihenfolge**: Sensor-Node braucht ggf. DTR/RTS-Reset NACH Container-Start, da `setup()` blockiert bis der micro-ROS Agent den Port geoeffnet hat. Wenn der Agent vor dem ESP32 startet, verbindet sich der ESP32 nicht automatisch. Die Reset-Sequenz muss mit `dtr=False` enden (`docs/serial_port_management.md`); bleibt DTR gesetzt, bootet der ESP32-S3 bei offenem Agent-Port nicht in die Firmware (kein CAN-Heartbeat 0x1F0)
+- **MCU-Zeitabgleich**: Beide Knoten gleichen ihre Uhr alle 10 s mit dem Agenten ab (`amr::timing::time_sync_period_ms`, seit 20.12.2026). Vorher nur einmal in `setup()`: Die ESP32-Uhren drifteten gegen die Pi-Uhr (J4: 49 ms nach 17 min), die Nav2-Range-Layer wartete je Ultraschallwert bis zu 0,3 s auf TF, staute sich auf, und `controller_server` liess sich nur per SIGKILL beenden
 - **TWAI CAN-Bus Interrupt**: `TWAI_GENERAL_CONFIG_DEFAULT` setzt `intr_flags = ESP_INTR_FLAG_LEVEL1`, der auf ESP32-S3 mit USB-CDC belegt sein kann. Fix: `g_config.intr_flags = 0` (automatische Auswahl). Ohne Fix crasht die Firmware mit `abort()` in `twai_driver_install`
 - **Hailo-8L Device-Lock**: `host_hailo_runner.py` haelt `/dev/hailo0` exklusiv. Bei Absturz bleibt das Device gesperrt — vor Neustart `sudo fuser /dev/hailo0` pruefen und ggf. `sudo kill -9 <PID>`
 - **run.sh ALSA-Sync**: `run.sh` synchronisiert `/dev/snd/*`-Geraete in den Container, da USB-Audio (ReSpeaker) nach Container-Start enumeriert werden kann. Audio-Device-Name fuer Voice: `plughw:CARD=ArrayUAC10,DEV=0` (hardcoded in Launch)
 - **Dashboard-Zertifikate**: Ohne mkcert-Zertifikate (`amr.local+5.pem`) crasht `npm run dev` sofort — `vite.config.ts` liest sie synchron, kein Fallback
+- **Vite ohne `--host 0.0.0.0`**: `amr.local` loest per mDNS zuerst auf IPv6 auf. `--host 0.0.0.0` bindet nur IPv4, Browser erreichen `https://amr.local:5173` dann ggf. nicht. `npm run dev` nutzt `host: true` aus `vite.config.ts` und lauscht auf IPv4 und IPv6
 - **Mypy Moderate Mode**: `disallow_untyped_defs = false` — bestehender Code hat wenig Type-Hints. ROS2-Pakete sind in `mypy.ini` als `ignore_missing_imports` konfiguriert
 - **ruff-Ausschluesse**: `amr/pi5/ros2_ws/src/my_bot/my_bot/` (Symlink-Verzeichnis), `dashboard/`, `build/`, `install/` sind in `ruff.toml` ausgeschlossen. Mehrere Skripte haben Per-File-Ignores
 - **Host-Hailo-Runner**: `host_hailo_runner.py` MUSS auf dem Host laufen (nicht im Container) — sendet UDP an `127.0.0.1:5005`. Ohne laufenden Runner haengt `hailo_udp_receiver_node` wartend

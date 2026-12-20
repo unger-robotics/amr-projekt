@@ -145,6 +145,8 @@ Die Liste wird mit den Referenzszenen festgeschrieben, damit spaetere Wiederholu
 
 **B-V5 im Detail:**
 
+> Nachtrag 20.12.2026: Der fehlende Re-Sync ist behoben. Beide Knoten rufen `rmw_uros_sync_session` jetzt zusaetzlich alle 10 s in `loop()` auf (`docs/firmware.md`, Abschnitt Zeitstempel und Zeitabgleich). Anlass war die Stackpruefung J4, in der die Drift die Nav2-Range-Layer blockierte.
+
 - Die Synchronisation ist ein einzelner NTP-aehnlicher Austausch mit dem Agenten beim Boot. Referenz ist die Pi-Uhr, denn der Container teilt die Host-Uhr.
 - Ein Re-Sync fehlt.
 - Schlaegt der Sync fehl, faellt das nicht auf: Die Stempel sind dann Zeit seit dem MCU-Boot (sec < 1e9). `serial_latency_logger.py:80` und `dashboard_bridge.py:1384` filtern solche Stempel bereits aus.
