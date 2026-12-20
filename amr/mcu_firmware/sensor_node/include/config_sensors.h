@@ -78,10 +78,8 @@ inline constexpr uint16_t calibration_samples = 500;
 
 namespace amr::battery {
 
-inline constexpr float threshold_warning_v = 10.0f;        // Stufe 1: Soft-Warnung
-inline constexpr float threshold_motor_shutdown_v = 9.5f;  // Stufe 2: Motoren aus
-inline constexpr float threshold_system_shutdown_v = 9.0f; // Stufe 3: System-Shutdown
-inline constexpr float threshold_bms_disconnect_v = 7.5f;  // Stufe 4: BMS trennt Last
+inline constexpr float threshold_motor_shutdown_v = 9.5f; // Motoren und Servos aus
+inline constexpr float soc_empty_v = 7.5f;                // SOC 0 %, keine Abschaltung
 inline constexpr float threshold_hysteresis_v = 0.3f;
 inline constexpr float pack_charge_max_v = 12.60f;
 inline constexpr float capacity_design_ah = 3.35f;
@@ -104,7 +102,7 @@ inline constexpr float power_lsb_mw = 10.0f;
 } // namespace amr::ina260
 
 // ==========================================================================
-// 1.5 SERVO-KONFIGURATION (PCA9685 + MG996R/MG90S)
+// 1.5 SERVO-KONFIGURATION (PCA9685 + 2x MG996R)
 // ==========================================================================
 
 namespace amr::servo {
@@ -240,14 +238,10 @@ static_assert(amr::imu::complementary_alpha > 0.0f && amr::imu::complementary_al
 static_assert(amr::imu::calibration_samples > 0, "Kalibrierproben > 0");
 
 // --- Batterie ---
-static_assert(amr::battery::pack_charge_max_v > amr::battery::threshold_warning_v,
-              "Charge-Max > Warning");
-static_assert(amr::battery::threshold_warning_v > amr::battery::threshold_motor_shutdown_v,
-              "Warning > Motor-Shutdown");
-static_assert(amr::battery::threshold_motor_shutdown_v > amr::battery::threshold_system_shutdown_v,
-              "Motor-Shutdown > System-Shutdown");
-static_assert(amr::battery::threshold_system_shutdown_v > amr::battery::threshold_bms_disconnect_v,
-              "System-Shutdown > BMS-Disconnect");
+static_assert(amr::battery::pack_charge_max_v > amr::battery::threshold_motor_shutdown_v,
+              "Charge-Max > Motor-Shutdown");
+static_assert(amr::battery::threshold_motor_shutdown_v > amr::battery::soc_empty_v,
+              "Motor-Shutdown > SOC-Nullpunkt");
 static_assert(amr::battery::threshold_hysteresis_v > 0.0f, "Hysterese muss positiv sein");
 static_assert(amr::battery::fuse_rating_a > 0.0f, "Sicherungsbewertung muss positiv sein");
 

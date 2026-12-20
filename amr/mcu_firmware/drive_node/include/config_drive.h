@@ -13,7 +13,7 @@
  * @standard REP-103 (SI-Einheiten), REP-105 (Frames), Safety-First
  * @hardware Seeed Studio XIAO ESP32-S3 (#1), Cytron MDD3A, JGA25-370 (1:34),
  * 3.3V CAN Transceiver (SN65HVD230), LED-Streifen SMD 5050
- * @battery  Samsung INR18650-35E 3S1P (NCA, 10,80 V / 3.350 mAh)
+ * @battery  Samsung INR18650-35E 3S1P (NCA, 11,1 V / 3.350 mAh)
  */
 
 #pragma once

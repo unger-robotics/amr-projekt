@@ -167,17 +167,17 @@ rcl_allocator_t allocator;
 rcl_node_t node;
 
 /**
- * SOC-Schaetzung per linearer Interpolation zwischen Cutoff- und Ladeschlussspannung.
+ * SOC-Schaetzung per linearer Interpolation zwischen soc_empty_v und Ladeschlussspannung.
  * @param voltage Packspannung [V] (3S, 7.5..12.60 V)
  * @return State of Charge [0.0..1.0]
  */
 static float estimateSOC(float voltage) {
     if (voltage >= amr::battery::pack_charge_max_v)
         return 1.0f;
-    if (voltage <= amr::battery::threshold_bms_disconnect_v)
+    if (voltage <= amr::battery::soc_empty_v)
         return 0.0f;
-    return (voltage - amr::battery::threshold_bms_disconnect_v) /
-           (amr::battery::pack_charge_max_v - amr::battery::threshold_bms_disconnect_v);
+    return (voltage - amr::battery::soc_empty_v) /
+           (amr::battery::pack_charge_max_v - amr::battery::soc_empty_v);
 }
 
 // --- Subscriber-Callbacks (Deferred-Pattern: RAM-only, kein I2C) ---
