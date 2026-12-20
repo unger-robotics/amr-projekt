@@ -15,7 +15,7 @@
 Das AMR-Antriebssystem nutzt einen Differentialantrieb (Differential Drive) mit zwei unabhängig angesteuerten Gleichstrommotoren. Der Cytron MDD3A steuert beide Motoren über eine diskrete MOSFET-H-Brücke. Die integrierten Quadratur-Hall-Encoder der JGA25-370-Motoren liefern Drehzahl- und Richtungsinformation für die geschlossene Regelschleife (Closed-Loop Control).
 
 ```
-3S-Li-Ion-Akkupack (9,0 … 12,6 V)
+3S-Li-Ion-Akkupack (max. 12,6 V, ohne BMS)
         │
         ▼
 ┌───────────────────────────────────────────────────┐
@@ -55,7 +55,7 @@ Das AMR-Antriebssystem nutzt einen Differentialantrieb (Differential Drive) mit 
 | ESP32-S3 → MDD3A | Ausgang | PWM (3,3 V, ≤ 20 kHz) | Motordrehzahl und -richtung |
 | Motor → ESP32-S3 | Eingang | Encoder A/B (3,3 V Rechteck) | Quadratur-Rückmeldung |
 | MDD3A → ESP32-S3 | Ausgang | 5VO (max. 200 mA) | Optional: Encoder-Versorgung |
-| Batterie → MDD3A | Leistung | 9,0 … 12,6 V DC | Motorversorgung |
+| Batterie → MDD3A | Leistung | bis 12,6 V DC; unter 9,5 V Motoren aus (Firmware) | Motorversorgung |
 
 ---
 
@@ -280,7 +280,7 @@ XIAO ESP32-S3 (Drive-Knoten)              Cytron MDD3A
   D2 (GPIO3)  PWM, LEDC-Kanal 2  ──────►  M2A ┐ Kanal 2: OUT2A/OUT2B, Motor rechts
   D3 (GPIO4)  PWM, LEDC-Kanal 3  ──────►  M2B ┘
   GND  ────────────────────────────────►  GND
-                                          VB+/VB-  ◄── 12-V-Schiene: 3S-Li-Ion (9,0 … 12,6 V)
+                                          VB+/VB-  ◄── 12-V-Schiene: 3S-Li-Ion (max. 12,6 V, ohne BMS)
                                                        ueber Hauptsicherung 10 A und Hauptschalter
 
 Motor links (JGA25-370)                   Motor rechts (JGA25-370)

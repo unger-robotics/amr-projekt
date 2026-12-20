@@ -131,7 +131,7 @@ Das Akkupack besteht aus Samsung INR18650-35E Zellen in 3S1P-Konfiguration (NCA,
 
 Die Batterieueberwachung erfolgt ueber den INA260-Leistungsmonitor am Sensor-Knoten. Bei Unterschreitung von 9,5 V loest der Knoten ein `/battery_shutdown`-Event an den Drive-Knoten aus. Die Hysterese betraegt 0,3 V, sodass die Wiederfreigabe erst bei 9,8 V erfolgt. Zusaetzlich sendet der Sensor-Knoten ein CAN-Frame (0x141) als redundanten Abschaltpfad.
 
-Die Prozentberechnung verwendet lineare Interpolation im Bereich 9,0 bis 12,6 V.
+Die Firmware schaetzt den Ladestand (`percentage` in `/battery`) linear zwischen 7,5 V (0 %) und 12,6 V (100 %). Die Benutzeroberflaeche rechnet ihn in `dashboard_bridge.py` selbst aus der Spannung, ueber eine OCV-Tabelle mit 0 % bei 9,0 V. 0 % loest in keinem Fall eine Abschaltung aus.
 
 Details zu allen Batterie- und INA260-Registerwerten siehe [robot_parameters.md](robot_parameters.md).
 

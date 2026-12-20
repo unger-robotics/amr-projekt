@@ -48,8 +48,8 @@ SMD 5050 LED-Streifen via IRLZ24N MOSFET, LEDC Kanal 4. Konfigurierbar ueber `/h
 ### Batterie-Ueberwachung (INA260)
 
 - Spannung, Strom, Leistung mit 2 Hz
-- Unterspannungsschutz: < 9.5 V → `/battery_shutdown` (Event) an Drive-Knoten
-- Prozentberechnung: Lineare Interpolation 9.0–12.6 V (3S Li-Ion)
+- Unterspannungsschutz: < 9.5 V → `/battery_shutdown` (Event) an Drive-Knoten; darunter keine weitere Abschaltung (kein BMS, OP-13)
+- Prozentberechnung: Die Firmware schaetzt `percentage` in `/battery` linear zwischen 7.5 V und 12.6 V (`soc_empty_v`, `pack_charge_max_v`). Die Benutzeroberflaeche zeigt dagegen den Ladestand aus der OCV-Tabelle in `dashboard_bridge.py` (9.0 V = 0 %). 0 % loest in keinem Fall eine Abschaltung aus
 
 ## CAN-Bus (Optional, TWAI 1 Mbit/s)
 

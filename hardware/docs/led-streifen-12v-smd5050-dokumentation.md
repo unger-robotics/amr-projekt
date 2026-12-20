@@ -131,14 +131,17 @@ Bei einer Gesamtlast von nur 1,44 W / 120 mA sind die Anforderungen an die Spann
 
 ### 5.3 Direktbetrieb am 3S-Li-Ion-Akkupack
 
-Bei Betrieb am 3S-Pack (Samsung INR18650-35E, 9,0 V … 12,6 V) ergeben sich folgende Betriebspunkte:
+Bei Betrieb am 3S-Pack (Samsung INR18650-35E, voll 12,6 V) ergeben sich folgende Betriebspunkte:
 
 | Packspannung | Zustand | LED-Strom (ca.) | Helligkeit |
 |---|---|---|---|
 | 12,6 V | Vollgeladen | ~70 mA | Leicht über Nennhelligkeit |
 | 11,1 V | Nennspannung | ~45 mA | Reduziert (~75 %) |
-| 9,5 V | Fast entladen | ~15 mA | Deutlich gedimmt |
-| 9,0 V | Entladegrenze | ~5 mA | Kaum sichtbar |
+| 9,5 V | Motorabschaltung der Firmware | ~15 mA | Deutlich gedimmt |
+| 9,0 V | Unterhalb der Motorabschaltung | ~5 mA | Kaum sichtbar |
+| 7,95 V | Entladeschlussspannung (3 x 2,65 V) | 0 mA | Dunkel |
+
+Ohne BMS ist keiner dieser Werte eine Untergrenze: Die Firmware schaltet bei 9,5 V nur Motoren und Servos ab, bei eingeschaltetem Hauptschalter faellt die Packspannung weiter, auch unter die Entladeschlussspannung (OP-13 in `docs/anforderungsliste-L1.md`). Unterhalb von etwa 9 V (Flussspannung 3 x V_f) bleiben die Segmente dunkel.
 
 **Beobachtung:** Da der Vorwiderstand den Strom linear mit der Eingangsspannung variiert, ändert sich die Helligkeit über den Entladezyklus merklich. Bei Nennspannung (11,1 V) liegt der Strom bereits ca. 25 % unter dem Nennwert bei 12 V.
 

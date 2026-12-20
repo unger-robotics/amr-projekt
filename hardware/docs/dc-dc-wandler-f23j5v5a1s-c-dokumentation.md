@@ -12,7 +12,7 @@
 
 Der F23J5V5A1S-C ist ein vergossener (Silikon-versiegelter) DC/DC-Abwärtswandler (Buck Converter), der Eingangsspannungen von 8 … 32 V DC auf stabile 5 V DC bei maximal 5 A (25 W) konvertiert. Der Ausgang erfolgt über einen USB-Type-C-Stecker mit festem Kabel. Die Vergussmasse gewährleistet Schutzart IP68 (staub- und wasserdicht, dauerhaftes Untertauchen). Der Wandler eignet sich damit für den Einsatz auf mobilen Plattformen, in Fahrzeugen und in Außenanwendungen.
 
-**Primärer Einsatzzweck im AMR-Kontext:** Versorgung des Raspberry Pi 5 über USB-C aus dem 3S-Lithium-Ionen-Akkupack (nominell 11,1 V, Bereich 9,0 … 12,6 V). Zusätzlich können weitere 5-V-Verbraucher (Kamera, Sensoren) über den Raspberry Pi versorgt werden, sofern die Gesamtstromentnahme 5 A nicht übersteigt.
+**Primärer Einsatzzweck im AMR-Kontext:** Versorgung des Raspberry Pi 5 über USB-C aus dem 3S-Lithium-Ionen-Akkupack (nominell 11,1 V, voll 12,6 V; ohne BMS keine feste Untergrenze, siehe Abschnitt 4.2). Zusätzlich können weitere 5-V-Verbraucher (Kamera, Sensoren) über den Raspberry Pi versorgt werden, sofern die Gesamtstromentnahme 5 A nicht übersteigt.
 
 ---
 
@@ -270,7 +270,7 @@ cat /sys/devices/platform/axi/1000120000.usb/xhci-hcd.1/usb3/3-1/bMaxPower
 
 ```
 3S-Akkupack  ──────┐
-(9,0 ... 12,6 V)   │
+(max. 12,6 V)      │
                     │  Rot (+) ─────── Rot (+) Eingang
                     │                  ┌─────────────────┐
                     │                  │ F23J5V5A1S-C    │
@@ -435,7 +435,7 @@ stress-ng --cpu 4 --timeout 300 &
 │   EINGANG                    │                                           │
 │   Spannungsbereich           │ 8 … 32 V DC                              │
 │   Nominell                   │ 12 V / 24 V DC                           │
-│   3S-LiIon-Kompatibilität   │ ✓ (9,0 … 12,6 V im nutzbaren Bereich)   │
+│   3S-LiIon-Kompatibilität    │ ja; arbeitet bis 8 V, darunter UVLO      │
 │   Strom bei 12 V, 5 A Last  │ ca. 2,2 A (bei η = 94 %)                │
 │   Verpolungsschutz           │ Ja                                        │
 │   Anschluss                  │ Offene Litzen, AWG 20                    │

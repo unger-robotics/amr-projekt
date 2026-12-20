@@ -113,7 +113,7 @@ Die Dropout-Spannung (Dropout Voltage) bezeichnet die minimale Differenz zwische
 
 > **Hinweis:** Die exakten Werte sind den Dropout-Voltage-Diagrammen auf der Pololu-Produktseite zu entnehmen. Die Angaben hier dienen der Orientierung.
 
-**Konsequenz für batteriebetriebene Systeme:** Bei einem 3S-Li-Ion-Akkupack (Samsung INR18650-35E) mit einer Entladeschlussspannung von 9,0 V … 9,5 V ist die Dropout-Bedingung komfortabel erfüllt ($9{,}0\,\text{V} \gg 6{,}8\,\text{V}$).
+**Konsequenz fuer batteriebetriebene Systeme:** Am 3S-Li-Ion-Akkupack (Samsung INR18650-35E) ist die Dropout-Bedingung selbst an der Entladeschlussspannung von 7,95 V (3 x 2,65 V) erfuellt ($7{,}95\,\text{V} > 6{,}8\,\text{V}$). Ohne BMS ist 7,95 V aber keine Untergrenze; die Firmware schaltet die Servos schon unter 9,5 V ab.
 
 ---
 
@@ -272,26 +272,26 @@ Der Regler enthält bereits Eingangs- und Ausgangskondensatoren auf der Platine.
 
 ### 10.1 Systemkontext
 
-Ein autonomer mobiler Roboter (AMR) nutzt einen 3S-Li-Ion-Akkupack (3 × Samsung INR18650-35E, nominell 11,1 V, Bereich 9,0 V … 12,6 V) als Energiequelle. Mehrere Servomotoren benötigen eine stabile 6 V-Versorgung.
+Ein autonomer mobiler Roboter (AMR) nutzt einen 3S-Li-Ion-Akkupack (3 × Samsung INR18650-35E, nominell 11,1 V, voll 12,6 V, ohne BMS) als Energiequelle. Mehrere Servomotoren benötigen eine stabile 6 V-Versorgung.
 
 ### 10.2 Auslegung
 
 | Parameter | Wert |
 |---|---|
-| Eingangsspannung (Bereich) | 9,0 V … 12,6 V |
+| Eingangsspannung (Bereich) | 9,5 V … 12,6 V bei aktiven Servos; darunter schaltet die Firmware die Servos ab |
 | Ausgangsspannung | 6,0 V |
 | Erwarteter Spitzenstrom (4 Servos) | ca. 4 A |
 | Erwarteter Durchschnittsstrom | ca. 1,5 A |
 
 **Prüfung der Rahmenbedingungen:**
 
-- Dropout bei 4 A: ca. 0,6 V → minimale Eingangsspannung ≈ 6,6 V ✓ (Akku liefert mindestens 9,0 V)
+- Dropout bei 4 A: ca. 0,6 V → minimale Eingangsspannung ≈ 6,6 V ✓ (Servos laufen nur oberhalb von 9,5 V)
 - Maximaler Dauerstrom bei 12 V Eingang: ca. 7 A ✓ (4 A Spitzenstrom liegt deutlich darunter)
 - Verlustleistung bei 12 V / 4 A / 90 % Effizienz: ca. 2,7 W → Kühlung beobachten
 
 ### 10.3 Unterspannungsabschaltung
 
-Die EN-Pin-Beschaltung aus Abschnitt 7.2 schützt den Akkupack vor Tiefentladung bei einer Schwelle von ca. 9,5 V. Alternativ übernimmt die übergeordnete Steuerung (ESP32-S3) die Abschaltung über ein MOSFET-Schaltglied, gesteuert durch die ADC-basierte Batteriespannungsmessung.
+Im AMR schaltet der Sensor-Knoten unter 9,5 V die Servo-Ausgaenge des PCA9685 ab (`allOff()`, Messung mit dem INA260); der Regler selbst bleibt am Akku. Eine EN-Pin-Beschaltung nach Abschnitt 7.2 ist im Aufbau nicht dokumentiert (`hardware-setup.md`, Abschnitt 2.3) und wuerde nur diesen Regler abschalten. Vor Tiefentladung schuetzt keine der beiden Massnahmen den Akkupack: Ein BMS ist nicht verbaut, der Wandler des Pi 5 und der Motortreiber bleiben am Akku (OP-13 in `docs/anforderungsliste-L1.md`).
 
 ---
 

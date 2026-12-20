@@ -499,7 +499,7 @@ Für ein dediziertes Power-Monitor-Topic kann alternativ ein `diagnostic_msgs/ms
 Im Kontext des AMR-Projekts überwacht der INA260 den Gesamtstrom des 3S-Li-Ion-Akkupacks (Samsung INR18650-35E). Der Sensor sitzt High-Side zwischen Akkupack und dem Pololu D36V50F6 Spannungsregler.
 
 ```
-3S-Akku (+12,6…9,0 V)
+3S-Akku (max. +12,6 V, ohne BMS)
     │
    [Vin+] ── INA260 ── [Vin-]
     │                      │
@@ -513,7 +513,7 @@ Im Kontext des AMR-Projekts überwacht der INA260 den Gesamtstrom des 3S-Li-Ion-
 
 | Parameter | AMR-Betrieb | INA260-Bereich | Bemerkung |
 |---|---|---|---|
-| Busspannung | 9,0 V … 12,6 V | 0 V … 36 V | Weit innerhalb des Bereichs |
+| Busspannung | bis 12,6 V, ohne BMS keine feste Untergrenze | 0 V … 36 V | Auch bei Tiefentladung innerhalb des Bereichs |
 | Dauerstrom | 0,5 A … 3 A (typisch) | ±15 A | Auflösung: 1,25 mA, ausreichend |
 | Spitzenstrom | bis 5 A (Motoranlauf) | ±15 A | Kurzzeitig bis 15 A zulässig |
 | Leistung | 5 W … 35 W | 0 … 419 W | – |
