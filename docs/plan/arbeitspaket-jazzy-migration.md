@@ -6,10 +6,10 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Arbeitspaket (Planung), Wartung nach docs/update_strategy.md, Schicht 3 (Docker/ROS 2) und Schicht 4 (Toolchain) |
-| Version | 1.3 (Umstellung ohne Parallelbetrieb, Entscheidung E-J6) |
+| Version | 1.4 (Flash J2 und Stackpruefung J4, Abschnitt 4.3) |
 | Datum | 2026-12-20 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Status | J0 erledigt (Abschnitt 4.1); Repository am 20.12.2026 vollstaendig auf Jazzy umgestellt, Humble entfernt (Abschnitt 4.2); Flashen und Hardwareschritte J4/J5 offen |
+| Status | J0 erledigt (Abschnitt 4.1); Repository am 20.12.2026 vollstaendig auf Jazzy umgestellt, Humble entfernt (Abschnitt 4.2); Jazzy-Firmware am 20.12.2026 geflasht, Stackpruefung J4 bestanden (Abschnitt 4.3); J5 zurueckgestellt |
 | Einordnung | docs/plan/phasenplan-v2.md, Abschnitt 2.5 (Wartungspaket ausserhalb der Makrozyklen, vor K3) |
 | Ausgangsstand | Image `amr-ros2-humble:latest` vom 19.12.2026 (Ubuntu 22.04, Python 3.10, Nav2 1.1.20), Firmware beider Knoten mit `board_microros_distro = humble`, `espressif32@6.13.0`, `micro_ros_platformio#cfee17f` |
 | Quellen | Abschnitt 8; alle Abrufe am 2026-12-20. Aussagen ohne Quellenangabe sind Befunde aus dem Repository oder als *(Vorschlag)* gekennzeichnet |
@@ -209,9 +209,42 @@ Ergebnisse J1–J3 am 2026-12-20 (Pi, ohne Hardware; Image-Bau und Pruefungen in
 | RJ6 Aufnahmen | `ros2 bag info` und `ros2 bag play` der Humble-Probeaufnahmen gehen; `bag_check` bricht ab: `sensor_msgs/Range` hat unter Jazzy das Feld `variance` (Fast-CDR-Fehler). Uebrige Nachrichten der Knoten unveraendert (Vergleich der `.msg`-Dateien von `sensor_msgs`, `nav_msgs`, `geometry_msgs`, `std_msgs`; bei `BatteryState` nur neue Konstanten) |
 | Firmware J2 | beide Knoten bauen mit `jazzy` (Werte in `docs/update_strategy.md`, Schicht 4); Range-Nachricht mit `variance` (globale Variable, 0 = unbekannt) |
 
-Folge aus RJ6 fuer die Sicherheit: Mit Humble-Firmware und Jazzy-Agent ist `/range/front` nicht lesbar, der Ultraschall-Stopp der Sicherheitslogik fiele aus. Den Stack erst nach dem Flashen beider Knoten mit der Jazzy-Firmware starten (J4).
+Folge aus RJ6 fuer die Sicherheit: Mit Humble-Firmware und Jazzy-Agent ist `/range/front` nicht lesbar, der Ultraschall-Stopp der Sicherheitslogik fiele aus. Den Stack erst nach dem Flashen beider Knoten mit der Jazzy-Firmware starten (J4, erledigt am 20.12.2026, Abschnitt 4.3).
 
-Rueckweg nach E-J6: Git-Stand `b45ada5` auschecken, Image `amr-ros2-humble:latest` (`0cac5ef5bf59`, bleibt auf dem Pi) mit der damaligen `docker-compose.yml` starten und die Humble-Firmware flashen (freigabepflichtig).
+Rueckweg nach E-J6: Git-Stand `b45ada5` auschecken, Image `amr-ros2-humble:latest` (`0cac5ef5bf59`, bleibt auf dem Pi) mit der damaligen `docker-compose.yml` starten und die Humble-Firmware flashen (freigabepflichtig). Die zuletzt geflashte Humble-Firmware liegt auf dem Pi unter `~/wartung-2026-12/build-nachher-pi/` (sha256 Drive-Node `19aa9a35…`, Sensor-Node `4c6a8b05…`).
+
+### 4.3 Ergebnisse J2 (Flash) und J4 (2026-12-20)
+
+Vorbereitung ohne Hardware: Betriebsklon `~/amr-projekt` auf dem Pi per `git pull --ff-only` auf `549e732`. Die Testkopie `~/jazzy-umstellung/` ist geloescht; ihre lokalen Dateien (Datenblaetter unter `hardware/`) liegen unveraendert auf dem Entwicklungsrechner, die J1-Pruefskripte unter `~/wartung-2026-12/j1-skripte/`.
+
+**J2, Build und Flash** (Freigabe Jan, aufgebockt). Die Humble-`libmicroros` in `.pio/libdeps/<env>/micro_ros_platformio/` beider Knoten wurde durch das Archiv `~/wartung-2026-12/libmicroros-jazzy-20261220/` ersetzt (sha256 geprueft, Header mit Feld `variance` in `sensor_msgs/Range`). Build auf dem Pi aus dem penv, danach Upload mit `-e <env>` auf `/dev/amr_drive` bzw. `/dev/amr_sensor`; Protokolle `jazzy-firmware-build-pi.log` und `flash-jazzy-20261220.log`.
+
+| Knoten | `firmware.bin` (Pi-Build) | Flash / RAM | Mac-Build | Upload |
+| --- | --- | --- | --- | --- |
+| Drive-Node | 363 776 B, sha256 `de16a9db…` | 10,9 % / 15,4 % | 363 968 B, `1cfb30c1…` | SUCCESS, Hash verified |
+| Sensor-Node | 399 536 B, sha256 `a1c9c38b…` | 11,9 % / 19,3 % | 399 792 B, `2e216db0…` | SUCCESS, Hash verified |
+
+Pi- und Mac-Build unterscheiden sich nur durch die eingebetteten Quellpfade (5 bzw. 7 Pfade, auf dem Pi kuerzer); Quellstand und micro-ROS-Bibliothek sind gleich.
+
+**J4, Stack ohne Fahrbewegung** (Freigabe Jan, aufgebockt). Container `amr_ros2` aus `amr-ros2-jazzy:latest` neu erzeugt (Volumes `jazzy_*`), `colcon build --packages-select my_bot`. DTR/RTS-Reset beider Knoten, direkt danach `full_stack.launch.py use_dashboard:=True use_rviz:=False` (SLAM, Nav2, Cliff-Safety nach Voreinstellung), Vite-Server der Benutzeroberflaeche. Beide micro-ROS-Sitzungen nach ca. 11 s bzw. 12 s, SLAM Toolbox und alle Nav2-Lifecycle-Knoten aktiv. Im Launch-Protokoll nur zwei Warnungen: Cliff erkannt (aufgebockt, erwartet) und `bt_navigator` mit Standard-Fehlercodes (wie J1). Snapshot `baseline_snapshot --mode ros --duration 120 --name j4jazzy20261220` (Pi: `~/amr_bags/j4jazzy20261220/`):
+
+| Topic | K0 Lauf A (Hz) | F2, Humble (Hz) | J4, Jazzy (Hz) | Mindestwert |
+| --- | --- | --- | --- | --- |
+| `/imu` | 38,07 | 39,84 | 37,02 | >= 20 (NFA-04) |
+| `/odom` | 19,85 | 19,99 | 19,94 | >= 10 (NFA-03) |
+| `/scan` | 7,51 | 7,63 | 7,41 | >= 5 (NFA-02) |
+| `/range/front` | 9,06 | 8,66 | 8,85 | >= 7,0 |
+| `/cliff` | 15,86 | 16,37 | 15,46 | >= 15,0 |
+| `/battery` | 2,00 | 2,01 | 1,99 | – |
+| `/map` | 1,99 | 2,00 | 2,00 | – |
+| `/tf` | 39,77 | 39,99 | 39,80 | – |
+
+- TF-Kanten wie K0 und F2: `base_link`–`laser`, `base_link`–`ultrasonic_link`, `map`–`odom`, `odom`–`base_link`. Alle Topics aus F2 sind vorhanden; insgesamt 121 Topics, weil Nav2 und die Benutzeroberflaeche mitliefen.
+- `/range/front` ist unter Jazzy lesbar (Feld `variance` = 0, vier Abonnenten); damit ist der Bruch aus RJ6 fuer den Betrieb behoben.
+- Ohne Fahrbefehl: `/cmd_vel` (Ausgang der Sicherheitslogik, 19,9 Hz) und die Geschwindigkeit in `/odom` sind null.
+- `/cliff` liegt mit 15,46 Hz knapp ueber der Regressionsgrenze von 15,0 Hz, `/imu` 2,8 % unter K0. Beides erfuellt die Schwellen; in den naechsten Messungen beobachten.
+
+**J5 zurueckgestellt** (Entscheidung Jan, 20.12.2026): Fahrversuche und weitere Tests warten, Vorrang hat das Update von Pi 5 und AMR.
 
 ## 5 Aufwand, Risiken, Abbruchkriterien
 
@@ -267,7 +300,7 @@ Offene Fragen:
 1. Aendern sich Parameter der SLAM Toolbox zwischen 2.6.10 und 2.8.5 (`mapper_params_online_async.yaml`)? Im Probelauf J1 pruefen.
 2. Wie verhaelt sich der micro-ROS-Agent (Zweig `jazzy`, Source-Build) beim Wiederverbinden? Heute braucht ein Verbindungsverlust einen Power-Cycle des ESP32.
 3. Ist der rclpy-Fehler beim Beenden mit Strg-C (Befund Image 19.12.2026) unter Jazzy noch vorhanden? Ursache unter Humble: Die Signalhandler von rclpy schliessen den Kontext vor dem `finally`-Block; der Stopp-Befehl auf `/cmd_vel` scheiterte. Fuer `dashboard_bridge` und `aruco_docking` behoben (Commit `665a3c3`); unter Jazzy in J1 erneut pruefen.
-4. Wo laufen die Firmware-Builds fuer Messungen: Pi (penv) oder Mac? Fuer WP-J beide wie in Schicht 4, Vergleich der Groessen.
+4. Wo laufen die Firmware-Builds fuer Messungen: Pi (penv) oder Mac? Fuer WP-J beide wie in Schicht 4, Vergleich der Groessen. Stand 20.12.2026: Mit demselben `libmicroros`-Archiv unterscheiden sich beide Builds nur durch eingebettete Quellpfade (Abschnitt 4.3); geflasht ist der Pi-Build.
 
 ## 7 Liefergegenstaende
 

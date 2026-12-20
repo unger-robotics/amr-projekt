@@ -353,7 +353,7 @@ Die A/B-Kanaele sind bewusst getauscht, damit die Drehrichtung korrekt ist:
 
 ---
 
-## 12) Software-Stack (verifiziert 2026-12-19, ROS-Container 2026-12-20)
+## 12) Software-Stack (verifiziert 2026-12-19, ROS-Container und Firmware 2026-12-20)
 
 Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18, dem PlatformIO-Abgleich und dem Neubau des ROS-Images (`docs/update_strategy.md`, Schicht 1, 3 und 4). Image-Daten in 12.2 am 20.12.2026 aus dem neuen Image abgefragt; Entwicklungswerkzeuge in 12.1 und 12.4 sowie Hook-Versionen am 20.12.2026 nachgetragen. Vorheriger Stand: `hardware_info_20260215_180556.md`.
 
@@ -399,7 +399,7 @@ Seit 20.12.2026 nur noch Jazzy (Arbeitspaket WP-J, Abschnitt 4.2). Das Humble-Im
 
 | Komponente | Version | Hinweis |
 |---|---|---|
-| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS ueber UART mit `micro_ros_platformio#cfee17f`; geflasht ist der Humble-Build vom 19.12.2026, der Jazzy-Build vom 20.12.2026 ist gebaut, aber nicht geflasht |
+| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS ueber UART mit `micro_ros_platformio#cfee17f`; seit 20.12.2026 ist der Jazzy-Build geflasht (`board_microros_distro = jazzy`, gebaut auf dem Pi, Arbeitspaket WP-J, Abschnitt 4.3) |
 | Sensor-Node (`config_sensors.h`) | 3.0.0 | wie Drive-Node |
 | React / Vite | 19.2.4 / 7.3.1 | installierter Stand auf dem Pi |
 | TypeScript / Tailwind CSS / ESLint | 5.9 / 4.2 / 9.39 | laut `dashboard/package.json` |
@@ -417,10 +417,11 @@ Seit 20.12.2026 nur noch Jazzy (Arbeitspaket WP-J, Abschnitt 4.2). Das Humble-Im
 
 ### 12.5 Relevante Abweichungen
 
-- PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Die mit diesem Stand gebaute Firmware ist seit 20.12.2026 auf beiden Knoten geflasht (Versionen in 12.3 unveraendert); die Stackpruefung ohne Fahrbewegung zeigt dieselben Topics und Raten wie mit der alten Firmware.
-- Das ROS-Image vom 19.12.2026 ist passiv und mit Stack ohne Fahrbewegung geprueft. Ohne Roboter geprueft (20.12.2026): Nav2 mit einer Referenzaufnahme im dev-Container (alle Lifecycle-Knoten aktiv), ArUco-Erkennung mit einem synthetischen Marker, Build der Benutzeroberflaeche, Aufrufsignaturen von google-genai 2.33. Es stehen aus: Brueckenmessung A1-B1, Fahrversuche gegen Kapitel 6 und ein echter Aufruf der Gemini-API (Schicht 3).
+- PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Am 20.12.2026 wurde zunaechst der Humble-Build vom 19.12.2026 geflasht (Stackpruefung F2 ohne Nav2), am Abend desselben Tages der Jazzy-Build (J2/J4, Versionen in 12.3 unveraendert). Der Jazzy-Build vom Pi weicht vom Mac-Build nur durch die eingebetteten Quellpfade ab (sha256 verschieden, 192 B bzw. 256 B kleiner).
+- Stackpruefung J4 (20.12.2026, aufgebockt, Jazzy-Image und Jazzy-Firmware, SLAM, Nav2 und Benutzeroberflaeche, ohne Fahrbefehl, `baseline_snapshot --mode ros`, 120 s): beide micro-ROS-Sitzungen nach ca. 12 s, Nav2 aktiv, dieselben 4 TF-Kanten wie K0; `/odom` 19,9 Hz, `/imu` 37,0 Hz, `/scan` 7,4 Hz, `/range/front` 8,9 Hz (mit Feld `variance` lesbar), `/cliff` 15,5 Hz. Ohne Roboter geprueft: Nav2 mit einer Referenzaufnahme im dev-Container, ArUco-Erkennung mit einem synthetischen Marker, Build der Benutzeroberflaeche, Aufrufsignaturen von google-genai. Zurueckgestellt (Entscheidung 20.12.2026, Vorrang hat das Update von Pi 5 und AMR): Fahrversuche gegen Kapitel 6 (J5), Brueckenmessung A1-B2 und ein echter Aufruf der Gemini-API (Schicht 3).
 - Werkzeugversionen: Der pre-commit-Hook legt ruff 0.9.10, mypy 2.4.1 und clang-format 23.1.8 fest und gilt auf Mac und Pi gleich. Ein direkter Aufruf ausserhalb des Hooks nutzt die lokale Installation (Pi: clang-format 19.1.7, ruff 0.15.6 im Benutzer-Python); massgeblich ist der Hook. pre-commit selbst: Pi 4.5.1, Mac 4.7.0.
-- Seit 20.12.2026 ist das Repository nur noch auf Jazzy ausgelegt (WP-J). Bis zum Flashen der Jazzy-Firmware passen Container und Knoten nicht zusammen: `sensor_msgs/Range` hat unter Jazzy das zusaetzliche Feld `variance`, `/range/front` einer Humble-Firmware ist fuer den Jazzy-Agenten nicht lesbar (Ultraschall-Stopp der Sicherheitslogik faellt aus). Stack erst nach dem Flashen beider Knoten starten.
+- Seit 20.12.2026 ist das Repository nur noch auf Jazzy ausgelegt (WP-J), seit demselben Abend tragen beide Knoten die Jazzy-Firmware. Humble-Firmware und Jazzy-Container passen nicht zusammen: `sensor_msgs/Range` hat unter Jazzy das zusaetzliche Feld `variance`, `/range/front` einer Humble-Firmware ist fuer den Jazzy-Agenten nicht lesbar (Ultraschall-Stopp der Sicherheitslogik faellt aus). Der Rueckweg auf Humble braucht deshalb Image und Firmware zusammen (WP-J, Abschnitt 4.2).
+- Benutzeroberflaeche: Das Zertifikat `dashboard/amr.local+5.pem` stammt von der mkcert-CA des iMac. Ein Rechner ohne diese CA (z. B. das MacBook) erhaelt eine Zertifikatswarnung fuer `https://amr.local:5173`; WebSocket (9090) und MJPEG (8082) nutzen dasselbe Zertifikat. Abhilfe: das oeffentliche CA-Zertifikat (`rootCA.pem`, nie `rootCA-key.pem`) dort als vertrauenswuerdig eintragen oder im Browser fuer alle drei Ports eine Ausnahme bestaetigen.
 
 ---
 
