@@ -355,7 +355,7 @@ Die A/B-Kanaele sind bewusst getauscht, damit die Drehrichtung korrekt ist:
 
 ## 12) Software-Stack (verifiziert 2026-12-19)
 
-Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18 (`docs/update_strategy.md`). Vorheriger Stand: `hardware_info_20260215_180556.md`.
+Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18, dem PlatformIO-Abgleich und dem Neubau des ROS-Images (`docs/update_strategy.md`, Schicht 1, 3 und 4). Image-Daten in 12.2 am 20.12.2026 aus dem neuen Image abgefragt. Vorheriger Stand: `hardware_info_20260215_180556.md`.
 
 ### 12.1 Raspberry Pi 5 (Host)
 
@@ -375,28 +375,28 @@ Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-qu
 | python3-opencv / python3-numpy / python3-serial | 4.10.0 / 2.2.4 / 3.5 | Host-Pakete |
 | can-utils | 2023.03 | `candump` fuer passive Diagnose |
 | Node.js / npm | 20.19.2 / 9.2.0 | Vite-Entwicklungsserver der Benutzeroberflaeche |
-| PlatformIO Core | 6.1.19 | Platform `espressif32` 6.13.0 |
+| PlatformIO Core | 6.2.0 | im penv (`~/.platformio/penv`), `~/.local/bin/pio` verweist dorthin; Platform `espressif32` 6.13.0 |
 
 ### 12.2 ROS-2-Container (`amr-ros2-humble:latest`)
 
 | Komponente | Version | Hinweis |
 |---|---|---|
-| Image | gebaut am 03.04.2026, 4,4 GB | Basis `ros:humble-ros-base` |
+| Image | gebaut am 19.12.2026, 4,4 GB, Id `0cac5ef5bf59` | Basis `ros:humble-ros-base@sha256:c9216ad3…`; Sicherung `backup-20261219` (Stand 03.04.2026) |
 | Betriebssystem / Python | Ubuntu 22.04.5 / 3.10.12 | ROS-Code muss Python-3.10-kompatibel bleiben |
 | ROS 2 | Humble (`ros-base` 0.10.0) | Supportende Mai 2027 |
 | Nav2 / SLAM Toolbox | 1.1.20 / 2.6.10 | |
 | rplidar_ros / v4l2_camera / cv_bridge | 2.1.4 / 0.6.2 / 3.2.1 | |
-| Middleware | Fast DDS (`rmw_fastrtps_cpp` 6.2.10) | |
+| Middleware | Fast DDS (`rmw_fastrtps_cpp` 6.2.11) | |
 | micro-ROS Agent | aus Source, Zweig `humble` | `/opt/microros_ws` |
 | NumPy / OpenCV | 1.26.4 / 4.5.4 | NumPy < 2 wegen cv_bridge |
-| Sprachschnittstelle und Vision | google-genai 1.70.0, faster-whisper 1.2.1, openwakeword 0.6.0, gTTS 2.5.4 | openwakeword fixiert |
-| CAN / WebSocket | python-can 4.6.1 / websockets 16.0 | |
+| Sprachschnittstelle und Vision | google-genai 2.33.0, faster-whisper 1.2.1, openwakeword 0.6.0, onnxruntime 1.23.2, gTTS 2.5.4 | openwakeword fixiert; die neuesten Versionen von google-genai (3.x) und onnxruntime verlangen Python >= 3.11 |
+| CAN / WebSocket | python-can 4.6.1 / websockets 16.1.1 | |
 
 ### 12.3 Firmware und Benutzeroberflaeche
 
 | Komponente | Version | Hinweis |
 |---|---|---|
-| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino auf `espressif32`, Board `seeed_xiao_esp32s3`, micro-ROS humble ueber UART |
+| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS humble ueber UART mit `micro_ros_platformio#cfee17f` |
 | Sensor-Node (`config_sensors.h`) | 3.0.0 | wie Drive-Node |
 | React / Vite | 19.2.4 / 7.3.1 | installierter Stand auf dem Pi |
 | TypeScript / Tailwind CSS / ESLint | 5.9 / 4.2 / 9.39 | laut `dashboard/package.json` |
@@ -406,16 +406,16 @@ Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-qu
 | Komponente | Version | Hinweis |
 |---|---|---|
 | macOS | 27.3 (arm64) | |
-| Python (`.venv`) | 3.14.11 | mypy 2.4.1, pre-commit 4.7.0, mkdocs 1.6.1 |
-| ruff | 0.9.10 | ueber pre-commit (`.pre-commit-config.yaml`) |
-| PlatformIO Core | 6.2.0 | weicht vom Pi ab (6.1.19) |
+| Python (`.venv`) | 3.14.11 | mypy 2.4.1, pre-commit 4.7.0, mkdocs 1.6.1 (aus `requirements-dev.txt`) |
+| ruff | 0.9.10 | in `requirements-dev.txt` und `.pre-commit-config.yaml` festgelegt |
+| PlatformIO Core | 6.2.0 | wie Pi; Firmware-Builds aus dem penv (`~/.platformio/penv/bin/pio`), nicht aus der pipx-Installation |
 | clang-format / Node.js / Docker | 23.1.7 / 24.24.0 / 29.10.1 | |
 
 ### 12.5 Relevante Abweichungen
 
-- PlatformIO steht auf dem Mac bei 6.2.0, auf dem Pi bei 6.1.19. Firmware-Builds fuer Messungen auf dem Pi bauen, bis die Versionen abgeglichen sind (Schicht 4).
-- Das ROS-Image stammt vom 03.04.2026; ein Neubau ist Schicht 3 und braucht die Validierung gegen die Referenzwerte.
-- ROS 2 Humble erreicht im Mai 2027 das Supportende; der Migrationspfad nach Jazzy ist zu planen.
+- PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Die mit diesem Stand gebaute Firmware ist noch nicht geflasht; die Knoten tragen die Firmware aus dem frueheren Build (Versionen in 12.3 unveraendert).
+- Das ROS-Image vom 19.12.2026 ist passiv und mit Stack ohne Fahrbewegung geprueft; Nav2, Docking, Benutzeroberflaeche, Sprachschnittstelle und Fahrversuche gegen Kapitel 6 stehen aus (Schicht 3).
+- ROS 2 Humble erreicht im Mai 2027 das Supportende; der Wechsel nach Jazzy ist als Wartungspaket WP-J geplant (`docs/plan/arbeitspaket-jazzy-migration.md`).
 
 ---
 

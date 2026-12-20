@@ -1,19 +1,21 @@
 # Toolchain-Analyse: ESP32-S3 Firmware
 
-**Datum:** 2026-02-15
+**Datum:** 2026-02-15 (Stand der Versionen abgeglichen am 2026-12-20)
 **Status:** Entscheidung getroffen -- bei GCC 8.4.0 / C++11 bleiben
 **Bezug:** automotive_software_engineering.pdf (MISRA C++:2023, AUTOSAR, V-Modell)
 
 ## 1. Ausgangslage
 
-| Komponente | Aktuelle Version |
-|---|---|
-| PlatformIO Core | 6.1.19 |
-| Platform | `espressif32` (6.12.0) |
-| Arduino-ESP32 Core | v2.0.17 (basiert auf ESP-IDF 4.4) |
-| GCC Toolchain | xtensa-esp32s3-elf-gcc **8.4.0** (crosstool-NG esp-2021r2-patch5) |
-| C++-Standard | **C++11** (Default: `-std=gnu++11`) |
-| micro-ROS | `board_microros_distro = humble` (Serial Transport) |
+| Komponente | Version (Stand 2026-12-19) | Festgelegt |
+|---|---|---|
+| PlatformIO Core | 6.2.0 (Mac und Pi, im penv) | feste Version bei der Installation |
+| Platform | `espressif32` 6.13.0 (bei Erstellung 6.12.0) | `platform = espressif32@6.13.0` |
+| Arduino-ESP32 Core | v2.0.17 (basiert auf ESP-IDF 4.4) | durch die Platform |
+| GCC Toolchain | xtensa-esp32s3-elf-gcc **8.4.0** (crosstool-NG esp-2021r2-patch5) | durch die Platform |
+| C++-Standard | **C++11** (Default: `-std=gnu++11`) | – |
+| micro-ROS | `board_microros_distro = humble` (Serial Transport) | Werkzeug `micro_ros_platformio#cfee17f` in `lib_deps` |
+
+Bis Dezember 2026 stand in `platformio.ini` nur `platform = espressif32` ohne Version, und `micro_ros_platformio` zeigte ohne Commit auf das Repository. Jeder Rechner baute dadurch mit seiner installierten Plattform (Mac 9.0.0, Pi 6.13.0) und ein frischer Build holte den neuesten Werkzeugstand. Seit 19.12.2026 sind beide festgelegt (`docs/update_strategy.md`, Schicht 4).
 
 Die Firmware (`amr/mcu_firmware/drive_node/`) nutzt das Arduino-Framework mit micro-ROS ueber UART.
 Die Toolchain wird durch das Arduino-ESP32 Core-Paket bestimmt -- nicht durch die PlatformIO-Platform-Version.
@@ -151,7 +153,11 @@ inline volatile int32_t encoder_left_count = 0;
 
 `micro_ros_platformio` (GitHub: micro-ROS/micro_ros_platformio) baut beim ersten Kompilieren
 eine statische Library `libmicroros.a` fuer die jeweilige Plattform. Diese wird in
-`.pio/libdeps/seeed_xiao_esp32s3/micro_ros_platformio/libmicroros/` gecacht.
+`.pio/libdeps/<env>/micro_ros_platformio/libmicroros/` gecacht (`<env>` = `drive_node` bzw. `sensor_node`).
+Die micro-ROS-Quellen holt das Werkzeug dabei per `git clone -b humble` in ihrem neuesten
+Stand; der Commit-Pin in `lib_deps` legt nur das Werkzeug fest. Reproduzierbar ist der Build
+deshalb nur ueber ein Archiv der fertigen Bibliothek mit Manifest der Quell-Commits
+(`docs/update_strategy.md`, Schicht 4).
 
 Aktuelle Konfiguration:
 - Branch: `humble` (ROS2 Humble, EOL Mai 2027)
@@ -178,17 +184,24 @@ Aktuelle Konfiguration:
 
 Ein Wechsel zu `board_microros_distro = jazzy` wuerde auch den micro-ROS Agent im
 Docker-Container auf ROS2 Jazzy erfordern -- ein grundlegender Architekturwechsel.
+Der festgelegte Werkzeugstand `cfee17f` nennt `jazzy` als unterstuetzten Wert (README,
+abgerufen 2026-12-20); ob die Bibliothek damit unter `espressif32@6.13.0` baut, ist nicht
+geprueft. Geplant ist der Wechsel im Arbeitspaket WP-J
+(`docs/plan/arbeitspaket-jazzy-migration.md`).
 
 ### 4.4 Rebuild-Anforderungen bei Toolchain-Wechsel
 
 Bei jedem Toolchain-Upgrade muss `libmicroros` komplett neu gebaut werden:
 
 ```bash
+# Vorher: vorhandene libmicroros des Knotens archivieren (Rueckweg)
 # Alte Library und Cache loeschen:
 rm -rf .pio/libdeps/ .pio/build/
 
-# Neubauen (dauert 20-30 Minuten auf dem Pi):
-pio run
+# Neubauen, je Knoten und nur mit -e (erster Build ca. 15 Minuten je Knoten);
+# PlatformIO aus dem penv, sonst scheitert der micro-ROS-Build
+PATH="$HOME/.platformio/penv/bin:$PATH" pio run -e drive_node    # im Verzeichnis drive_node
+PATH="$HOME/.platformio/penv/bin:$PATH" pio run -e sensor_node   # im Verzeichnis sensor_node
 ```
 
 Der Build-Prozess kompiliert die gesamte micro-ROS Middleware (rmw_microxrcedds,
@@ -236,7 +249,7 @@ Quelle: [Arduino-ESP32 Migration Guide 2.x to 3.0](https://docs.espressif.com/pr
 ### 5.3 Rollback-Strategie
 
 Rollback ist einfach und risikoarm:
-1. `platform = espressif32@6.12.0` in `platformio.ini` pinnt die alte Version
+1. `platform = espressif32@6.13.0` in `platformio.ini` haelt den bisherigen Stand (seit 19.12.2026 eingetragen)
 2. `.pio/` loeschen und `pio run` baut alles mit gepinnter Version neu
 3. Git-Branch fuer Upgrade, Rollback per `git checkout`
 4. Keine Auswirkung auf ROS2-Seite (Docker-Container unabhaengig)
@@ -282,7 +295,7 @@ Fuer eine zukuenftige Migration nach Abschluss der Projektarbeit:
 2. **Voraussetzung:** micro_ros_platformio mit stabilem ESP-IDF 5.x Support
 3. **Migrationsschritte:**
    - Git-Branch `feature/toolchain-upgrade`
-   - `platform = espressif32@6.12.0` als Rollback-Pin
+   - `platform = espressif32@6.13.0` als Rollback-Pin (Stand des `main`-Zweigs)
    - pioarduino in `platformio.ini` eintragen
    - LEDC-API migrieren (~30 Zeilen)
    - `.pio/` loeschen, Clean-Build mit micro-ROS
@@ -307,7 +320,8 @@ des Arduino-Frameworks. Dieser Abschnitt bewertet den Wechsel zu `framework = es
 
 Zentrale Beobachtung aus Abschnitt 2.2: Bei `framework = arduino` bestimmt der Arduino-ESP32
 Core die Toolchain (immer GCC 8.4.0). Bei `framework = espidf` gilt die ESP-IDF-Version
-der PlatformIO-Platform direkt -- mit `espressif32@6.12.0` waere das ESP-IDF 5.x mit GCC 14.2.
+der PlatformIO-Platform direkt -- mit `espressif32@6.13.0` waere das ESP-IDF 5.5 (`framework-espidf` ~3.50503.0 laut
+`platform.json`, geprueft 2026-12-20) mit GCC 14.2 (Tabelle 2.1).
 
 ### 7.2 API-Migration: Arduino vs. ESP-IDF
 
