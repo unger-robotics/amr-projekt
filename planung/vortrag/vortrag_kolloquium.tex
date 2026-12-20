@@ -72,7 +72,7 @@
   \vspace{-1em}
   \begin{itemize}
     \item \textbf{Fahrkern und Sensorbasis (Ebene A):} Zwei ESP32-S3 steuern deterministisch Antrieb und Sensorik. CAN-Notstopp funktioniert ohne Pi~5.
-    \item \textbf{Bedien- und Leitstandsebene (Ebene B):} RPi~5 mit ROS2, Nav2, SLAM; Benutzeroberflaeche (React/Zustand, WSS:9090, MJPEG:8082).
+    \item \textbf{Bedien- und Leitstandsebene (Ebene B):} RPi~5 mit ROS~2 Jazzy (Docker), Nav2, SLAM Toolbox; Benutzeroberflaeche (React/Zustand, WSS:9090, MJPEG:8082).
     \item \textbf{Intelligente Interaktion (Ebene C):} Hailo-8L Edge-NPU, Gemini Cloud-Semantik, Sprachsteuerung (ReSpeaker + Gemini STT), TTS.
   \end{itemize}
 \end{frame}
@@ -88,10 +88,11 @@
 \end{frame}
 
 \begin{frame}{Hardwarenahe Sicherheitslogik}
-  \textbf{Zwei unabhaengige Sicherheitspfade}
+  \textbf{Drei unabhaengige Stopp-Pfade}
   \begin{itemize}
-    \item \textbf{ROS-2-Pfad (Multiplexer):} Der \texttt{cliff\_safety\_node} blockiert Navigationsbefehle bei erkannter Kante. Callback-Latenz (\texttt{cliff\_safety\_node}): $2{,}0\,\mathrm{ms}$.
-    \item \textbf{CAN-Notstopp-Redundanz:} Ein hardwarenaher CAN-Bus uebertraegt Cliff-Signale (CAN-ID 0x120) direkt zwischen den Mikrocontrollern.
+    \item \textbf{ROS-2-Pfad (Multiplexer):} Der \texttt{cliff\_safety\_node} blockiert Navigationsbefehle bei erkannter Kante oder Ultraschall $< 100\,\mathrm{mm}$. Callback-Latenz (\texttt{cliff\_safety\_node}): $2{,}0\,\mathrm{ms}$.
+    \item \textbf{CAN-Direktpfad:} Der CAN-Bus uebertraegt Kante (CAN-ID 0x120) und Batterieabschaltung (0x141) direkt vom Sensor- zum Drive-Knoten, ohne Pi~5.
+    \item \textbf{Firmware-Failsafe:} Der Drive-Knoten stoppt, wenn $500\,\mathrm{ms}$ kein \texttt{cmd\_vel} eintrifft.
     \item \textbf{Reaktionszeit:} $< 20\,\mathrm{ms}$ CAN-zu-Motor-Reaktion (Drive-Node), Gesamtkette Cliff-Erkennung $\rightarrow$ Motor-Stopp ca.\ $73\,\mathrm{ms}$.
   \end{itemize}
 \end{frame}
@@ -100,7 +101,7 @@
   \textbf{Webbasierte Benutzeroberflaeche (Ebene B)}
   \begin{itemize}
     \item \textbf{Tech-Stack:} React 19, TypeScript, Zustand Store ($60+$ Telemetrie-Properties), Tailwind CSS.
-    \item \textbf{Vier Seiten:} Steuerung (Joystick, Karte, Kamera), Details (Sensoren, System), Validierung (15 Tests), Sprache.
+    \item \textbf{Fuenf Seiten:} Steuerung (Joystick, Karte, Kamera), Aufgaben (Navigation, SLAM, Docking, Vision, TTS), Details (Sensoren, System), Sprache, Referenz.
     \item \textbf{Kommunikation:} WebSocket (WSS:9090, auto-reconnect) und MJPEG-Kamerastream (:8082). Rate-Limiting: Joystick $10\,\mathrm{Hz}$, Heartbeat $5\,\mathrm{Hz}$, Servo $10\,\mathrm{Hz}$.
     \item \textbf{Totmannschalter:} $300\,\mathrm{ms}$ Deadman-Timer --- bei Verbindungsverlust automatischer Notstopp (\texttt{cmd\_vel} $= 0$).
   \end{itemize}
@@ -119,7 +120,7 @@
   \vspace{0.5em}
   \textbf{Koordinatensysteme (REP-105)}
   \begin{itemize}
-    \item \texttt{map $\rightarrow$ odom}: Drift-Korrektur durch SLAM Toolbox und AMCL.
+    \item \texttt{map $\rightarrow$ odom}: Drift-Korrektur durch SLAM Toolbox.
     \item \texttt{odom $\rightarrow$ base\_link}: Berechnet aus Rad-Odometrie ($20\,\mathrm{Hz}$).
     \item \texttt{base\_link $\rightarrow$ laser}: Statische Extrinsik ($x = 0{,}10\,\mathrm{m}$, Yaw = $180^\circ$).
   \end{itemize}
@@ -129,7 +130,7 @@
   \textbf{Edge-Inferenz und Cloud-Semantik (Ebene C)}
   \begin{itemize}
     \item \textbf{Edge-KI:} Hailo-8L NPU ($1{,}5\,\mathrm{W}$ typ.) fuehrt YOLOv8-Objekterkennung mit $5\,\mathrm{Hz}$ Pipeline-Rate aus (ca.\ $34\,\mathrm{ms}$ Inferenzzeit). UDP-Bruecke Host $\rightarrow$ Docker.
-    \item \textbf{Cloud-Semantik:} \texttt{gemini\_semantic\_node} (Modell: \texttt{gemini-2.0-flash-lite}) sendet Detektionen und Telemetrie an Gemini API fuer kontextbasierte Situationsbewertung.
+    \item \textbf{Cloud-Semantik:} \texttt{gemini\_semantic\_node} (Standardmodell \texttt{gemini-2.5-flash}, waehlbar ueber \texttt{GEMINI\_VISION\_MODEL}) sendet Detektionen und Telemetrie an Gemini API fuer kontextbasierte Situationsbewertung.
     \item \textbf{Sprachausgabe (TTS):} gTTS Cloud-Synthese $\rightarrow$ mpg123 $\rightarrow$ MAX98357A I2S-Lautsprecher. Gemini-Semantik wird gesprochen (Rate-Limit: $10\,\mathrm{s}$).
     \item \textbf{Vorteil:} Die rechenintensive Wahrnehmung gefaehrdet die Echtzeitfaehigkeit des Nav2-Stacks nicht.
   \end{itemize}
@@ -138,7 +139,7 @@
 \begin{frame}{Sprachsteuerung (Ebene C)}
   \textbf{Natuerlichsprachliche Interaktion via Gemini STT}
   \begin{itemize}
-    \item \textbf{Pipeline:} ReSpeaker-Mikrofon (VAD) $\rightarrow$ Audioaufnahme $\rightarrow$ Gemini Flash STT + Intent-Erkennung in einem API-Call $\rightarrow$ Befehlsausfuehrung.
+    \item \textbf{Pipeline:} ReSpeaker-Mikrofon (VAD) $\rightarrow$ Audioaufnahme $\rightarrow$ Gemini-STT (\texttt{gemini-2.5-flash}) + Intent-Erkennung in einem API-Call $\rightarrow$ Befehlsausfuehrung. Offline-Fallback: lokales faster-whisper.
     \item \textbf{State-Machine:} IDLE $\rightarrow$ LISTENING $\rightarrow$ PROCESSING $\rightarrow$ COOLDOWN. Barge-In-Schutz ($2\,\mathrm{s}$).
     \item \textbf{Befehle:} Fahren, Drehen, Stopp, LED-Steuerung, Servo, ``Dreh dich zu mir'' (DoA-Quadranten), Standort, Wetter.
     \item \textbf{Dashboard-Integration:} VoicePage mit Live-Transkription, Mikrofon-Mute und Kommandoverlauf.

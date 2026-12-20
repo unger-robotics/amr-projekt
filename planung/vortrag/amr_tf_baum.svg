@@ -37,7 +37,7 @@
   <text x="575" y="480" text-anchor="middle" class="label">camera_link</text>
 
   <path d="M400 130 L400 200" class="link-line" marker-end="url(#arrow)" />
-  <text x="415" y="160" class="link-text" text-anchor="start">SLAM Toolbox (AMCL)</text>
+  <text x="415" y="160" class="link-text" text-anchor="start">SLAM Toolbox</text>
   <text x="415" y="175" class="sub-label" text-anchor="start">Dynamisch (Korrektur)</text>
 
   <path d="M400 250 L400 320" class="link-line" marker-end="url(#arrow)" />
