@@ -127,6 +127,12 @@ inline constexpr uint32_t odom_publish_period_ms = 1000 / odom_publish_hz; // 50
 inline constexpr uint32_t failsafe_timeout_ms = 500;
 inline constexpr uint32_t watchdog_miss_limit = 50;
 
+// Periodischer Zeitabgleich mit dem micro-ROS-Agenten (rmw_uros_sync_session).
+// Der ESP32-Quarz driftet gegen die Pi-Uhr (J4 20.12.2026: 49 ms nach 17 min,
+// ca. 50 ppm); ohne Neuabgleich scheitern TF-Abfragen mit gemischten Zeitbasen.
+inline constexpr uint32_t time_sync_period_ms = 10000;
+inline constexpr uint32_t time_sync_timeout_ms = 10;
+
 } // namespace amr::timing
 
 // ==========================================================================

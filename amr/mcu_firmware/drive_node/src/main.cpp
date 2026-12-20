@@ -453,6 +453,13 @@ void loop() {
     rclc_executor_spin_some(&executor, RCL_MS_TO_NS(10));
     delay(1);
 
+    // Zeitabgleich periodisch wiederholen (Begruendung in amr::timing)
+    static uint32_t last_time_sync = millis();
+    if (millis() - last_time_sync >= amr::timing::time_sync_period_ms) {
+        last_time_sync = millis();
+        rmw_uros_sync_session(amr::timing::time_sync_timeout_ms);
+    }
+
     // LED-Heartbeat / Manual Override (nach spin_some)
     {
         static uint32_t hb_counter = 0;
