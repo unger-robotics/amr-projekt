@@ -355,7 +355,7 @@ Die A/B-Kanaele sind bewusst getauscht, damit die Drehrichtung korrekt ist:
 
 ## 12) Software-Stack (verifiziert 2026-12-19)
 
-Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18, dem PlatformIO-Abgleich und dem Neubau des ROS-Images (`docs/update_strategy.md`, Schicht 1, 3 und 4). Image-Daten in 12.2 am 20.12.2026 aus dem neuen Image abgefragt. Vorheriger Stand: `hardware_info_20260215_180556.md`.
+Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18, dem PlatformIO-Abgleich und dem Neubau des ROS-Images (`docs/update_strategy.md`, Schicht 1, 3 und 4). Image-Daten in 12.2 am 20.12.2026 aus dem neuen Image abgefragt; Entwicklungswerkzeuge in 12.1 und 12.4 sowie Hook-Versionen am 20.12.2026 nachgetragen. Vorheriger Stand: `hardware_info_20260215_180556.md`.
 
 ### 12.1 Raspberry Pi 5 (Host)
 
@@ -376,6 +376,7 @@ Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-qu
 | can-utils | 2023.03 | `candump` fuer passive Diagnose |
 | Node.js / npm | 20.19.2 / 9.2.0 | Vite-Entwicklungsserver der Benutzeroberflaeche |
 | PlatformIO Core | 6.2.0 | im penv (`~/.platformio/penv`), `~/.local/bin/pio` verweist dorthin; Platform `espressif32` 6.13.0 |
+| Entwicklungswerkzeuge | pre-commit 4.5.1 (Benutzerinstallation `~/.local`), pytest 9.1.1 (`.venv`), clang-format 19.1.7 (Debian), git 2.47.3, tmux 3.5a, mkcert 1.4.4 | Commits auf dem Pi laufen durch denselben Hook wie auf dem Mac; ruff, mypy und clang-format kommen dabei aus den Hook-Umgebungen in den Versionen von `.pre-commit-config.yaml`, nicht aus dem System |
 
 ### 12.2 ROS-2-Container (`amr-ros2-humble:latest`)
 
@@ -406,15 +407,17 @@ Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-qu
 | Komponente | Version | Hinweis |
 |---|---|---|
 | macOS | 27.3 (arm64) | |
-| Python (`.venv`) | 3.14.11 | mypy 2.4.1, pre-commit 4.7.0, mkdocs 1.6.1 (aus `requirements-dev.txt`) |
+| Python (`.venv`) | 3.14.11 | mypy 2.4.1, pre-commit 4.7.0, mkdocs 1.6.1 (aus `requirements-dev.txt`); mypy-Hook seit 20.12.2026 ebenfalls 2.4.1 |
 | ruff | 0.9.10 | in `requirements-dev.txt` und `.pre-commit-config.yaml` festgelegt |
 | PlatformIO Core | 6.2.0 | wie Pi; Firmware-Builds aus dem penv (`~/.platformio/penv/bin/pio`), nicht aus der pipx-Installation |
-| clang-format / Node.js / Docker | 23.1.7 / 24.24.0 / 29.10.1 | |
+| clang-format | 23.1.8 (Homebrew) | gleich dem Hook (`mirrors-clang-format` v23.1.8, seit 20.12.2026); die Firmware-Quellen sind unter 19.1.7 und 23.1.8 formatgleich |
+| Node.js / Docker | 24.24.0 / 29.10.1 | |
 
 ### 12.5 Relevante Abweichungen
 
 - PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Die mit diesem Stand gebaute Firmware ist seit 20.12.2026 auf beiden Knoten geflasht (Versionen in 12.3 unveraendert); die Stackpruefung ohne Fahrbewegung zeigt dieselben Topics und Raten wie mit der alten Firmware.
 - Das ROS-Image vom 19.12.2026 ist passiv und mit Stack ohne Fahrbewegung geprueft. Ohne Roboter geprueft (20.12.2026): Nav2 mit einer Referenzaufnahme im dev-Container (alle Lifecycle-Knoten aktiv), ArUco-Erkennung mit einem synthetischen Marker, Build der Benutzeroberflaeche, Aufrufsignaturen von google-genai 2.33. Es stehen aus: Brueckenmessung A1-B1, Fahrversuche gegen Kapitel 6 und ein echter Aufruf der Gemini-API (Schicht 3).
+- Werkzeugversionen: Der pre-commit-Hook legt ruff 0.9.10, mypy 2.4.1 und clang-format 23.1.8 fest und gilt auf Mac und Pi gleich. Ein direkter Aufruf ausserhalb des Hooks nutzt die lokale Installation (Pi: clang-format 19.1.7, ruff 0.15.6 im Benutzer-Python); massgeblich ist der Hook. pre-commit selbst: Pi 4.5.1, Mac 4.7.0.
 - ROS 2 Humble erreicht im Mai 2027 das Supportende; der Wechsel nach Jazzy ist als Wartungspaket WP-J geplant (`docs/plan/arbeitspaket-jazzy-migration.md`).
 
 ---

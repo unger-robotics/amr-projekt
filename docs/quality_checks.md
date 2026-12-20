@@ -32,8 +32,8 @@ pre-commit install
 |---|---|---|---|
 | 1 | `ruff` | astral-sh/ruff-pre-commit v0.9.10 | Python-Linting (pycodestyle, Pyflakes, isort, pyupgrade, bugbear, comprehensions, simplify, McCabe) |
 | 2 | `ruff-format` | astral-sh/ruff-pre-commit v0.9.10 | Python-Formatierungspruefung (`--check`) |
-| 3 | `mypy` | pre-commit/mirrors-mypy v1.15.0 | Python Type-Checking (moderater Modus) |
-| 4 | `clang-format` | pre-commit/mirrors-clang-format v19.1.7 | C++-Formatierung (`--dry-run --Werror`) |
+| 3 | `mypy` | pre-commit/mirrors-mypy v2.4.1 | Python Type-Checking (moderater Modus) |
+| 4 | `clang-format` | pre-commit/mirrors-clang-format v23.1.8 | C++-Formatierung (`--dry-run --Werror`) |
 | 5 | `eslint-dashboard` | lokal | TypeScript-Linting fuer Dashboard (`npm run lint`) |
 | 6 | `trailing-whitespace` | pre-commit/pre-commit-hooks v5.0.0 | Entfernt nachgestellte Leerzeichen |
 | 7 | `end-of-file-fixer` | pre-commit/pre-commit-hooks v5.0.0 | Stellt Zeilenende am Dateiende sicher |
