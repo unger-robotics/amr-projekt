@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useTelemetryStore } from '../store/telemetryStore';
 
 interface HardwareSliderProps {
@@ -51,10 +51,23 @@ export default function HardwareControl({ sendHardwareCmd }: HardwareControlProp
   const [servoSpeed, setServoSpeed] = useState(storeServoSpeed);
   const [ledPwm, setLedPwm] = useState(storeLedPwm);
 
-  // Sync from store when server reports actual values
-  useEffect(() => { setMotorLimit(storeMotorLimit); }, [storeMotorLimit]);
-  useEffect(() => { setServoSpeed(storeServoSpeed); }, [storeServoSpeed]);
-  useEffect(() => { setLedPwm(storeLedPwm); }, [storeLedPwm]);
+  // Abgleich mit dem Store, wenn der Server neue Istwerte meldet. Waehrend des
+  // Renderns statt in einem Effekt (React: "Adjusting state when a prop changes").
+  const [syncedMotorLimit, setSyncedMotorLimit] = useState(storeMotorLimit);
+  const [syncedServoSpeed, setSyncedServoSpeed] = useState(storeServoSpeed);
+  const [syncedLedPwm, setSyncedLedPwm] = useState(storeLedPwm);
+  if (storeMotorLimit !== syncedMotorLimit) {
+    setSyncedMotorLimit(storeMotorLimit);
+    setMotorLimit(storeMotorLimit);
+  }
+  if (storeServoSpeed !== syncedServoSpeed) {
+    setSyncedServoSpeed(storeServoSpeed);
+    setServoSpeed(storeServoSpeed);
+  }
+  if (storeLedPwm !== syncedLedPwm) {
+    setSyncedLedPwm(storeLedPwm);
+    setLedPwm(storeLedPwm);
+  }
 
   const handleMotorLimit = useCallback((v: number) => {
     setMotorLimit(v);
