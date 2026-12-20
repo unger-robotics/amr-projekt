@@ -74,7 +74,6 @@ hardware/can-bus/*.pdf
 hardware/can-bus/*.png
 hardware/docs/*.pdf
 hardware/akku/*.HEIC
-hardware/akku/akku_nicht_verwendet/*.png
 hardware/media/schaltplan.pdf
 
 # Hailo HEF-Modelle (Binaer, ~25-50 MB)

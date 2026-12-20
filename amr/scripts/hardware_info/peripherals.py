@@ -231,10 +231,6 @@ def collect_peripherals():
                 audio_info["cards"].append(line.strip())
     data["audio"] = audio_info
 
-    # embedded-bridge.service (Serial-Port-Konflikt)
-    eb_status = run_cmd("systemctl is-active embedded-bridge.service 2>/dev/null")
-    data["embedded_bridge_active"] = eb_status == "active" if eb_status else None
-
     # Serial-Port-Lock
     lock_file = "/var/lock/esp32-serial.lock"
     data["serial_lock_exists"] = os.path.exists(lock_file)
@@ -380,13 +376,7 @@ def print_peripherals(data):
         for card in audio_cards:
             print_info(f"  {card}")
 
-    # Serial-Port-Konflikte
-    eb = data.get("embedded_bridge_active")
-    if eb is True:
-        print_warn("embedded-bridge.service", "AKTIV (blockiert Serial-Port fuer micro-ROS!)")
-    elif eb is False:
-        print_info("embedded-bridge.service", "inactive (OK)")
-    # Lock
+    # Serial-Port-Lock
     if data.get("serial_lock_exists"):
         print_warn("Serial-Lock", "/var/lock/esp32-serial.lock existiert")
 
@@ -491,10 +481,6 @@ def generate_peripherals_markdown(data):
         for card in audio_cards:
             lines.append(f"- {card}")
         lines.append("")
-
-    eb = data.get("embedded_bridge_active")
-    eb_str = "AKTIV (Konflikt!)" if eb is True else ("inactive" if eb is False else "-")
-    lines.append(f"| embedded-bridge.service | {eb_str} | Serial-Port-Konflikt |")
 
     lines.append("")
 

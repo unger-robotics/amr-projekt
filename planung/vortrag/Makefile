@@ -11,11 +11,6 @@ STY_FILE = amr-style.sty
 TEX_SRC = vortrag_kolloquium.tex
 TEX_PDF = vortrag_kolloquium.pdf
 
-# Dateien fuer Showcase
-PANDOC = pandoc
-MD_SRC = vortrag_showcase.md
-MD_PDF = vortrag_showcase.pdf
-
 # Datei fuer Farbdesign (DIN A4 Quer)
 DESIGN_SRC = farbdesign.tex
 DESIGN_PDF = farbdesign.pdf
@@ -25,7 +20,7 @@ SVGS = $(wildcard *.svg)
 SVG_PDFS = $(SVGS:.svg=.pdf)
 
 # Standard-Ziel: Baue erst alle Bilder, dann alle Dokumente
-all: $(SVG_PDFS) $(TEX_PDF) $(MD_PDF) $(DESIGN_PDF)
+all: $(SVG_PDFS) $(TEX_PDF) $(DESIGN_PDF)
 
 # 1. Konvertiere SVGs in PDFs via Inkscape (Warnungen werden unterdrueckt)
 %.pdf: %.svg
@@ -40,13 +35,7 @@ $(TEX_PDF): $(TEX_SRC) $(STY_FILE) $(SVG_PDFS)
 	@$(LATEX) $(LATEX_FLAGS) $<
 	@echo "$@ erfolgreich erstellt."
 
-# 3. Showcase: Markdown zu PDF via Pandoc
-$(MD_PDF): $(MD_SRC) $(SVG_PDFS)
-	@echo "Generiere $@ via Pandoc..."
-	@$(PANDOC) $< -t beamer -o $@ --slide-level=2 --pdf-engine=xelatex -V aspectratio=169
-	@echo "$@ erfolgreich erstellt."
-
-# 4. Farbdesign: LaTeX zu PDF (nur ein Durchlauf noetig)
+# 3. Farbdesign: LaTeX zu PDF (nur ein Durchlauf noetig)
 $(DESIGN_PDF): $(DESIGN_SRC)
 	@echo "Kompiliere $< mit XeLaTeX..."
 	@$(LATEX) $(LATEX_FLAGS) $<
