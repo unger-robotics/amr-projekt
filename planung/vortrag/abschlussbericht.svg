@@ -48,7 +48,7 @@
   <g id="host-node" transform="translate(350, 120)">
     <rect width="500" height="220" class="bg-panel box-compute" />
     <text x="20" y="35" class="text-prim font-large">Raspberry Pi 5 (Bedien- &amp; Leitstandsebene)</text>
-    <text x="20" y="60" class="text-sec font-normal">Docker: ROS 2 Humble | Navigation &amp; Vision-Pipeline</text>
+    <text x="20" y="60" class="text-sec font-normal">Docker: ROS 2 Jazzy | Navigation &amp; Vision-Pipeline</text>
 
     <rect x="20" y="80" width="220" height="50" fill="#0B131E" stroke="#517C96" stroke-width="1" rx="4"/>
     <text x="130" y="100" text-anchor="middle" class="text-prim font-normal font-mono">Nav2 / SLAM Toolbox</text>

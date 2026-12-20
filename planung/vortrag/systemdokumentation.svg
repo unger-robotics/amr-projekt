@@ -39,7 +39,7 @@
   <g id="host-node" transform="translate(250, 120)">
     <rect width="600" height="160" class="bg-panel box-compute" />
     <text x="20" y="35" class="text-prim font-large">Raspberry Pi 5 (Bedien- &amp; Leitstandsebene)</text>
-    <text x="20" y="60" class="text-sec font-normal">OS: Debian Trixie (aarch64) / Docker: ROS 2 Humble</text>
+    <text x="20" y="60" class="text-sec font-normal">OS: Debian Trixie (aarch64) / Docker: ROS 2 Jazzy</text>
 
     <rect x="20" y="80" width="170" height="60" fill="#0B131E" stroke="#517C96" stroke-width="1" rx="4"/>
     <text x="105" y="105" text-anchor="middle" class="text-prim font-normal font-mono">Nav2 / SLAM</text>

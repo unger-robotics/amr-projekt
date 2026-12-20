@@ -38,7 +38,7 @@
     <rect width="800" height="170" class="layer" />
     <text x="20" y="30" class="layer-title">L2: Host OS &amp; Sensor Fusion (Raspberry Pi 5)</text>
 
-    <rect x="50" y="60" width="180" height="40" class="node"/><text x="140" y="85" class="node-text">ROS 2 Humble (Docker)</text>
+    <rect x="50" y="60" width="180" height="40" class="node"/><text x="140" y="85" class="node-text">ROS 2 Jazzy (Docker)</text>
     <rect x="280" y="60" width="180" height="40" class="node"/><text x="370" y="85" class="node-text">Nav2 / SLAM</text>
     <rect x="510" y="60" width="180" height="40" class="node"/><text x="600" y="85" class="node-text">ALSA / /dev/snd</text>
 

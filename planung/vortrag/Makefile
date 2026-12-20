@@ -22,10 +22,12 @@ SVG_PDFS = $(SVGS:.svg=.pdf)
 # Standard-Ziel: Baue erst alle Bilder, dann alle Dokumente
 all: $(SVG_PDFS) $(TEX_PDF) $(DESIGN_PDF)
 
-# 1. Konvertiere SVGs in PDFs via Inkscape (Warnungen werden unterdrueckt)
+# 1. Konvertiere SVGs in PDFs via rsvg-convert (librsvg; macOS: brew install
+#    librsvg, Debian: apt install librsvg2-bin). Inkscape 1.4.4 schreibt bei
+#    installierten Fira-OTF-Schriften abgeschnittene PDFs ohne Fehlermeldung.
 %.pdf: %.svg
 	@echo "Konvertiere $< zu $@..."
-	@inkscape $< --export-filename=$@ 2>/dev/null
+	@rsvg-convert -f pdf -o $@ $<
 
 # 2. Kolloquium: LaTeX zu PDF (abhaengig von Bildern und Style-Datei)
 $(TEX_PDF): $(TEX_SRC) $(STY_FILE) $(SVG_PDFS)

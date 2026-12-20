@@ -34,7 +34,7 @@
   <g transform="translate(400, 50)">
     <rect width="340" height="140" class="box box-pi" />
     <text x="20" y="30" class="title title-pi">Raspberry Pi 5 (Host)</text>
-    <text x="20" y="55" class="sub">ROS 2 Humble (Docker)</text>
+    <text x="20" y="55" class="sub">ROS 2 Jazzy (Docker)</text>
     <text x="20" y="75" class="sub">PCIe → Hailo-8L (Edge-KI)</text>
     <text x="20" y="95" class="sub">I2S → MAX98357A (Amp)</text>
     <text x="20" y="115" class="sub">USB → RPLIDAR &amp; ReSpeaker</text>

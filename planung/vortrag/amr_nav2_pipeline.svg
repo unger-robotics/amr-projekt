@@ -46,7 +46,7 @@
   </g>
 
   <rect x="250" y="80" width="220" height="130" class="box compute-box" />
-  <text x="360" y="105" text-anchor="middle" class="label">SLAM Toolbox &amp; AMCL</text>
+  <text x="360" y="105" text-anchor="middle" class="label">SLAM Toolbox</text>
   <text x="360" y="125" text-anchor="middle" class="sub-label">Lokalisierung &amp; Kartierung</text>
   <text x="360" y="145" text-anchor="middle" class="sub-label">Grid-Aufloesung: 5 cm</text>
   <text x="360" y="165" text-anchor="middle" class="sub-label">Loop Closure aktiv</text>
@@ -66,7 +66,7 @@
   <rect x="530" y="300" width="220" height="110" class="box compute-box" />
   <text x="640" y="325" text-anchor="middle" class="label">Pure Pursuit Controller</text>
   <text x="640" y="345" text-anchor="middle" class="sub-label">Lokale Bahnverfolgung</text>
-  <text x="640" y="365" text-anchor="middle" class="sub-label">Lookahead: 0,5 m</text>
+  <text x="640" y="365" text-anchor="middle" class="sub-label">Lookahead: 0,2 m</text>
   <text x="640" y="385" text-anchor="middle" class="sub-label">v_max: 0,15 m/s</text>
 
   <rect x="560" y="470" width="160" height="50" class="box output-box" />
