@@ -37,7 +37,7 @@ Phase 0 bis 1 und 3 koennen sofort starten; sie aendern keine Firmware. Phase 2 
 | --- | --- | --- |
 | J1 | Modul an SPI0 (dieselben sieben Leitungen), Terminierungs-Jumper nur am Busende; config.txt: alte mcp2515-Zeile raus, `dtoverlay=mcp251xfd,spi0-0,interrupt=<GPIO wie bisher>,oscillator=<Hz vom Modul>`; `ip link set can0 up type can bitrate 1000000 sample-point 0.8`; `dmesg | grep mcp251xfd`; `ip -details link show can0` zeigt mcp251xfd und sample-point 0.800 | Bit-Timing-Zeile + Overlay in P-CAN2-B |
 | J2 | V4: Widerstand CAN_H–CAN_L stromlos, Soll 60 Ohm — auch in Teil A nachtragen | P-CAN2-A, P-CAN2-B |
-| J3 | Teil B: `sudo ./s_a_vorher.sh B1 600` (ohne Objekterkennung) und `B2` (mit), Auswertung mit s_a_analyse.py. Abnahme NFA-13: 0x200 < 0,1 % in beiden Profilen, rx_over_errors Delta 0, bus_error Delta 0 | P-CAN2-B, Vorher-Nachher-Tabelle |
+| J3 | Teil B aus `~/amr-projekt`, ohne `sudo` (sonst gehoeren die Ergebnisdateien root): `./validation/P-CAN2/s_a_vorher.sh B1 600` (ohne Objekterkennung) und `B2` (mit), Auswertung mit s_a_analyse.py. Abnahme NFA-13: 0x200 < 0,1 % in beiden Profilen, rx_over_errors Delta 0, bus_error Delta 0 | P-CAN2-B, Vorher-Nachher-Tabelle |
 | J4 | BA-05 Diagnoseleiter mit aktiver Objekterkennung: (1) `ros2 topic hz /servo_cmd`; (2) `ros2 topic hz /imu` parallel zu `candump can0,1F0:7FF`; (3) `top -H` je Thread fuer hailo_runner, micro_ros_agent, dashboard_bridge + Rate des Deadman-Topics | Drei Messwerte an Claude Code (Phase 4) |
 | J5 | BA-04: Roboter mit Raedern am Boden, 10 min Stand, `/cliff` muss false bleiben; T-05 wiederholen | T-05-Protokoll |
 | J6 | Freigabe Sensor-Flash erst nach J3 (Teil B liegt vor) | — |

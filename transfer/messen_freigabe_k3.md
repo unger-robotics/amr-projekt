@@ -70,7 +70,7 @@ ros2 topic hz /imu --window 50 --qos-reliability best_effort     # Container
 candump -td can0,130:7FF,1F0:7FF                                 # Host
 ```
 
-Referenz `/imu` ≈ 30–50 Hz, CAN 0x130 alle 20 ms, 0x1F0 alle 1000 ms. Bricht `/imu` ein, waehrend 0x130 sauber weiterlaeuft → Session gestoert, MCU lebt. Springt der Uptime-Wert in 0x1F0 zurueck → MCU bootet (dann doch Strom oder Watchdog). Dazu einmal `docker logs <micro-ros-agent> --since 5m | grep -iE 'session|timeout|ping'`.
+Referenz `/imu` ≈ 30–50 Hz, CAN 0x130 alle 20 ms, 0x1F0 alle 1000 ms. Bricht `/imu` ein, waehrend 0x130 sauber weiterlaeuft → Session gestoert, MCU lebt. Springt der Uptime-Wert in 0x1F0 zurueck → MCU bootet (dann doch Strom oder Watchdog). Dazu die Agent-Ausgabe pruefen: Die micro-ROS-Agents laufen als Launch-Prozesse im ROS-2-Container, nicht als eigener Container; `docker logs` zeigt sie nicht. Den Launch deshalb mit Mitschnitt starten (`./run.sh ros2 launch my_bot full_stack.launch.py ... 2>&1 | tee ~/k3-launch.log`) und danach `grep -aiE 'micro_ros_agent.*(session|timeout|ping)' ~/k3-launch.log` (Zeilen tragen Zeitstempel).
 
 **Messung 3 — Wer frisst die CPU, haelt der Deadman?**
 
