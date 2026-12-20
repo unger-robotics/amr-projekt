@@ -1,15 +1,15 @@
 /**
  * @file main.cpp
  * @brief Hauptprogramm fuer den AMR Drive-Node (ESP32-S3 #1)
- * @version 4.1.0
+ * @version 4.2.0
  * @date 2026-12-20
  *
  * Dual-Core-Architektur fuer deterministische Motorregelung:
  *
- * - Core 1 (FreeRTOS Task "Ctrl", 50 Hz): Encoder-Auswertung, EMA-Filter,
- *   Beschleunigungsrampe, PID-Regelung, Odometrie.
+ * - Core 1 (FreeRTOS Task "Ctrl", 100 Hz, PID 50 Hz): Encoder-Auswertung, EMA-Filter,
+ *   Beschleunigungsrampe, PID-Regelung, Odometrie, CAN RX/TX.
  * - Core 0 (Arduino loop): micro-ROS Executor (3 Subscriber, 1 Publisher),
- *   LED-Heartbeat, Inter-Core-Watchdog, CAN-Bus Dual-Path (TWAI, parallel zu micro-ROS).
+ *   LED-Heartbeat, Inter-Core-Watchdog.
  *
  * Antrieb, PID, Odometrie, LED. Kein I2C — alle Sensoren/Aktoren auf Sensor-Node.
  *
@@ -33,6 +33,7 @@
 #include "pid_controller.hpp"
 #include "robot_hal.hpp"
 #include "twai_can.hpp"
+#include "drive_safety.hpp"
 
 // --- Namespace-Aliase ---
 using amr::control::PidController;
@@ -54,18 +55,14 @@ PidController pid_r(amr::pid::kp, amr::pid::ki, amr::pid::kd, amr::pid::output_m
 TwaiCan can;
 bool can_ok = false;
 
-/** Mutex-geschuetzter Datenaustausch zwischen Core 0 und Core 1.
- *  Core 1 schreibt: Odometrie (ox/oy/oth/ov/ow).
- *  Core 0 schreibt: Sollwerte (tv/tw). */
 struct SharedData {
-    float tv = 0, tw = 0, ox = 0, oy = 0, oth = 0, ov = 0, ow = 0;
+    amr::control::DriveInput command;
+    float ox = 0, oy = 0, oth = 0, ov = 0, ow = 0;
+    uint32_t heartbeat = 0;
 };
 SharedData shared;
-SemaphoreHandle_t mutex;
-
-volatile uint32_t last_cmd_time = 0;
-volatile uint32_t core1_heartbeat = 0;
-
+portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+float led_pwm = 0;
 rcl_publisher_t pub_odom;
 rcl_subscription_t sub_vel;
 rcl_subscription_t sub_hardware;
@@ -79,191 +76,155 @@ rclc_support_t support;
 rcl_allocator_t allocator;
 rcl_node_t node;
 
-// Batterie-Unterspannungs-Flag (gesteuert via /battery_shutdown Topic vom Sensor-Node)
-volatile bool battery_motor_shutdown = false;
-
-// CAN-Notstopp-Flags (Sensor-Node → Drive-Node, Hardware-Redundanzpfad)
-volatile bool can_cliff_stop = false;
-volatile bool can_battery_stop = false;
-
-/** Deferred Hardware: Callback schreibt Werte (RAM), loop() wendet sie an.
- *  motor_limit_pct skaliert PID-Sollwerte, led_pwm=0 aktiviert Auto-Heartbeat. */
-struct HardwareCommand {
-    volatile float motor_limit_pct; // 0-100
-    volatile float led_pwm;         // 0-255, 0 = auto heartbeat
-    volatile bool update_pending;
-};
-HardwareCommand hw_cmd = {100.0f, 0.0f, false};
-
-/**
- * Echtzeit-Regelschleife auf Core 1 (50 Hz, vTaskDelayUntil).
- *
- * Pipeline pro Zyklus: Encoder lesen → Drehzahl berechnen (rad/s) →
- * EMA-Filter → Sollwerte aus SharedData → Failsafe/Batterie-Check →
- * Inverskinematik → Motor-Limit → Beschleunigungsrampe → PID →
- * Motoren ansteuern → Vorwaertskinematik → Odometrie schreiben.
- */
+// 100 Hz Freigabe und Motoraus. 50 Hz fuer das kalibrierte Encoderfenster,
+// die Beschleunigungsrampe, beide PI-Regler und die Odometrie.
 void controlTask(void *p) {
     TickType_t xLastWakeTime = xTaskGetTickCount();
     float last_sp_l = 0, last_sp_r = 0;
     float ml_filt = 0, mr_filt = 0;
     uint32_t last_us = micros();
 
-    while (1) {
-        uint32_t now_us = micros();
-        float dt = (now_us - last_us) / 1000000.0f;
-        last_us = now_us;
-
-        if (dt < 0.001f)
-            dt = 0.001f;
-        if (dt > 0.1f)
-            dt = 0.1f;
-
-        int32_t tl, tr;
-        hal.readEncoders(tl, tr);
-        static int32_t ptl = 0, ptr = 0;
-        float ml =
-            (static_cast<float>(tl - ptl) / amr::kinematics::ticks_per_rev_left) * 2 * PI / dt;
-        float mr =
-            (static_cast<float>(tr - ptr) / amr::kinematics::ticks_per_rev_right) * 2 * PI / dt;
-        ptl = tl;
-        ptr = tr;
-
-        // EMA-Filter: Glaettet Quantisierungsrauschen fuer PID
-        ml_filt = amr::pid::ema_alpha * ml + (1.0f - amr::pid::ema_alpha) * ml_filt;
-        mr_filt = amr::pid::ema_alpha * mr + (1.0f - amr::pid::ema_alpha) * mr_filt;
-
-        float tv = 0, tw = 0;
-        if (xSemaphoreTake(mutex, 10)) {
-            tv = shared.tv;
-            tw = shared.tw;
-            xSemaphoreGive(mutex);
+    amr::control::DriveSafety safety;
+    while (true) {
+        if (can_ok) {
+            twai_message_t msg{};
+            for (int count = 0; count < 16 && can.receiveMessage(msg); ++count) {
+                if (!msg.extd && !msg.rtr)
+                    safety.receive(msg.identifier, msg.data_length_code, msg.data[0], millis());
+            }
         }
-
-        // Failsafe: Motoren stoppen wenn kein cmd_vel empfangen
-        if (millis() - last_cmd_time > amr::timing::failsafe_timeout_ms) {
-            tv = 0;
-            tw = 0;
-        }
-
-        // Batterie-Unterspannung oder CAN-Notstopp: Motoren stoppen
-        if (battery_motor_shutdown || can_cliff_stop || can_battery_stop) {
-            tv = 0;
-            tw = 0;
-        }
-
-        WheelTargets t = kinematics.computeMotorSpeeds(tv, tw);
-
-        // Motor-Limit anwenden (0-100% → 0.0-1.0 Faktor)
-        float motor_scale = hw_cmd.motor_limit_pct / 100.0f;
-        t.left_rad_s *= motor_scale;
-        t.right_rad_s *= motor_scale;
-
-        // Hard-Stop: Bei Zielgeschwindigkeit Null Rampe umgehen
-        if (fabsf(tv) < amr::pid::hard_stop_threshold &&
-            fabsf(tw) < amr::pid::hard_stop_threshold) {
-            last_sp_l = 0.0f;
-            last_sp_r = 0.0f;
-        } else {
-            // Rampe (skaliert mit tatsaechlichem dt)
-            float max_d = amr::pid::max_accel_rad_s2 * dt;
-            if (t.left_rad_s > last_sp_l + max_d)
-                last_sp_l += max_d;
-            else if (t.left_rad_s < last_sp_l - max_d)
-                last_sp_l -= max_d;
-            else
-                last_sp_l = t.left_rad_s;
-
-            if (t.right_rad_s > last_sp_r + max_d)
-                last_sp_r += max_d;
-            else if (t.right_rad_s < last_sp_r - max_d)
-                last_sp_r -= max_d;
-            else
-                last_sp_r = t.right_rad_s;
-        }
-
-        // Bei Zielgeschwindigkeit ~0: PID umgehen, Motoren direkt stoppen
-        float pid_out_l = 0.0f, pid_out_r = 0.0f;
-        if (fabsf(last_sp_l) < amr::pid::stillstand_threshold &&
-            fabsf(last_sp_r) < amr::pid::stillstand_threshold) {
+        portENTER_CRITICAL(&mux);
+        const auto cmd = shared.command;
+        ++shared.heartbeat;
+        portEXIT_CRITICAL(&mux);
+        const auto now = millis();
+        bool blocked = safety.inhibit(cmd, now);
+        float tv = blocked ? 0 : cmd.tv;
+        float tw = blocked ? 0 : cmd.tw;
+        bool hard_stop =
+            fabsf(tv) < amr::pid::hard_stop_threshold && fabsf(tw) < amr::pid::hard_stop_threshold;
+        if (hard_stop) {
             hal.setMotors(0, 0);
+            last_sp_l = last_sp_r = 0;
             pid_l.reset();
             pid_r.reset();
-        } else {
-            pid_out_l = pid_l.compute(last_sp_l, ml_filt, dt);
-            pid_out_r = pid_r.compute(last_sp_r, mr_filt, dt);
-            hal.setMotors(pid_out_l, pid_out_r);
         }
 
-        RobotState s = kinematics.updateOdometry(ml, mr, dt);
+        if (safety.pidDue()) {
+            uint32_t now_us = micros();
+            float dt = (now_us - last_us) / 1000000.0f;
+            last_us = now_us;
 
-        if (xSemaphoreTake(mutex, 10)) {
+            if (dt < 0.001f)
+                dt = 0.001f;
+            if (dt > 0.1f)
+                dt = 0.1f;
+
+            int32_t tl, tr;
+            hal.readEncoders(tl, tr);
+            static int32_t ptl = 0, ptr = 0;
+            float ml =
+                (static_cast<float>(tl - ptl) / amr::kinematics::ticks_per_rev_left) * 2 * PI / dt;
+            float mr =
+                (static_cast<float>(tr - ptr) / amr::kinematics::ticks_per_rev_right) * 2 * PI / dt;
+            ptl = tl;
+            ptr = tr;
+
+            // EMA-Filter: Glaettet Quantisierungsrauschen fuer PID
+            ml_filt = amr::pid::ema_alpha * ml + (1.0f - amr::pid::ema_alpha) * ml_filt;
+            mr_filt = amr::pid::ema_alpha * mr + (1.0f - amr::pid::ema_alpha) * mr_filt;
+
+            WheelTargets t = kinematics.computeMotorSpeeds(tv, tw);
+
+            // Motor-Limit anwenden (0-100% → 0.0-1.0 Faktor)
+            float motor_scale = cmd.limit / 100.0f;
+            t.left_rad_s *= motor_scale;
+            t.right_rad_s *= motor_scale;
+
+            if (!hard_stop) {
+                // Rampe (skaliert mit tatsaechlichem dt)
+                float max_d = amr::pid::max_accel_rad_s2 * dt;
+                if (t.left_rad_s > last_sp_l + max_d)
+                    last_sp_l += max_d;
+                else if (t.left_rad_s < last_sp_l - max_d)
+                    last_sp_l -= max_d;
+                else
+                    last_sp_l = t.left_rad_s;
+
+                if (t.right_rad_s > last_sp_r + max_d)
+                    last_sp_r += max_d;
+                else if (t.right_rad_s < last_sp_r - max_d)
+                    last_sp_r -= max_d;
+                else
+                    last_sp_r = t.right_rad_s;
+            }
+
+            // Bei Zielgeschwindigkeit ~0: PID umgehen, Motoren direkt stoppen
+            float pid_out_l = 0.0f, pid_out_r = 0.0f;
+            if (fabsf(last_sp_l) < amr::pid::stillstand_threshold &&
+                fabsf(last_sp_r) < amr::pid::stillstand_threshold) {
+                hal.setMotors(0, 0);
+                pid_l.reset();
+                pid_r.reset();
+            } else {
+                pid_out_l = pid_l.compute(last_sp_l, ml_filt, dt);
+                pid_out_r = pid_r.compute(last_sp_r, mr_filt, dt);
+                hal.setMotors(pid_out_l, pid_out_r);
+            }
+
+            RobotState s = kinematics.updateOdometry(ml, mr, dt);
+
+            portENTER_CRITICAL(&mux);
             shared.ox = s.x;
             shared.oy = s.y;
             shared.oth = s.theta;
             shared.ov = (ml + mr) * amr::kinematics::wheel_radius / 2;
             shared.ow = (mr - ml) * amr::kinematics::wheel_radius / amr::kinematics::wheel_base;
-            xSemaphoreGive(mutex);
-        }
 
-        // CAN-Empfang: Cliff + Battery-Shutdown vom Sensor-Node (Notstopp-Redundanzpfad)
-        if (can_ok) {
-            twai_message_t rx_msg;
-            while (can.receiveMessage(rx_msg)) {
-                if (rx_msg.identifier == amr::can::id_cliff_rx) {
-                    can_cliff_stop = (rx_msg.data[0] == 0x01);
+            portEXIT_CRITICAL(&mux);
+            // CAN: Encoder-Feedback + Motor-PWM (10 Hz) + Odom (20 Hz) + Heartbeat (1 Hz)
+            // Alle CAN-Sends in controlTask (Core 1), damit sie unabhaengig von
+            // micro-ROS-Verbindungsstatus laufen (setup() blockiert bis Agent da).
+            if (can_ok) {
+                uint32_t now_ms = millis();
+
+                // Encoder + Motor-PWM (10 Hz)
+                static uint32_t last_can_ctrl = 0;
+                if (now_ms - last_can_ctrl >= amr::can::encoder_can_period_ms) {
+                    last_can_ctrl += amr::can::encoder_can_period_ms;
+                    if (now_ms - last_can_ctrl >= amr::can::encoder_can_period_ms)
+                        last_can_ctrl = now_ms;
+                    can.sendEncoder(ml_filt, mr_filt);
+                    int16_t duty_l = static_cast<int16_t>(pid_out_l * amr::pwm::motor_max);
+                    int16_t duty_r = static_cast<int16_t>(pid_out_r * amr::pwm::motor_max);
+                    can.sendMotorPwm(duty_l, duty_r);
                 }
-                if (rx_msg.identifier == amr::can::id_battery_shutdown_rx) {
-                    can_battery_stop = (rx_msg.data[0] == 0x01);
+
+                // Odom Position + Heading (20 Hz)
+                static uint32_t last_can_odom = 0;
+                if (now_ms - last_can_odom >= amr::timing::odom_publish_period_ms) {
+                    last_can_odom += amr::timing::odom_publish_period_ms;
+                    if (now_ms - last_can_odom >= amr::timing::odom_publish_period_ms)
+                        last_can_odom = now_ms;
+                    can.sendOdomPos(s.x, s.y);
+                    float v_lin = (ml + mr) * amr::kinematics::wheel_radius / 2;
+                    can.sendOdomHeading(s.theta, v_lin);
+                }
+
+                // Heartbeat (1 Hz)
+                static uint32_t last_can_hb_ctrl = 0;
+                if (now_ms - last_can_hb_ctrl >= amr::can::heartbeat_period_ms) {
+                    last_can_hb_ctrl += amr::can::heartbeat_period_ms;
+                    if (now_ms - last_can_hb_ctrl >= amr::can::heartbeat_period_ms)
+                        last_can_hb_ctrl = now_ms;
+
+                    bool active = !hard_stop;
+                    can.sendHeartbeat(true, true, active, safety.batteryStop(cmd.ros, now), true,
+                                      blocked);
                 }
             }
         }
-
-        // CAN: Encoder-Feedback + Motor-PWM (10 Hz) + Odom (20 Hz) + Heartbeat (1 Hz)
-        // Alle CAN-Sends in controlTask (Core 1), damit sie unabhaengig von
-        // micro-ROS-Verbindungsstatus laufen (setup() blockiert bis Agent da).
-        if (can_ok) {
-            uint32_t now_ms = millis();
-
-            // Encoder + Motor-PWM (10 Hz)
-            static uint32_t last_can_ctrl = 0;
-            if (now_ms - last_can_ctrl >= amr::can::encoder_can_period_ms) {
-                last_can_ctrl += amr::can::encoder_can_period_ms;
-                if (now_ms - last_can_ctrl >= amr::can::encoder_can_period_ms)
-                    last_can_ctrl = now_ms;
-                can.sendEncoder(ml_filt, mr_filt);
-                int16_t duty_l = static_cast<int16_t>(pid_out_l * amr::pwm::motor_max);
-                int16_t duty_r = static_cast<int16_t>(pid_out_r * amr::pwm::motor_max);
-                can.sendMotorPwm(duty_l, duty_r);
-            }
-
-            // Odom Position + Heading (20 Hz)
-            static uint32_t last_can_odom = 0;
-            if (now_ms - last_can_odom >= amr::timing::odom_publish_period_ms) {
-                last_can_odom += amr::timing::odom_publish_period_ms;
-                if (now_ms - last_can_odom >= amr::timing::odom_publish_period_ms)
-                    last_can_odom = now_ms;
-                can.sendOdomPos(s.x, s.y);
-                float v_lin = (ml + mr) * amr::kinematics::wheel_radius / 2;
-                can.sendOdomHeading(s.theta, v_lin);
-            }
-
-            // Heartbeat (1 Hz)
-            static uint32_t last_can_hb_ctrl = 0;
-            if (now_ms - last_can_hb_ctrl >= amr::can::heartbeat_period_ms) {
-                last_can_hb_ctrl += amr::can::heartbeat_period_ms;
-                if (now_ms - last_can_hb_ctrl >= amr::can::heartbeat_period_ms)
-                    last_can_hb_ctrl = now_ms;
-                bool c1_ok = true; // Core 1 laeuft offensichtlich
-                bool fs = (now_ms - last_cmd_time > amr::timing::failsafe_timeout_ms);
-                bool pid_act = (tv != 0 || tw != 0);
-                can.sendHeartbeat(true, c1_ok, pid_act, battery_motor_shutdown || can_battery_stop,
-                                  c1_ok, fs || can_cliff_stop);
-            }
-        }
-
-        core1_heartbeat++;
-        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(amr::timing::control_loop_period_ms));
+        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(amr::timing::base_period_ms));
     }
 }
 
@@ -272,12 +233,16 @@ void vel_cb(const void *m) {
     if (m == nullptr)
         return;
     const geometry_msgs__msg__Twist *msg = (const geometry_msgs__msg__Twist *)m;
-    if (xSemaphoreTake(mutex, 10)) {
-        shared.tv = msg->linear.x;
-        shared.tw = msg->angular.z;
-        xSemaphoreGive(mutex);
-    }
-    last_cmd_time = millis();
+
+    float tv = msg->linear.x, tw = msg->angular.z;
+    bool valid = std::isfinite(tv) && std::isfinite(tw);
+    uint32_t now = millis();
+    portENTER_CRITICAL(&mux);
+    shared.command.tv = valid ? tv : 0;
+    shared.command.tw = valid ? tw : 0;
+    shared.command.stamp = now;
+    ++shared.command.sequence;
+    portEXIT_CRITICAL(&mux);
 }
 
 /** /hardware_cmd Subscriber-Callback: Motor-Limit, LED-PWM (RAM, kein I2C). */
@@ -285,9 +250,13 @@ void hardware_cmd_callback(const void *m) {
     if (m == nullptr)
         return;
     const geometry_msgs__msg__Point *msg = (const geometry_msgs__msg__Point *)m;
-    hw_cmd.motor_limit_pct = std::clamp(static_cast<float>(msg->x), 0.0f, 100.0f);
-    hw_cmd.led_pwm = std::clamp(static_cast<float>(msg->z), 0.0f, 255.0f);
-    hw_cmd.update_pending = true;
+
+    if (!std::isfinite(msg->x) || !std::isfinite(msg->z))
+        return;
+    portENTER_CRITICAL(&mux);
+    shared.command.limit = std::clamp(static_cast<float>(msg->x), 0.0f, 100.0f);
+    portEXIT_CRITICAL(&mux);
+    led_pwm = std::clamp(static_cast<float>(msg->z), 0.0f, 255.0f);
 }
 
 /** /battery_shutdown Subscriber-Callback: Motoren stoppen bei Unterspannung (vom Sensor-Node). */
@@ -295,7 +264,11 @@ void battery_shutdown_callback(const void *m) {
     if (m == nullptr)
         return;
     const std_msgs__msg__Bool *msg = (const std_msgs__msg__Bool *)m;
-    battery_motor_shutdown = msg->data;
+
+    uint32_t now = millis();
+    portENTER_CRITICAL(&mux);
+    shared.command.ros.receive(msg->data, now);
+    portEXIT_CRITICAL(&mux);
 }
 
 /**
@@ -336,8 +309,8 @@ void setup() {
 
     set_microros_serial_transports(Serial);
 
-    mutex = xSemaphoreCreateMutex();
-    xTaskCreatePinnedToCore(controlTask, "Ctrl", 10000, NULL, 1, NULL, 1);
+    if (xTaskCreatePinnedToCore(controlTask, "Ctrl", 10000, nullptr, 3, nullptr, 1) != pdPASS)
+        abort();
     delay(2000);
 
     memset(&msg_odom, 0, sizeof(msg_odom));
@@ -431,7 +404,7 @@ void setup() {
 }
 
 /**
- * Hauptschleife auf Core 0 (~50 Hz durch spin_some + delay).
+ * Hauptschleife auf Core 0 (asynchron zu controlTask).
  *
  * Reihenfolge pro Zyklus: Inter-Core-Watchdog → spin_some (Callbacks) →
  * LED-Heartbeat/Override → Odom Publish (20 Hz).
@@ -440,7 +413,10 @@ void loop() {
     // Inter-Core Watchdog: Core 1 Heartbeat pruefen
     static uint32_t last_hb = 0;
     static uint32_t hb_miss_count = 0;
-    uint32_t hb = core1_heartbeat;
+
+    portENTER_CRITICAL(&mux);
+    uint32_t hb = shared.heartbeat;
+    portEXIT_CRITICAL(&mux);
     if (hb == last_hb) {
         if (++hb_miss_count > amr::timing::watchdog_miss_limit) {
             hal.setMotors(0, 0);
@@ -464,7 +440,7 @@ void loop() {
     {
         static uint32_t hb_counter = 0;
         static bool hb_on = false;
-        float led_override = hw_cmd.led_pwm;
+        float led_override = led_pwm;
 
         if (led_override > 0.5f) {
             // Manueller LED-Modus: Slider 0-255 auf 10-bit (0-1023) skalieren
@@ -494,14 +470,15 @@ void loop() {
         if (millis() - last >= amr::timing::odom_publish_period_ms)
             last = millis();
         float x = 0, y = 0, th = 0, v = 0, w = 0;
-        if (xSemaphoreTake(mutex, 10)) {
-            x = shared.ox;
-            y = shared.oy;
-            th = shared.oth;
-            v = shared.ov;
-            w = shared.ow;
-            xSemaphoreGive(mutex);
-        }
+
+        portENTER_CRITICAL(&mux);
+        x = shared.ox;
+        y = shared.oy;
+        th = shared.oth;
+        v = shared.ov;
+        w = shared.ow;
+
+        portEXIT_CRITICAL(&mux);
 
         int64_t t = rmw_uros_epoch_nanos();
         msg_odom.header.stamp.sec = (int32_t)(t / 1000000000LL);
@@ -519,7 +496,7 @@ void loop() {
         msg_odom.twist.twist.linear.x = v;
         msg_odom.twist.twist.angular.z = w;
         rcl_ret_t pub_rc = rcl_publish(&pub_odom, &msg_odom, NULL);
-        if (pub_rc != RCL_RET_OK && hw_cmd.led_pwm < 0.5f) {
+        if (pub_rc != RCL_RET_OK && led_pwm < 0.5f) {
             digitalWrite(amr::hal::pin_led_internal, LOW); // Zeige Fehler auf interner LED
         }
         rclc_executor_spin_some(&executor, RCL_MS_TO_NS(5));

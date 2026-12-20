@@ -29,31 +29,22 @@ Der erste Build laedt und kompiliert die micro-ROS-Libraries (~15 Min). Folgebui
 
 ## Architektur
 
-Die Firmware nutzt beide ESP32-Kerne fuer deterministische Regelung:
+Auf Core 0 verarbeitet `loop()` micro-ROS, veröffentlicht die Odometrie mit 20 Hz
+und steuert die LED. Auf Core 1 verarbeitet `controlTask` alle 10 ms die
+CAN-Nachrichten und prüft die Freigabe vor jeder Motoransteuerung. Bei einem
+Stopp werden beide Ausgänge auf null gesetzt, die Rampe und beide Regler
+zurückgesetzt. Das gilt auch zwischen zwei Reglerzyklen.
 
-```
-Core 0 (loop)                           Core 1 (controlTask, 50 Hz)
-  micro-ROS Executor                      Encoder-Auswertung (Quadratur A+B)
-  /cmd_vel Subscriber               -->   EMA-Filter (alpha=0.3)
-  /hardware_cmd Subscriber                Failsafe + Batterie-Check
-  /battery_shutdown Subscriber            Inverskinematik
-  Odometrie Publisher (20 Hz)        <--  Beschleunigungsrampe (5 rad/s^2)
-  LED-Heartbeat / Manual Override         PID-Regelung (Kp=0.4, Ki=0.1)
-  Inter-Core Watchdog                     Vorwaertskinematik + Odometrie
-  CAN-RX (Cliff/Battery vom             CAN-TX (Odom, Encoder, PWM, Heartbeat)
-    Sensor-Node, Notstopp)
-                     \                /
-                      SharedData (Mutex, 10 ms Timeout)
-```
-
-**Datenfluss-Pipeline (Core 1, 50 Hz):**
-
-`cmd_vel` --> Inverskinematik --> Motor-Limit (0-100%) --> Hard-Stop-Gate --> Beschleunigungsrampe --> PID (EMA-gefiltert) --> Cytron MDD3A (PWM, Deadzone 35) --> Encoder-Feedback --> Vorwaertskinematik --> Odometrie
+Jeden zweiten Takt (50 Hz) berechnet der Knoten aus den Encoderständen die
+Radgeschwindigkeiten, regelt mit dem bisherigen Filter und integriert die
+Odometrie. Kurze kritische Abschnitte schützen die gemeinsamen RAM-Daten.
+Die [Zeitplanung](../../../docs/firmware/freertos.md) beschreibt beide Knoten.
 
 ### Module (Header-only, `include/`)
 
 | Datei | Namespace | Aufgabe |
 |---|---|---|
+| `drive_safety.hpp` | `amr::control` | Freigaben, Zeitüberwachung und PID-Teiler |
 | `config_drive.h` | `amr::*` | Zentrale Konfiguration: HAL-Pins, Kinematik, PID, PWM, Timing, CAN |
 | `robot_hal.hpp` | `amr::hardware` | GPIO-Init, Encoder-ISR (Quadratur A+B, IRAM_ATTR), PWM-Ansteuerung, Deadzone-Kompensation, LED-PWM (LEDC 10-bit) |
 | `pid_controller.hpp` | `amr::control` | PID-Regler mit Anti-Windup, D-Term Low-Pass-Filter (tau=0.02 s), Ausgangsbereich [-1.0, 1.0] |
@@ -65,9 +56,9 @@ Core 0 (loop)                           Core 1 (controlTask, 50 Hz)
 | Mechanismus | Beschreibung |
 |---|---|
 | **Failsafe-Timeout** | Motoren stoppen nach 500 ms ohne `/cmd_vel` |
-| **Batterie-Shutdown** | `/battery_shutdown` Topic (Sensor-Node) setzt Motor-Sperre |
+| **Batterie-Shutdown** | Mindestens eine Freigabe über `/battery_shutdown` oder CAN 0x141 jünger als 1 500 ms erforderlich. Jeder Stopp bleibt bis zur Freigabe auf demselben Pfad aktiv. Nach einem Stopp ist ein neuer Fahrbefehl nötig. |
 | **CAN-Notstopp** | Cliff (0x120) und Battery-Shutdown (0x141) via CAN als Hardware-Redundanzpfad |
-| **Inter-Core Watchdog** | Core 0 ueberwacht `core1_heartbeat`, Notfall-Stopp bei 50 Misses (1 s) |
+| **Inter-Core Watchdog** | Core 0 ueberwacht `shared.heartbeat`, Stopp nach mehr als 50 Schleifendurchläufen ohne Fortschritt |
 | **Beschleunigungsrampe** | Max. 5.0 rad/s^2, Hard-Stop-Bypass bei Ziel Null |
 | **Motor-Limit** | 0-100% Skalierung via `/hardware_cmd` (x-Feld) |
 | **PID-Stillstand** | PID-Reset bei Sollwert < 0.01 rad/s (verhindert Integral-Drift) |
@@ -149,8 +140,8 @@ Antriebs-Daten werden zusaetzlich via CAN 2.0B (1 Mbit/s, SN65HVD230) gesendet. 
 
 | CAN-ID | Laenge | Inhalt | Aktion |
 |---|---|---|---|
-| `0x120` | 1 B | Cliff-Status (0x01=Cliff) | `can_cliff_stop` --> Motoren stoppen |
-| `0x141` | 1 B | Battery-Shutdown (0x01=Shutdown) | `can_battery_stop` --> Motoren stoppen |
+| `0x120` | 1 B | Cliff-Status (0x01=Cliff) | Stopp bei Kante oder ab 200 ms Ausfall nach erstem Empfang |
+| `0x141` | 1 B | Battery-Shutdown (0x01=Shutdown) | Stopp bei Sperre, nur ein gültiges Nullbyte gibt diesen Pfad frei |
 
 ## Diagnose-Environment: `led_test`
 

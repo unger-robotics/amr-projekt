@@ -27,6 +27,8 @@ class TwaiCan {
     bool init() {
         twai_general_config_t g_config = TWAI_GENERAL_CONFIG_DEFAULT(
             (gpio_num_t)amr::hal::pin_can_tx, (gpio_num_t)amr::hal::pin_can_rx, TWAI_MODE_NORMAL);
+        g_config.tx_queue_len = 12;
+        g_config.rx_queue_len = 16;
         g_config.intr_flags = 0; // Automatische Interrupt-Auswahl (Level 1 kann belegt sein)
         twai_timing_config_t t_config = TWAI_TIMING_CONFIG_1MBITS();
         twai_filter_config_t f_config = TWAI_FILTER_CONFIG_ACCEPT_ALL();
@@ -60,12 +62,12 @@ class TwaiCan {
     }
 
     /** Cliff-Status (0x00=OK, 0x01=Cliff), 1 Byte */
-    void sendCliff(bool cliff_detected) {
+    bool sendCliff(bool cliff_detected) {
         twai_message_t msg = {};
         msg.identifier = amr::can::id_cliff;
         msg.data_length_code = 1;
         msg.data[0] = cliff_detected ? 0x01 : 0x00;
-        transmit(msg);
+        return transmit(msg);
     }
 
     /** IMU Beschleunigung + Gyro-Z: ax,ay,az [int16, mg] + gz [int16, 0.01 rad/s], 8 Bytes */
@@ -108,12 +110,12 @@ class TwaiCan {
     }
 
     /** Battery Shutdown (0x00=OK, 0x01=Shutdown), 1 Byte */
-    void sendBatteryShutdown(bool shutdown) {
+    bool sendBatteryShutdown(bool shutdown) {
         twai_message_t msg = {};
         msg.identifier = amr::can::id_battery_shutdown;
         msg.data_length_code = 1;
         msg.data[0] = shutdown ? 0x01 : 0x00;
-        transmit(msg);
+        return transmit(msg);
     }
 
     /** Heartbeat: Status-Flags + Uptime + I2C/Servo-Diagnostik, 8 Bytes
@@ -157,10 +159,9 @@ class TwaiCan {
   private:
     bool initialized_ = false;
 
-    void transmit(twai_message_t &msg) {
-        if (!initialized_)
-            return;
-        twai_transmit(&msg, pdMS_TO_TICKS(amr::can::tx_timeout_ms));
+    bool transmit(twai_message_t &msg) {
+        return initialized_ &&
+               twai_transmit(&msg, pdMS_TO_TICKS(amr::can::tx_timeout_ms)) == ESP_OK;
     }
 };
 

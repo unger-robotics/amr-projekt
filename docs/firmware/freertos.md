@@ -5,65 +5,92 @@ description: Dual-Core Task-Verteilung auf den ESP32-S3-Knoten mit FreeRTOS.
 
 # FreeRTOS-Architektur
 
-Beide MCU-Knoten verwenden dasselbe Dual-Core-Pattern:
+## Welche Aufgaben laufen alle 10 ms?
 
+Beide XIAO ESP32-S3 verwenden `vTaskDelayUntil` mit einer Sollperiode von 10 ms.
+Core 0 führt die Arduino-Schleife für micro-ROS und die LED-Anzeige aus.
+`platformio.ini` entfernt die abweichende Board-Vorgabe und setzt `ARDUINO_RUNNING_CORE=0`.
+Der Grundtakt gilt für die folgenden Tasks auf Core 1.
+
+| Knoten | Task | Priorität | Aufgaben je 10 ms | Langsamere Aufgaben |
+|---|---|---|---|---|
+| Antrieb | `controlTask` | 3 | CAN empfangen, Freigabe prüfen, bei Stopp PWM null setzen und Regler zurücksetzen | alle 20 ms Encoder, Regler, Rampe, Odometrie |
+| Sensorik | `sensorTask` | 3 | Kante lesen, Alter der Messung prüfen, CAN senden und empfangen | Ultraschall 10 Hz, Heartbeat 1 Hz |
+| Sensorik | `busTask` | 2 | MPU6050 abfragen und Richtung berechnen | INA260 alle 50 ms, Servos alle 20 ms |
+
+Encoderflanken und Echozeiten werden per Interrupt erfasst. Die Motor-PWM läuft
+in Hardware mit 20 kHz. Die Regler behalten ihr 20-ms-Fenster und rechnen
+mit der gemessenen Zeitdifferenz. Beim Gyro entspricht das Filtergewicht pro
+10 ms der Quadratwurzel des bisherigen Wertes 0,98 pro 20 ms.
+
+Beide Knoten starten die Tasks vor der Suche nach dem micro-ROS-Agenten.
+Kritische Abschnitte schützen nur kurze Kopien im RAM. Ein belegter CAN-Sendepuffer
+blockiert die Regelung nicht. Ausstehende Stoppmeldungen haben Vorrang vor der
+nächsten Freigabe. Core 0 überwacht den Fortschritt von Core 1 über einen Zähler.
+Die Überwachung zählt Schleifendurchläufe und hat keine feste Zeitbasis.
+
+## Wie reagiert die Firmware auf I²C-Fehler?
+
+Nach `setup()` greift ausschließlich `busTask` auf `Wire` zu. Der Bus läuft mit
+400 kHz. Das konfigurierte Zeitlimit von 3 ms gilt pro Transfer. Mehrere
+Transfers oder Fehler können einen 10-ms-Zyklus überschreiten. Die Kantenabfrage
+läuft deshalb getrennt. Überfällige Buszyklen werden übersprungen.
+
+| Gerät | Prüfung | Reaktion |
+|---|---|---|
+| MPU6050 · `0x68` | Identität, Konfiguration, Kalibrierung, vollständige Daten | Fehlerhafte Messung verwerfen, IMU-Ausgabe nur mit frischen Daten |
+| INA260 · `0x40` | Hersteller, Baustein, Konfiguration, neue Wandlung und alle drei Messregister | Bei Fehler sofort sperren, Initialisierung im Sekundentakt erneut versuchen |
+| PCA9685 · `0x41` | Beide Stellwerte zusammen schreiben und acht Bytes zurücklesen | Bei Fehler Ausgänge sperren, Abschaltung erneut versuchen und Treiber neu initialisieren |
+
+Vor der Gyrokalibrierung fordert die Firmware beim PCA9685 `ALL_LED_OFF_H` an
+und prüft das Abschaltbit an Kanal 0 und 1. Den Roboter für die 500 Gyroproben
+etwa fünf Sekunden ruhig halten. Eine Stellbewegung erfolgt frühestens nach
+Batteriefreigabe. Die Servo-Rampe arbeitet standardmäßig mit 2° je 20 ms.
+
+## Wann dürfen Motoren und Servos laufen?
+
+1. Beim Start sind die Ausgänge gesperrt. Die Messung gilt nur bei einer neuen
+   INA260-Wandlung mit mehr als 0 V und höchstens 12,60 V als gültig.
+2. Unter 9,5 V, bei einem ungültigen Messsatz oder ab 150 ms Messalter greift
+   die Sperre. `/battery` und CAN `0x140` erhalten nur frische Werte.
+3. Der Sensor-Knoten fordert die Abschaltung der Servo-PWM an. Er übermittelt
+   die Sperre bei Änderung sowie periodisch über CAN `0x141` (1 Hz) und
+   `/battery_shutdown` (2 Hz). Die Kante folgt über CAN `0x120` bei Änderung
+   und mit 20 Hz. Die normale IMU-Ausgabe hat 50 Hz als Ziel.
+4. Zum Start und nach einer Sperre müssen drei neue Messungen hintereinander
+   über 9,8 V liegen. Die Servos folgen dann wieder dem hinterlegten Sollwert.
+   Zwischen 9,5 und 9,8 V bleibt die bisherige Freigabe erhalten.
+5. Der Antrieb benötigt mindestens einen Batteriestatus jünger als 1 500 ms.
+   Ein expliziter Stopp auf CAN oder ROS bleibt bis zur Freigabe auf demselben
+   Weg erhalten. Ein alter Fahrbefehl aus der Sperrzeit bleibt gesperrt.
+   Ohne neuen `/cmd_vel` für mehr als 500 ms stoppt der Antrieb.
+   Ab dem ersten CAN-Kantenstatus sperrt auch dessen Ausfall ab 200 ms.
+
+**Kompatibilität.** Beide Knoten gehören zusammen. Eine alte Sensor-Firmware
+mit rein ereignisbasierter Freigabe kann den neuen Antrieb gesperrt lassen.
+
+**Grenze der Software.** Die PWM-Abschaltung trennt keine Versorgung und ersetzt
+kein Batteriemanagementsystem. Bei dauerhaft blockiertem I²C-Bus kann der
+PCA9685 den letzten Wert halten. Ein Rücklesen bestätigt Registerwerte,
+keine mechanische Bewegung. Am Fahrzeug bleiben Signalpegel, tatsächliche
+Zykluszeiten und die Zeit vom Spannungseinbruch bis zum Stillstand zu messen.
+
+## Prüfung ohne Pi 5 und ohne Flashen
+
+Im Projektstamm mit den Entwicklungsabhängigkeiten, einem C++17-Compiler und
+PlatformIO die folgenden Prüfungen ausführen.
+
+```bash
+python3 -m pytest -q tests/
+pio run -d amr/mcu_firmware/drive_node -e drive_node -e led_test
+pio run -d amr/mcu_firmware/sensor_node -e sensor_node -e servo_test
 ```
-Core 0 (Arduino loop()):
-  - micro-ROS Executor: spin_some() fuer Publisher und Subscriber
-  - Servo-I2C-Writes (nur Sensor-Knoten, PCA9685)
-  - ~500 Hz Zyklusrate
 
-Core 1 (FreeRTOS Task):
-  - Drive-Knoten: PID-Regelung (50 Hz), Encoder-Polling, CAN-Sends
-  - Sensor-Knoten: IMU-Reads (50 Hz), Ultraschall (10 Hz), Cliff (20 Hz),
-    Batterie (2 Hz), CAN-Sends
-  - Inter-Core Heartbeat-Check (Watchdog)
-```
-
-Die Core-Zuordnung wird explizit festgelegt: `-DARDUINO_RUNNING_CORE=0` in `platformio.ini` setzt Arduino `loop()` auf Core 0 (Board-Default waere Core 1). `xTaskCreatePinnedToCore(..., 1)` fixiert die Echtzeit-Tasks auf Core 1.
-
-## Drive-Knoten (Fahrkern)
-
-| Core | Aufgabe | Rate |
-|------|---------|------|
-| 0 | micro-ROS Executor: Sub `/cmd_vel`, `/hardware`, `/battery_shutdown`; Pub `/odom` | 20 Hz Pub |
-| 0 | LED-Steuerung (MOSFET-PWM) | bei Aenderung |
-| 1 | PID-Regelschleife, Encoder-Auswertung | 50 Hz |
-| 1 | CAN-Send: Odom, Rad-Geschwindigkeit, PWM, Heartbeat | 1–20 Hz |
-| 1 | CAN-Receive: Cliff-Stop (0x120), Battery-Shutdown (0x141) | non-blocking |
-
-## Sensor-Knoten (Sensor- und Sicherheitsbasis)
-
-| Core | Aufgabe | Rate |
-|------|---------|------|
-| 0 | micro-ROS Executor: Sub `/servo_cmd`, `/hardware`; Pub `/range`, `/cliff`, `/imu`, `/battery` | je nach Sensor |
-| 0 | Servo-I2C-Write (PCA9685) | 10 Hz |
-| 1 | Cliff-Sensor (MH-B IR) | 20 Hz |
-| 1 | Ultraschall (HC-SR04, ISR) | 10 Hz |
-| 1 | IMU (MPU6050, I2C) | 50 Hz |
-| 1 | Batterie (INA260, I2C) | 2 Hz |
-| 1 | CAN-Send: Range, Cliff, IMU, Batterie, Heartbeat | je nach Sensor |
-
-## Synchronisation
-
-### SharedData-Mutex
-
-`SharedData`-Struct mit `SemaphoreHandle_t` schuetzt den Datenaustausch zwischen Core 0 und Core 1. Beide Cores verwenden `xSemaphoreTake()`/`xSemaphoreGive()` mit kurzem Timeout.
-
-### I2C-Mutex (nur Sensor-Knoten)
-
-Drei Geraete teilen den I2C-Bus (400 kHz):
-
-| Geraet | Adresse | Zugriff | Core |
-|--------|---------|---------|------|
-| MPU6050 | 0x68 | Read (50 Hz) | Core 1 |
-| INA260 | 0x40 | Read (2 Hz) | Core 1 |
-| PCA9685 | 0x41 (A0-Loetbruecke) | Write (bei Aenderung) | Core 0 |
-
-`i2c_mutex` mit 5 ms Timeout verhindert gleichzeitige Bus-Zugriffe.
-
-**Init-Reihenfolge:** PCA9685 vor MPU6050 und INA260 initialisieren. `delay(2000)` vor `Wire.begin()`.
-
-## Watchdog
-
-Core 0 prueft periodisch `core1_heartbeat` (Zeitstempel). Bei Ausbleiben > 50 Zyklen (~1 s) ohne Core-1-Update wird ein Fehler gemeldet und die Motoren gestoppt.
+Die C++-Tests verwenden die produktiven Treiber und Schutzfunktionen mit
+einer virtuellen Uhr und einem Registermodell. Im störungsfreien Modell
+fallen pro Sekunde 100 IMU-Lesevorgänge zu je 153 SCL-Takten, 20 Batteriesätze
+zu je 180 Takten und 50 Servo-Schreibvorgänge mit Rücklesen zu je 189 Takten an.
+Die rechnerische Busbelegung beträgt 28 350 / 400 000 = 7,09 %.
+Bei gleichzeitig fälligen Zugriffen ergeben sich 522 Takte oder 1,305 ms.
+Start- und Stoppzeiten, Treiberlaufzeit, Wartezeiten und Wiederholungen
+kommen hinzu. Das Modell liefert keine garantierte Reaktionszeit von 10 ms.

@@ -1,40 +1,16 @@
 /**
  * @file main.cpp
- * @brief Hauptprogramm fuer den AMR Sensor-Node (ESP32-S3 #2)
- * @version 2.3.0
- * @date 2026-12-20
- *
- * Dual-Core-Architektur fuer Sensorik + I2C-Geraete (IMU, Batterie, Servo):
- *
- * - Core 1 (FreeRTOS Task "Sensors", 10 ms Basistakt): Ultraschall-Messung
- *   (10 Hz, ISR-basiert), Cliff-Erkennung (20 Hz, digitalRead),
- *   IMU-Read (50 Hz, I2C mit i2c_mutex), Batterie-Read (2 Hz, I2C).
- * - Core 0 (Arduino loop): micro-ROS Executor (5 Publisher + 3 Subscriber),
- *   Servo-I2C (5 Hz Polling, i2c_mutex), LED-Heartbeat, Inter-Core-Watchdog,
- *   CAN-Bus Dual-Path (TWAI, parallel zu micro-ROS).
- *
- * I2C-Aufteilung: Lese-Operationen (IMU, INA260) auf Core 1,
- * Schreib-Operationen (PCA9685 Servo) auf Core 0. Beide ueber i2c_mutex.
- * PCA9685 muss VOR IMU/INA260 initialisiert werden (benoetigt sauberen Bus).
- * WICHTIG: set_microros_serial_transports() NACH Wire.begin() und allen
- * I2C-Inits aufrufen (Serial-Transport stoert I2C auf ESP32-S3).
- *
- * Thread-Safety: `mutex` schuetzt SharedSensorData zwischen Cores,
- * `i2c_mutex` (5-10 ms Timeout) arbitriert alle I2C-Zugriffe.
- * Kein I2C in Subscriber-Callbacks (Deferred-Pattern fuer RAM-Writes).
- *
- * Topics: /range/front (10 Hz), /cliff (20 Hz),
- *         /imu (50 Hz), /battery (2 Hz), /battery_shutdown (2 Hz),
- *         /servo_cmd (Sub), /hardware_cmd (Sub), /odom (Sub)
+ * @brief Sensor-Knoten 2.4.0, ESP32-S3
+ * Core 1: GPIO/CAN vor I2C, zwei getrennte Tasks mit 10 ms Periode.
+ * Core 0: micro-ROS. Nur Kopien unter dem Spinlock, keine I/O im Lock.
  */
 #include <Arduino.h>
 #include <Wire.h>
 #include "config_sensors.h"
 #include "range_sensor.hpp"
 #include "cliff_sensor.hpp"
-#include "mpu6050.hpp"
-#include "ina260.hpp"
-#include "pca9685.hpp"
+#include "sensor_bus.hpp"
+#include "stop_event.hpp"
 #include "twai_can.hpp"
 #include <algorithm>
 #include <cmath>
@@ -51,9 +27,6 @@
 #include <rmw_microros/rmw_microros.h>
 
 // --- Namespace-Aliase ---
-using amr::drivers::INA260;
-using amr::drivers::MPU6050;
-using amr::drivers::PCA9685;
 using amr::drivers::TwaiCan;
 using amr::hardware::CliffSensor;
 using amr::hardware::RangeSensor;
@@ -83,65 +56,37 @@ void IRAM_ATTR us_echo_isr() {
 RangeSensor sonar(amr::hal::pin_us_trig, amr::hal::pin_us_echo);
 CliffSensor cliff_sensor(amr::hal::pin_ir_cliff);
 
-// --- I2C-Geraete ---
-MPU6050 imu;
-bool imu_ok = false;
-INA260 ina260;
-bool ina260_ok = false;
-PCA9685 pca9685;
-volatile bool pca9685_ok = false;
-
-// --- CAN-Bus (TWAI) ---
+using namespace amr::sensors;
+SensorBus bus;
 TwaiCan can;
 bool can_ok = false;
-
-// --- I2C Thread-Safety (Cross-Core Mutex) ---
-SemaphoreHandle_t i2c_mutex;
-uint32_t i2c_contention_errors = 0;
-uint32_t servo_i2c_contention = 0;
-uint32_t servo_write_ok = 0;
-
-// --- Batterie-Unterspannungs-Flag ---
-volatile bool battery_motor_shutdown = false;
-
-/** Mutex-geschuetzter Datenaustausch zwischen Core 0 und Core 1.
- *  Core 1 schreibt: Ultraschall-Distanz, Cliff-Status, IMU-Daten.
- *  Core 0 liest: Werte fuer micro-ROS Publish. */
-struct SharedSensorData {
-    float distance_m = 0.0f;
-    bool cliff_detected = false;
-    float imu_ax = 0, imu_ay = 0, imu_az = 0;
-    float imu_gx = 0, imu_gy = 0, imu_gz = 0;
-    float imu_heading = 0;
-    float encoder_heading = 0;
-    // Batterie (Core 1 schreibt, Core 0 liest)
-    float bat_voltage = 0;
-    float bat_current = 0;
-    float bat_power = 0;
-    bool bat_read_ok = false;
+bool imu_ok = false;
+portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+struct Shared {
+    BusState data;
+    Command cmd;
+    float encoder_heading = 0, distance_m = 0;
+    bool cliff = true;
+    uint32_t heartbeat = 0;
 };
-SharedSensorData shared;
-SemaphoreHandle_t mutex;
-volatile uint32_t core1_heartbeat = 0;
+Shared shared;
 
-/** Deferred Servo: Callback schreibt Zielwinkel (RAM), loop() (Core 0) fuehrt I2C aus
- *  (5 Hz Polling). Kein I2C in Subscriber-Callbacks — nur RAM-Writes auf volatile Struct. */
-struct ServoCommand {
-    volatile float pan = 90.0f;
-    volatile float tilt = 90.0f;
-    volatile bool update_pending = false;
-};
-ServoCommand servo_cmd;
+Shared snapshot() {
+    portENTER_CRITICAL(&mux);
+    Shared copy = shared;
+    portEXIT_CRITICAL(&mux);
+    return copy;
+}
 
-/** Deferred Hardware: Callback schreibt Werte (RAM), sensorTask wendet sie an. */
-struct HardwareCommand {
-    volatile float servo_speed = 5.0f;
-    volatile bool update_pending = false;
-};
-HardwareCommand hw_cmd;
-
-/** Deferred Batterie-Servo-Steuerung: Core 0 setzt Flag, Core 1 fuehrt I2C aus. */
-volatile int8_t deferred_servo_power = 0; // 0=noop, 1=allOff, 2=clearAllOff
+void setTarget(float pan, float tilt) {
+    if (!std::isfinite(pan) || !std::isfinite(tilt))
+        return;
+    portENTER_CRITICAL(&mux);
+    shared.cmd.pan = std::clamp(pan, amr::servo::pan_limit_min_deg, amr::servo::pan_limit_max_deg);
+    shared.cmd.tilt =
+        std::clamp(tilt, amr::servo::tilt_limit_min_deg, amr::servo::tilt_limit_max_deg);
+    portEXIT_CRITICAL(&mux);
+}
 
 // --- micro-ROS Variablen ---
 rcl_publisher_t pub_range;
@@ -181,30 +126,25 @@ static float estimateSOC(float voltage) {
 }
 
 // --- Subscriber-Callbacks (Deferred-Pattern: RAM-only, kein I2C) ---
-
-/** /servo_cmd Subscriber-Callback: Speichert Pan/Tilt in ServoCommand (RAM, kein I2C).
- *  Werte werden immer aktualisiert (kein pca9685_ok-Guard), da nur RAM-Writes.
- *  Die I2C-Ausfuehrung in loop() prueft pca9685_ok separat. */
 void servo_cmd_callback(const void *m) {
     if (m == nullptr)
         return;
     const geometry_msgs__msg__Point *msg = (const geometry_msgs__msg__Point *)m;
-    servo_cmd.pan = std::clamp(static_cast<float>(msg->x), amr::servo::pan_limit_min_deg,
-                               amr::servo::pan_limit_max_deg);
-    servo_cmd.tilt = std::clamp(static_cast<float>(msg->y), amr::servo::tilt_limit_min_deg,
-                                amr::servo::tilt_limit_max_deg);
-    servo_cmd.update_pending = true;
-}
 
+    setTarget(msg->x, msg->y);
+}
 /** /hardware_cmd Subscriber-Callback: Servo-Speed (RAM, kein I2C). */
 void hardware_cmd_callback(const void *m) {
     if (m == nullptr)
         return;
     const geometry_msgs__msg__Point *msg = (const geometry_msgs__msg__Point *)m;
-    hw_cmd.servo_speed = std::clamp(static_cast<float>(msg->y), 1.0f, 10.0f);
-    hw_cmd.update_pending = true;
-}
 
+    if (std::isfinite(msg->y)) {
+        portENTER_CRITICAL(&mux);
+        shared.cmd.step = std::clamp(float(msg->y), 1.0f, 10.0f) * 0.5f;
+        portEXIT_CRITICAL(&mux);
+    }
+}
 /** /odom Subscriber-Callback: Extrahiert Encoder-Heading fuer Komplementaerfilter. */
 void odom_callback(const void *m) {
     if (m == nullptr)
@@ -213,186 +153,94 @@ void odom_callback(const void *m) {
     float qz = static_cast<float>(msg->pose.pose.orientation.z);
     float qw = static_cast<float>(msg->pose.pose.orientation.w);
     float yaw = 2.0f * atan2f(qz, qw);
-    if (xSemaphoreTake(mutex, pdMS_TO_TICKS(5))) {
-        shared.encoder_heading = yaw;
-        xSemaphoreGive(mutex);
+
+    portENTER_CRITICAL(&mux);
+    shared.encoder_heading = yaw;
+    portEXIT_CRITICAL(&mux);
+}
+
+void busTask(void *) {
+    TickType_t wake = xTaskGetTickCount();
+    for (;;) {
+        auto input = snapshot();
+        const auto &data = bus.tick(input.cmd, input.encoder_heading);
+        portENTER_CRITICAL(&mux);
+        shared.data = data;
+        portEXIT_CRITICAL(&mux);
+        // Bei Ueberlauf keine alten Buszyklen direkt hintereinander nachholen.
+        if (xTaskGetTickCount() - wake >= pdMS_TO_TICKS(amr::timing::base_period_ms))
+            wake = xTaskGetTickCount();
+        vTaskDelayUntil(&wake, pdMS_TO_TICKS(amr::timing::base_period_ms));
     }
 }
 
-/**
- * Sensorerfassung auf Core 1 (10 ms Basistakt via vTaskDelayUntil).
- *
- * Cliff-Sensor (20 Hz): digitalRead, nicht-blockierend (~1 us).
- * Ultraschall (10 Hz): ISR-basiert, non-blocking (Trigger ~12 us, Echo via Interrupt).
- * IMU (50 Hz): I2C-Read mit i2c_mutex, Komplementaerfilter-Fusion.
- *
- * Kein blockierender pulseIn mehr — alle Operationen kehren sofort zurueck.
- * Der 10 ms Basistakt wird zuverlaessig eingehalten.
- */
-void sensorTask(void *p) {
-    TickType_t xLastWakeTime = xTaskGetTickCount();
-    uint32_t last_us_trigger = 0;
-    uint32_t last_cliff_time = 0;
-    uint32_t last_imu_time = 0;
-
-    while (1) {
+void sensorTask(void *) {
+    TickType_t wake = xTaskGetTickCount();
+    Event edge, shutdown;
+    uint32_t us = 0, imu = 0, bat = 0, hb = 0;
+    for (;;) {
+        const bool cliff = cliff_sensor.isCliffDetected();
+        portENTER_CRITICAL(&mux);
+        shared.cliff = cliff;
+        ++shared.heartbeat;
+        const BusState data = shared.data;
+        portEXIT_CRITICAL(&mux);
         uint32_t now = millis();
-
-        // 1. Infrarot Cliff-Sensor auslesen
-        if (now - last_cliff_time >= amr::timing::cliff_publish_period_ms) {
-            last_cliff_time += amr::timing::cliff_publish_period_ms;
-            if (now - last_cliff_time >= amr::timing::cliff_publish_period_ms)
-                last_cliff_time = now;
-            bool cliff = cliff_sensor.isCliffDetected();
-
-            if (xSemaphoreTake(mutex, pdMS_TO_TICKS(5))) {
-                shared.cliff_detected = cliff;
-                xSemaphoreGive(mutex);
-            }
+        bool stop = data.power.stop(now);
+        if (can_ok) {
+            edge.publish(now, cliff, amr::timing::cliff_publish_period_ms,
+                         [](bool flag) { return can.sendCliff(flag); });
+            shutdown.publish(now, stop, amr::can::heartbeat_period_ms,
+                             [](bool flag) { return can.sendBatteryShutdown(flag); });
+        }
+        if (now - us >= amr::timing::us_publish_period_ms) {
+            us = now;
+            sonar.trigger();
+        }
+        float dist;
+        if (sonar.tryRead(amr::sensor::us_to_meters_factor, amr::sensor::us_max_range_m,
+                          amr::timing::us_timeout_us, dist)) {
+            portENTER_CRITICAL(&mux);
+            shared.distance_m = dist;
+            portEXIT_CRITICAL(&mux);
             if (can_ok)
-                can.sendCliff(cliff);
+                can.sendRange(dist);
         }
-
-        // 2. Ultraschall HC-SR04: non-blocking Trigger + ISR-Echo
-        if (now - last_us_trigger >= amr::timing::us_publish_period_ms) {
-            last_us_trigger += amr::timing::us_publish_period_ms;
-            if (now - last_us_trigger >= amr::timing::us_publish_period_ms)
-                last_us_trigger = now;
-            sonar.trigger(); // ~12 us, kehrt sofort zurueck
-        }
-        // Echo-Ergebnis abholen (non-blocking)
-        {
-            float dist;
-            if (sonar.tryRead(amr::sensor::us_to_meters_factor, amr::sensor::us_max_range_m,
-                              amr::timing::us_timeout_us, dist)) {
-                if (xSemaphoreTake(mutex, pdMS_TO_TICKS(5))) {
-                    shared.distance_m = dist;
-                    xSemaphoreGive(mutex);
-                }
-                if (can_ok)
-                    can.sendRange(dist);
-            }
-        }
-
-        // 3. IMU lesen (50 Hz, I2C mit Mutex)
-        if (imu_ok && (now - last_imu_time >= amr::timing::imu_sample_period_ms)) {
-            last_imu_time += amr::timing::imu_sample_period_ms;
-            if (now - last_imu_time >= amr::timing::imu_sample_period_ms)
-                last_imu_time = now;
-            float ax, ay, az, gx, gy, gz;
-            bool imu_read_ok = false;
-            if (xSemaphoreTake(i2c_mutex, pdMS_TO_TICKS(5))) {
-                imu_read_ok = imu.read(ax, ay, az, gx, gy, gz);
-                xSemaphoreGive(i2c_mutex);
-            } else {
-                i2c_contention_errors++;
-            }
-            if (imu_read_ok) {
-                float enc_h = 0;
-                if (xSemaphoreTake(mutex, pdMS_TO_TICKS(2))) {
-                    enc_h = shared.encoder_heading;
-                    xSemaphoreGive(mutex);
-                }
-                float fused =
-                    imu.updateHeading(enc_h, gz, amr::timing::imu_sample_period_ms / 1000.0f);
-                if (xSemaphoreTake(mutex, pdMS_TO_TICKS(5))) {
-                    shared.imu_ax = ax;
-                    shared.imu_ay = ay;
-                    shared.imu_az = az;
-                    shared.imu_gx = gx;
-                    shared.imu_gy = gy;
-                    shared.imu_gz = gz;
-                    shared.imu_heading = fused;
-                    xSemaphoreGive(mutex);
-                }
-                if (can_ok) {
-                    can.sendImuAccel(ax, ay, az, gz);
-                    can.sendImuHeading(fused);
-                }
-            }
-        }
-
-        // 4. Battery lesen + SharedData + CAN senden (2 Hz, I2C mit Mutex)
-        // Einziger INA260-Read im System — Core 0 liest aus SharedData
-        if (ina260_ok) {
-            static uint32_t last_bat_can = 0;
-            if (now - last_bat_can >= amr::timing::battery_publish_period_ms) {
-                last_bat_can += amr::timing::battery_publish_period_ms;
-                if (now - last_bat_can >= amr::timing::battery_publish_period_ms)
-                    last_bat_can = now;
-                float voltage = 0, current = 0, power = 0;
-                if (xSemaphoreTake(i2c_mutex, pdMS_TO_TICKS(5))) {
-                    if (ina260.read(voltage, current, power)) {
-                        if (xSemaphoreTake(mutex, pdMS_TO_TICKS(5))) {
-                            shared.bat_voltage = voltage;
-                            shared.bat_current = current;
-                            shared.bat_power = power;
-                            shared.bat_read_ok = true;
-                            xSemaphoreGive(mutex);
-                        }
-                        if (can_ok)
-                            can.sendBattery(voltage, current, power);
-                    }
-                    xSemaphoreGive(i2c_mutex);
-                }
-            }
-        }
-
-        // 5. Servo + Hardware-Command: jetzt in loop() (Core 0) statt hier
-
-        // 7. Deferred Batterie-Servo-Power (allOff/clearAllOff)
-        if (pca9685_ok && deferred_servo_power != 0) {
-            int8_t action = deferred_servo_power;
-            deferred_servo_power = 0;
-            if (xSemaphoreTake(i2c_mutex, pdMS_TO_TICKS(5))) {
-                if (action == 1)
-                    pca9685.allOff();
-                else if (action == 2)
-                    pca9685.clearAllOff();
-                xSemaphoreGive(i2c_mutex);
-            }
-        }
-
-        // CAN Heartbeat (1 Hz, in sensorTask damit unabhaengig von micro-ROS)
         if (can_ok) {
-            static uint32_t last_can_hb_task = 0;
-            if (now - last_can_hb_task >= amr::can::heartbeat_period_ms) {
-                last_can_hb_task += amr::can::heartbeat_period_ms;
-                if (now - last_can_hb_task >= amr::can::heartbeat_period_ms)
-                    last_can_hb_task = now;
-                bool core1_ok_flag = true; // Core 1 laeuft offensichtlich
-                can.sendHeartbeat(imu_ok, ina260_ok, pca9685_ok, battery_motor_shutdown,
-                                  core1_ok_flag, i2c_contention_errors, servo_i2c_contention,
-                                  servo_write_ok);
+            const auto &m = data.motion;
+            bool current = m.valid && now - m.stamp < amr::timing::imu_publish_period_ms;
+            if (current && now - imu >= amr::timing::imu_publish_period_ms) {
+                imu = now;
+                can.sendImuAccel(m.ax, m.ay, m.az, m.gz);
+                can.sendImuHeading(m.heading);
             }
-        }
-
-        // CAN-Empfang: Servo-Kommandos vom Pi 5 (Redundanzpfad, 0x150)
-        if (can_ok) {
-            twai_message_t rx_msg;
-            while (can.receiveMessage(rx_msg)) {
-                if (rx_msg.identifier == amr::can::id_servo_cmd_rx &&
-                    rx_msg.data_length_code >= 4) {
-                    int16_t pan_raw, tilt_raw;
-                    memcpy(&pan_raw, &rx_msg.data[0], 2);
-                    memcpy(&tilt_raw, &rx_msg.data[2], 2);
-                    servo_cmd.pan = std::clamp(pan_raw / 10.0f, amr::servo::pan_limit_min_deg,
-                                               amr::servo::pan_limit_max_deg);
-                    servo_cmd.tilt = std::clamp(tilt_raw / 10.0f, amr::servo::tilt_limit_min_deg,
-                                                amr::servo::tilt_limit_max_deg);
-                    servo_cmd.update_pending = true;
+            if (data.power.fresh(now) && now - bat >= amr::timing::battery_publish_period_ms) {
+                bat = now;
+                can.sendBattery(data.power.voltage, data.power.current, data.power.watts);
+            }
+            if (now - hb >= amr::can::heartbeat_period_ms) {
+                hb = now;
+                can.sendHeartbeat(current, data.power.fresh(now), data.servo_ok, stop, true,
+                                  data.read_errors, data.servo_errors, data.servo_writes);
+            }
+            twai_message_t rx{};
+            for (int count = 0; count < 16 && can.receiveMessage(rx); ++count) {
+                if (!rx.rtr && !rx.extd && rx.identifier == amr::can::id_servo_cmd_rx &&
+                    rx.data_length_code == 4) {
+                    int16_t pan, tilt;
+                    memcpy(&pan, rx.data, 2);
+                    memcpy(&tilt, rx.data + 2, 2);
+                    setTarget(pan / 10.0f, tilt / 10.0f);
                 }
             }
         }
-
-        core1_heartbeat++;
-        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(10));
+        vTaskDelayUntil(&wake, pdMS_TO_TICKS(amr::timing::base_period_ms));
     }
 }
 
 /**
  * Initialisierung auf Core 0: GPIO-Sensoren (HC-SR04, MH-B), I2C-Geraete
- * (MPU6050, INA260, PCA9685), FreeRTOS-Task fuer Core 1, micro-ROS
+ * (MPU6050, INA260, PCA9685), FreeRTOS-Tasks fuer Core 1, micro-ROS
  * (Agent-Verbindung, Node, 5 Publisher, 3 Subscriber), Zeitsync,
  * Range-Message statische Felder.
  *
@@ -410,35 +258,15 @@ void setup() {
 
     // I2C-Bus VOR GPIO-Sensoren initialisieren (Ultraschall-ISR kann I2C stoeren)
     delay(2000); // Stabilisierung wie servo_test (USB-CDC + I2C-Geraete)
-    Wire.begin(amr::hal::pin_i2c_sda, amr::hal::pin_i2c_scl);
-    Wire.setClock(amr::i2c::master_freq_hz);
 
-    // I2C-Geraete initialisieren (PCA9685 zuerst fuer sauberen Bus)
-    for (int attempt = 0; attempt < 3 && !pca9685_ok; attempt++) {
-        if (attempt > 0)
-            delay(50);
-        pca9685_ok = pca9685.init();
-    }
-    if (pca9685_ok) {
-        pca9685.setAngle(amr::servo::ch_pan, 90.0f);
-        pca9685.setAngle(amr::servo::ch_tilt, 90.0f);
-    }
-
-    imu_ok = imu.init(amr::hal::pin_i2c_sda, amr::hal::pin_i2c_scl, amr::i2c::addr_mpu6050);
-    if (imu_ok) {
-        imu.calibrateGyro(amr::imu::calibration_samples);
-    }
-
-    for (int attempt = 0; attempt < 3 && !ina260_ok; attempt++) {
-        if (attempt > 0)
-            delay(50);
-        ina260_ok = ina260.init();
-    }
-
-    // Diagnose I2C-Status (vor micro-ROS Transport, danach ist Serial belegt)
-    Serial.printf("[INIT] PCA9685=%s IMU=%s INA260=%s\n", pca9685_ok ? "OK" : "FAIL",
-                  imu_ok ? "OK" : "FAIL", ina260_ok ? "OK" : "FAIL");
-
+    bool wire_ok =
+        Wire.begin(amr::hal::pin_i2c_sda, amr::hal::pin_i2c_scl, amr::i2c::master_freq_hz);
+    Wire.setTimeOut(amr::i2c::timeout_ms);
+    if (wire_ok)
+        bus.init();
+    imu_ok = bus.hasImu();
+    Serial.printf("[INIT] PCA9685=%s IMU=%s INA260=%s\n", bus.hasServo() ? "OK" : "FAIL",
+                  imu_ok ? "OK" : "FAIL", bus.hasMonitor() ? "OK" : "FAIL");
     // GPIO-Sensoren NACH I2C initialisieren (Ultraschall-ISR vor I2C kann Bus stoeren)
     sonar.init(us_echo_isr, &us_echo_start, &us_echo_end, &us_meas_ready, &us_echo_active);
     cliff_sensor.init();
@@ -461,10 +289,11 @@ void setup() {
         digitalWrite(amr::hal::pin_led_internal, HIGH);
     }
 
-    // Multithreading vorbereiten
-    mutex = xSemaphoreCreateMutex();
-    i2c_mutex = xSemaphoreCreateMutex();
-    xTaskCreatePinnedToCore(sensorTask, "Sensors", 8192, NULL, 1, NULL, 1);
+    if (xTaskCreatePinnedToCore(sensorTask, "Safety", 6144, nullptr, 3, nullptr, 1) != pdPASS)
+        abort();
+    // Bei Busausfall bleibt der sichere Default sichtbar, auch ohne ROS-Agent.
+    if (wire_ok && xTaskCreatePinnedToCore(busTask, "I2C", 6144, nullptr, 2, nullptr, 1) != pdPASS)
+        abort();
     delay(1000);
 
     memset(&msg_range, 0, sizeof(msg_range));
@@ -521,7 +350,7 @@ void setup() {
             init_ok = false;
     }
 
-    if (ina260_ok) {
+    {
         rc = rclc_publisher_init_default(
             &pub_battery, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, BatteryState),
             "battery");
@@ -588,22 +417,12 @@ void setup() {
     msg_range.max_range = amr::sensor::us_max_range_m;
 }
 
-/**
- * Hauptschleife auf Core 0 (~50 Hz durch spin_some + delay).
- *
- * Reihenfolge pro Zyklus: Inter-Core-Watchdog → spin_some (Callbacks) →
- * LED-Heartbeat → Servo I2C Polling (5 Hz, Core 0) → Hardware-Command →
- * Cliff Publish (20 Hz) → Range Publish (10 Hz) →
- * IMU Publish (50 Hz) → Battery Publish (2 Hz).
- *
- * Batterie-Unterspannung (< 9.5 V): Servos abschalten (PCA9685 allOff()),
- * publiziere battery_shutdown=true. Wiederaktivierung bei 9.8 V (Hysterese).
- */
+// Core 0 kommuniziert ausschliesslich ueber RAM.
 void loop() {
     // Inter-Core Watchdog: Core 1 Heartbeat pruefen
     static uint32_t last_hb = 0;
     static uint32_t hb_miss_count = 0;
-    uint32_t hb = core1_heartbeat;
+    uint32_t hb = snapshot().heartbeat;
     if (hb == last_hb) {
         if (++hb_miss_count > amr::timing::watchdog_miss_limit) {
             // Core 1 blockiert — LED Dauer-An als Warnung
@@ -633,51 +452,22 @@ void loop() {
         digitalWrite(amr::hal::pin_led_internal, hb_on ? LOW : HIGH);
     }
 
-    // Servo I2C: Polling mit Retry (10 Hz, Core 0)
-    if (pca9685_ok) {
-        static uint32_t last_servo_apply = 0;
-        if (millis() - last_servo_apply >= 100) { // 10 Hz (war 5 Hz / 200 ms)
-            last_servo_apply += 100;
-            if (millis() - last_servo_apply >= 100)
-                last_servo_apply = millis();
-            float cur_pan = servo_cmd.pan;
-            float cur_tilt = servo_cmd.tilt;
-            bool acquired = false;
-            for (int retry = 0; retry < 3 && !acquired; retry++) {
-                if (xSemaphoreTake(i2c_mutex, pdMS_TO_TICKS(10))) {
-                    pca9685.setAngle(amr::servo::ch_pan, cur_pan);
-                    pca9685.setAngle(amr::servo::ch_tilt, cur_tilt);
-                    xSemaphoreGive(i2c_mutex);
-                    acquired = true;
-                    servo_write_ok++;
-                }
-            }
-            if (!acquired)
-                servo_i2c_contention++;
-        }
-    }
-
-    // Hardware-Command (Servo-Speed) auf Core 0
-    if (hw_cmd.update_pending) {
-        hw_cmd.update_pending = false;
-        if (pca9685_ok)
-            pca9685.setRampSpeed(hw_cmd.servo_speed * 0.5f);
-    }
-
+    const auto sample = snapshot();
+    const auto &power = sample.data.power;
+    static Event shutdown;
+    const auto now = millis();
+    shutdown.publish(now, power.stop(now), amr::timing::battery_publish_period_ms, [](bool active) {
+        msg_bat_shutdown.data = active;
+        return rcl_publish(&pub_battery_shutdown, &msg_bat_shutdown, NULL) == RCL_RET_OK;
+    });
     // --- 1. Cliff publizieren (20 Hz) ---
     static unsigned long last_pub_cliff = 0;
     if (millis() - last_pub_cliff >= amr::timing::cliff_publish_period_ms) {
         last_pub_cliff += amr::timing::cliff_publish_period_ms;
         if (millis() - last_pub_cliff >= amr::timing::cliff_publish_period_ms)
             last_pub_cliff = millis();
-        bool cliff_state = false;
 
-        if (xSemaphoreTake(mutex, 10)) {
-            cliff_state = shared.cliff_detected;
-            xSemaphoreGive(mutex);
-        }
-
-        msg_cliff.data = cliff_state;
+        msg_cliff.data = sample.cliff;
         rcl_ret_t rc = rcl_publish(&pub_cliff, &msg_cliff, NULL);
         if (rc != RCL_RET_OK) {
             digitalWrite(amr::hal::pin_led_internal, LOW);
@@ -691,12 +481,8 @@ void loop() {
         last_pub_us += amr::timing::us_publish_period_ms;
         if (millis() - last_pub_us >= amr::timing::us_publish_period_ms)
             last_pub_us = millis();
-        float dist = 0.0f;
 
-        if (xSemaphoreTake(mutex, 10)) {
-            dist = shared.distance_m;
-            xSemaphoreGive(mutex);
-        }
+        float dist = sample.distance_m;
 
         int64_t t = rmw_uros_epoch_nanos();
         msg_range.header.stamp.sec = (int32_t)(t / 1000000000LL);
@@ -711,37 +497,29 @@ void loop() {
     }
 
     // --- 3. IMU publizieren (50 Hz) ---
-    if (imu_ok) {
+    if (imu_ok && sample.data.motion.valid &&
+        now - sample.data.motion.stamp < amr::timing::imu_publish_period_ms) {
         static unsigned long last_imu_pub = 0;
         if (millis() - last_imu_pub >= amr::timing::imu_publish_period_ms) {
             last_imu_pub += amr::timing::imu_publish_period_ms;
             if (millis() - last_imu_pub >= amr::timing::imu_publish_period_ms)
                 last_imu_pub = millis();
-            float iax = 0, iay = 0, iaz = 0, igx = 0, igy = 0, igz = 0, ih = 0;
-            if (xSemaphoreTake(mutex, 10)) {
-                iax = shared.imu_ax;
-                iay = shared.imu_ay;
-                iaz = shared.imu_az;
-                igx = shared.imu_gx;
-                igy = shared.imu_gy;
-                igz = shared.imu_gz;
-                ih = shared.imu_heading;
-                xSemaphoreGive(mutex);
-            }
+
+            const auto &m = sample.data.motion;
             int64_t t_imu = rmw_uros_epoch_nanos();
             msg_imu.header.stamp.sec = (int32_t)(t_imu / 1000000000LL);
             msg_imu.header.stamp.nanosec = (uint32_t)(t_imu % 1000000000LL);
             msg_imu.header.frame_id.data = (char *)"base_link";
             msg_imu.header.frame_id.size = 9;
             msg_imu.header.frame_id.capacity = 10;
-            msg_imu.linear_acceleration.x = iax;
-            msg_imu.linear_acceleration.y = iay;
-            msg_imu.linear_acceleration.z = iaz;
-            msg_imu.angular_velocity.x = igx;
-            msg_imu.angular_velocity.y = igy;
-            msg_imu.angular_velocity.z = igz;
-            msg_imu.orientation.z = sinf(ih / 2);
-            msg_imu.orientation.w = cosf(ih / 2);
+            msg_imu.linear_acceleration.x = m.ax;
+            msg_imu.linear_acceleration.y = m.ay;
+            msg_imu.linear_acceleration.z = m.az;
+            msg_imu.angular_velocity.x = m.gx;
+            msg_imu.angular_velocity.y = m.gy;
+            msg_imu.angular_velocity.z = m.gz;
+            msg_imu.orientation.z = sinf(m.heading / 2);
+            msg_imu.orientation.w = cosf(m.heading / 2);
             msg_imu.orientation_covariance[0] = 0.01;
             msg_imu.orientation_covariance[4] = 0.01;
             msg_imu.orientation_covariance[8] = 0.01;
@@ -759,70 +537,28 @@ void loop() {
         }
     }
 
-    // --- 4. Battery publizieren (2 Hz, aus SharedData — I2C-Read in Core 1) ---
-    if (ina260_ok) {
-        static unsigned long last_bat = 0;
-        if (millis() - last_bat >= amr::timing::battery_publish_period_ms) {
-            last_bat += amr::timing::battery_publish_period_ms;
-            if (millis() - last_bat >= amr::timing::battery_publish_period_ms)
-                last_bat = millis();
-            float voltage = 0, current = 0, power = 0;
-            bool bat_read_ok = false;
-            if (xSemaphoreTake(mutex, pdMS_TO_TICKS(5))) {
-                voltage = shared.bat_voltage;
-                current = shared.bat_current;
-                power = shared.bat_power;
-                bat_read_ok = shared.bat_read_ok;
-                xSemaphoreGive(mutex);
-            }
-            if (bat_read_ok) {
-                // Batterie-Unterspannungsabschaltung
-                if (voltage > 0.5f && voltage < amr::battery::threshold_motor_shutdown_v) {
-                    battery_motor_shutdown = true;
-                    if (pca9685_ok)
-                        deferred_servo_power = 1; // Core 1: allOff()
-                    msg_bat_shutdown.data = true;
-                    rcl_ret_t sd_rc = rcl_publish(&pub_battery_shutdown, &msg_bat_shutdown, NULL);
-                    (void)sd_rc;
-                    if (can_ok)
-                        can.sendBatteryShutdown(true);
-                } else if (voltage > amr::battery::threshold_motor_shutdown_v +
-                                         amr::battery::threshold_hysteresis_v) {
-                    if (battery_motor_shutdown) {
-                        battery_motor_shutdown = false;
-                        if (pca9685_ok)
-                            deferred_servo_power = 2; // Core 1: clearAllOff()
-                        msg_bat_shutdown.data = false;
-                        rcl_ret_t sd_rc2 =
-                            rcl_publish(&pub_battery_shutdown, &msg_bat_shutdown, NULL);
-                        (void)sd_rc2;
-                        if (can_ok)
-                            can.sendBatteryShutdown(false);
-                    }
-                }
-
-                int64_t t_bat = rmw_uros_epoch_nanos();
-                msg_bat.header.stamp.sec = (int32_t)(t_bat / 1000000000LL);
-                msg_bat.header.stamp.nanosec = (uint32_t)(t_bat % 1000000000LL);
-                msg_bat.header.frame_id.data = (char *)"base_link";
-                msg_bat.header.frame_id.size = 9;
-                msg_bat.header.frame_id.capacity = 10;
-                msg_bat.voltage = voltage;
-                msg_bat.current = current;
-                msg_bat.percentage = estimateSOC(voltage);
-                msg_bat.capacity = amr::battery::capacity_design_ah;
-                msg_bat.design_capacity = amr::battery::capacity_design_ah;
-                msg_bat.power_supply_technology =
-                    sensor_msgs__msg__BatteryState__POWER_SUPPLY_TECHNOLOGY_LION;
-                msg_bat.present = true;
-                rcl_ret_t bat_rc = rcl_publish(&pub_battery, &msg_bat, NULL);
-                if (bat_rc != RCL_RET_OK) {
-                    digitalWrite(amr::hal::pin_led_internal, LOW);
-                }
-                // CAN-Send laeuft in sensorTask (Core 1)
-            }
+    static uint32_t last_bat = 0;
+    if (power.fresh(millis()) && now - last_bat >= amr::timing::battery_publish_period_ms) {
+        last_bat = now;
+        const float voltage = power.voltage, current = power.current;
+        int64_t t_bat = rmw_uros_epoch_nanos();
+        msg_bat.header.stamp.sec = (int32_t)(t_bat / 1000000000LL);
+        msg_bat.header.stamp.nanosec = (uint32_t)(t_bat % 1000000000LL);
+        msg_bat.header.frame_id.data = (char *)"base_link";
+        msg_bat.header.frame_id.size = 9;
+        msg_bat.header.frame_id.capacity = 10;
+        msg_bat.voltage = voltage;
+        msg_bat.current = current;
+        msg_bat.percentage = estimateSOC(voltage);
+        msg_bat.capacity = amr::battery::capacity_design_ah;
+        msg_bat.design_capacity = amr::battery::capacity_design_ah;
+        msg_bat.power_supply_technology =
+            sensor_msgs__msg__BatteryState__POWER_SUPPLY_TECHNOLOGY_LION;
+        msg_bat.present = true;
+        rcl_ret_t bat_rc = rcl_publish(&pub_battery, &msg_bat, NULL);
+        if (bat_rc != RCL_RET_OK) {
+            digitalWrite(amr::hal::pin_led_internal, LOW);
         }
+        // CAN-Send laeuft in sensorTask (Core 1)
     }
-
-    // CAN Heartbeat + alle CAN-Sends laufen in sensorTask (Core 1)
 }

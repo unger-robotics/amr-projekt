@@ -55,7 +55,10 @@ Encoder: Hall-Encoder JGA25-370 (11 CPR, Uebersetzung 1:34).
 
 | Parameter | Wert |
 |---|---|
-| Regelschleife | 50 Hz (20 ms) |
+| Grundtakt, CAN-Empfang, Fahrfreigabe | 100 Hz (10 ms) |
+| Encoder und PID-Regler | 50 Hz (20 ms) |
+| Batterie-Status-Timeout | 1 500 ms |
+| CAN-Kanten-Timeout ab erstem Empfang | 200 ms |
 | Odometrie-Publish | 20 Hz (50 ms) |
 | Failsafe-Timeout | 500 ms |
 | Watchdog-Limit | 50 Zyklen |
@@ -66,7 +69,10 @@ Encoder: Hall-Encoder JGA25-370 (11 CPR, Uebersetzung 1:34).
 |---|---|
 | Ultraschall-Publish | 10 Hz (100 ms) |
 | Cliff-Publish | 20 Hz (50 ms) |
-| IMU-Abtastung | 50 Hz (20 ms) |
+| Grundtakt, Kanten- und IMU-Abtastung | 100 Hz (10 ms) |
+| IMU-Ausgabe und Servo-Rampe | 50 Hz (20 ms) |
+| Batterie-Abtastung | 20 Hz (50 ms) |
+| Sperre bei Messalter | ab 150 ms |
 | Batterie-Publish | 2 Hz (500 ms) |
 | US-Timeout | 20.000 µs (~3.4 m) |
 | Watchdog-Limit | 50 Zyklen |
@@ -79,13 +85,13 @@ Encoder: Hall-Encoder JGA25-370 (11 CPR, Uebersetzung 1:34).
 | PCA9685 | 0x41 | Servo-PWM (Loetbruecke A0) |
 | MPU6050 | 0x68 | IMU (AD0=GND) |
 
-Bus-Frequenz: 400 kHz (Fast-mode). Alle I2C-Zugriffe ueber globalen `i2c_mutex` (5 ms Timeout) geschuetzt.
+Bus-Frequenz: 400 kHz (Fast-mode). Nach dem Start verwendet nur `busTask` den I²C-Bus. Das Zeitlimit pro Transfer beträgt 3 ms.
 
 ## IMU-Parameter (amr::imu)
 
 | Parameter | Wert |
 |---|---|
-| Komplementaerfilter Alpha | 0.98 (Yaw-Fusion: 98 % Gyro-Integration, 2 % Encoder-Heading) |
+| Komplementaerfilter Alpha | 0,98995 je 10 ms, an die Zeitdifferenz angepasst |
 | Gyro-Empfindlichkeit | 131.0 LSB/(°/s) |
 | Beschleunigungs-Empfindlichkeit | 16384.0 LSB/g |
 | Kalibrierproben | 500 |
@@ -97,9 +103,9 @@ Akkupack: Samsung INR18650-35E 3S1P (NCA, 11.1 V / 3.35 Ah).
 | Parameter | Wert |
 |---|---|
 | Motor-Abschaltung | < 9.5 V |
-| Hysterese | 0.3 V |
+| Hysterese | 0,3 V, Freigabe nach drei frischen Messungen über 9,8 V |
 | Voll geladen | 12.60 V |
-| Tiefentladeschutz (Cutoff) | 7.5 V |
+| Rechenwert für 0 % Ladezustand, keine Abschaltung | 7.5 V |
 | Nennkapazitaet | 3.35 Ah |
 
 ### INA260-Register (amr::ina260)
@@ -107,7 +113,7 @@ Akkupack: Samsung INR18650-35E 3S1P (NCA, 11.1 V / 3.35 Ah).
 | Parameter | Wert |
 |---|---|
 | Config-Register | 0x6527 |
-| Alert-Spannungsgrenze | 8000 mV |
+| Alert-Register, unabhängig von der Software-Sperre | 8000 Schritte × 1,25 mV = 10 V |
 | Strom-LSB | 1.25 mA |
 | Spannungs-LSB | 1.25 mV |
 | Leistungs-LSB | 10.0 mW |

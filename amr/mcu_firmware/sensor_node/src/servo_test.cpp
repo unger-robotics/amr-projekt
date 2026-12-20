@@ -16,6 +16,7 @@
 
 amr::drivers::PCA9685 pca9685;
 
+static bool wire_ok = false, ready = false;
 static uint8_t active_ch = amr::servo::ch_pan;
 static float current_angle[2] = {90.0f, 90.0f};
 
@@ -29,16 +30,16 @@ static void printAngle() {
 
 static void setAndPrint(float angle) {
     angle = constrain(angle, 45.0f, 135.0f);
+    if (!ready)
+        return;
+    float pan = active_ch == amr::servo::ch_pan ? angle : current_angle[amr::servo::ch_pan];
+    float tilt = active_ch == amr::servo::ch_tilt ? angle : current_angle[amr::servo::ch_tilt];
+    if (!pca9685.calibrate(pan, tilt)) {
+        ready = false;
+        Serial.println("I2C-Fehler, Kalibrierung abgebrochen.");
+        return;
+    }
     current_angle[active_ch] = angle;
-    // Direkt ohne Offset schreiben — Kalibrierung misst den Roh-Winkel
-    uint16_t ticks = 123 + static_cast<uint16_t>((angle / 180.0f) * (492 - 123));
-    Wire.beginTransmission(amr::i2c::addr_pca9685);
-    Wire.write(0x06 + 4 * active_ch);
-    Wire.write(0x00);
-    Wire.write(0x00);
-    Wire.write((uint8_t)(ticks & 0xFF));
-    Wire.write((uint8_t)(ticks >> 8));
-    Wire.endTransmission();
     printAngle();
 }
 
@@ -62,25 +63,27 @@ void setup() {
     pinMode(amr::hal::pin_led_internal, OUTPUT);
     digitalWrite(amr::hal::pin_led_internal, HIGH);
 
-    Wire.begin(amr::hal::pin_i2c_sda, amr::hal::pin_i2c_scl);
-    Wire.setClock(amr::i2c::master_freq_hz);
-
-    bool ok = pca9685.init();
-    Serial.printf("PCA9685 init: %s\n", ok ? "OK" : "FEHLER");
-
-    if (ok) {
+    wire_ok = Wire.begin(amr::hal::pin_i2c_sda, amr::hal::pin_i2c_scl, amr::i2c::master_freq_hz);
+    Wire.setTimeOut(amr::i2c::timeout_ms);
+    ready = wire_ok && pca9685.init();
+    Serial.printf("PCA9685 init: %s\n", ready ? "OK" : "FEHLER");
+    if (ready)
         setAndPrint(90.0f);
-        active_ch = amr::servo::ch_tilt;
-        setAndPrint(90.0f);
-        active_ch = amr::servo::ch_pan;
+    if (ready)
         Serial.printf("Aktive Achse: %s. Justiere mit +/-/f/b.\n", chName());
-    }
 }
 
 void loop() {
+    if (!ready) {
+        static bool confirmed = false;
+        if (wire_ok && !confirmed && (confirmed = pca9685.allOff()))
+            Serial.println("PWM aus. Zum Neustart Reset ausloesen.");
+        delay(100);
+        return;
+    }
     static String buf;
 
-    while (Serial.available()) {
+    while (ready && Serial.available()) {
         char c = Serial.read();
 
         if (c == 'p') {

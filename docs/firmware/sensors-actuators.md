@@ -32,7 +32,7 @@ SMD 5050 LED-Streifen via IRLZ24N MOSFET, LEDC Kanal 4. Konfigurierbar ueber `/h
 |---|---|---|
 | `range_sensor.hpp` | `RangeSensor` | HC-SR04 Ultraschall, ISR-basiert (Trigger/tryRead) |
 | `cliff_sensor.hpp` | `CliffSensor` | MH-B IR Cliff-Sensor, GPIO-Poll |
-| `mpu6050.hpp` | `MPU6050` | 6-Achsen IMU (I2C, 0x68), Komplementaerfilter (alpha=0.98) |
+| `mpu6050.hpp` | `MPU6050` | 6-Achsen IMU (I2C, 0x68), Komplementaerfilter (alpha ≈ 0,98995 je 10 ms) |
 | `ina260.hpp` | `INA260` | Leistungs-Monitor (I2C, 0x40), Spannung/Strom/Power |
 | `pca9685.hpp` | `PCA9685` | 16-Kanal PWM Servo-Controller (I2C, 0x41; Default 0x40, A0=HIGH wegen INA260-Konflikt), Pan/Tilt |
 | `twai_can.hpp` | `TwaiCan` | CAN 2.0B Sender (TWAI, 1 Mbit/s), IDs 0x110–0x1F0 |
@@ -41,14 +41,14 @@ SMD 5050 LED-Streifen via IRLZ24N MOSFET, LEDC Kanal 4. Konfigurierbar ueber `/h
 
 | Geraet | Adresse | Zugriff | Core | Rate |
 |--------|---------|---------|------|------|
-| MPU6050 | 0x68 | Read | Core 1 | 50 Hz |
-| INA260 | 0x40 | Read | Core 1 | 2 Hz |
-| PCA9685 | 0x41 (A0-Loetbruecke) | Write | Core 0 | bei Aenderung |
+| MPU6050 | 0x68 | Read | Core 1 | 100 Hz |
+| INA260 | 0x40 | Read | Core 1 | 20 Hz |
+| PCA9685 | 0x41 (A0-Loetbruecke) | Schreiben und Rücklesen | Core 1 | 50 Hz bei Freigabe |
 
 ### Batterie-Ueberwachung (INA260)
 
-- Spannung, Strom, Leistung mit 2 Hz
-- Unterspannungsschutz: < 9.5 V → `/battery_shutdown` (Event) an Drive-Knoten; darunter keine weitere Abschaltung (kein BMS, OP-13)
+- Spannung, Strom, Leistung mit 20 Hz abfragen, gültige Daten mit 2 Hz senden
+- Unter 9,5 V, bei Messfehler oder ab 150 ms Messalter sperren. Drei Messungen über 9,8 V geben wieder frei. [Ablauf und Grenzen](freertos.md)
 - Prozentberechnung: Die Firmware schaetzt `percentage` in `/battery` linear zwischen 7.5 V und 12.6 V (`soc_empty_v`, `pack_charge_max_v`). Die Benutzeroberflaeche zeigt dagegen den Ladestand aus der OCV-Tabelle in `dashboard_bridge.py` (9.0 V = 0 %). 0 % loest in keinem Fall eine Abschaltung aus
 
 ## CAN-Bus (Optional, TWAI 1 Mbit/s)
@@ -70,9 +70,9 @@ Hardware: SN65HVD230 CAN-Transceiver auf beiden Knoten + MCP2515/SocketCAN auf P
 | ID | Inhalt | Rate | Bytes |
 |---|---|---|---|
 | 0x110 | Ultraschall Range (float32 LE, Meter) | 10 Hz | 4 |
-| 0x120 | Cliff (uint8: 0=OK, 1=Cliff) | 20 Hz | 1 |
+| 0x120 | Cliff (uint8: 0=OK, 1=Cliff) | 20 Hz + Änderung | 1 |
 | 0x130 | IMU ax, ay, az (mg) + gz (4x int16) | 50 Hz | 8 |
 | 0x131 | IMU Heading (float32) | 50 Hz | 4 |
 | 0x140 | Batterie V/I/P (uint16 mV + int16 mA + uint16 mW) | 2 Hz | 6 |
-| 0x141 | Battery Shutdown (uint8: 0=OK, 1=Shutdown) | Event | 1 |
+| 0x141 | Battery Shutdown (uint8: 0=OK, 1=Shutdown) | 1 Hz + Änderung | 1 |
 | 0x1F0 | Heartbeat (Flags, Uptime, I2C/Servo-Diagnostik) | 1 Hz | 8 |
