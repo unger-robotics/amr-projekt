@@ -158,7 +158,7 @@ Alle Aenderungen ohne Build. Der Humble-Pfad bleibt unveraendert: Die Launch-Bes
 | `launch/nav2_jazzy.launch.py` (neu) | sieben Lifecycle-Knoten wie unter Humble, ohne `collision_monitor`, `docking_server`, `route_server`; Ausgang `cmd_vel_topic` | E-J4, N6, N7, N9 |
 | `launch/full_stack.launch.py` | bei `ROS_DISTRO=jazzy`: `rplidar_composition` ohne `scan_frequency`, `nav2_params_jazzy.yaml`, `nav2_jazzy.launch.py` mit `/nav_cmd_vel` (Cliff-Safety) bzw. `/cmd_vel` | 3.2, N7 |
 | `amr/scripts/bag_check.py` | rosbag2-Version ueber `ros-$ROS_DISTRO-rosbag2` | 3.7 |
-| `platformio.ini` beider Knoten | Umgebungen `drive_node_jazzy`, `sensor_node_jazzy` (`extends`, `board_microros_distro = jazzy`); `default_envs` auf die Humble-Umgebung, damit `pio run -t upload` ohne `-e` nicht die Jazzy-Firmware zuletzt flasht. **Nicht eingespielt:** Patch `~/wartung-2026-12/wp-j-j0-platformio.patch` auf dem Pi (sha256 `9857da69…`), damit F1 den geprueften Build vom 19.12.2026 flasht; einspielen zu J2 | 3.8 |
+| `platformio.ini` beider Knoten | Umgebungen `drive_node_jazzy`, `sensor_node_jazzy` (`extends`, `board_microros_distro = jazzy`); `default_envs` auf die Humble-Umgebung, damit `pio run -t upload` ohne `-e` nicht die Jazzy-Firmware zuletzt flasht. **Nicht eingespielt:** Patch `~/wartung-2026-12/wp-j-j0-platformio.patch` auf dem Pi (sha256 `9857da69…`), damit F1 den geprueften Build vom 19.12.2026 flasht (F1 erledigt am 20.12.2026); einspielen zu J2 | 3.8 |
 
 Befunde aus den Nav2-Quelltexten (Tag 1.3.14, [Q9]):
 

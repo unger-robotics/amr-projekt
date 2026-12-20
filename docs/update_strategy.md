@@ -171,7 +171,7 @@ Weitere installierte Plattformversionen (Mac: 7.1.2 und 9.0.0) bleiben liegen, w
 
 **micro-ROS-Quellen festhalten.** Der Commit-Pin legt nur das Build-Werkzeug fest. Die micro-ROS-Quellen (rcl, rclc, rmw u. a.) holt es beim ersten Build per `git clone -b humble` in ihrem jeweils neuesten Stand und baut danach nicht neu, solange `libmicroros/` existiert. Reproduzierbar wird der Build deshalb ueber ein Archiv der fertigen Bibliothek je Knoten mit Manifest der Quell-Commits und sha256 (Stand 19.12.2026, lokal auf dem Pi). Zum Wiederherstellen das Archiv nach `.pio/libdeps/<env>/micro_ros_platformio/` entpacken; ein Kontrollbuild damit war bitgleich.
 
-**Build 19.12.2026 (nicht geflasht).** Gegenueber dem Build vom 03.04.2026 je Knoten +400 B Flash und +8 B RAM, nur aus neueren Humble-Staenden von rcl/rmw. Die Knoten tragen bis zum Flashen nach eigener Freigabe weiter die alte Firmware.
+**Build 19.12.2026, geflasht 20.12.2026.** Gegenueber dem Build vom 03.04.2026 je Knoten +400 B Flash und +8 B RAM, nur aus neueren Humble-Staenden von rcl/rmw. Am 20.12.2026 auf beide Knoten geflasht (aufgebockt, Hash-Pruefung bestanden, ohne Neubau, sha256 von `firmware.bin` unveraendert). Stackpruefung danach ohne Nav2 und ohne Fahrbewegung (`baseline_snapshot --mode ros`, 120 s): gleiche 25 Topics und 4 TF-Kanten wie mit der alten Firmware, Raten unveraendert (`/odom` 20,0 Hz, `/imu` 39,8 Hz, `/scan` 7,6 Hz). Fahrversuche gegen Kapitel 6 stehen aus.
 
 ```bash
 # PlatformIO Core mit fester Version (nicht `pio upgrade`: holt immer die neueste Version)

@@ -413,8 +413,8 @@ Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-qu
 
 ### 12.5 Relevante Abweichungen
 
-- PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Die mit diesem Stand gebaute Firmware ist noch nicht geflasht; die Knoten tragen die Firmware aus dem frueheren Build (Versionen in 12.3 unveraendert).
-- Das ROS-Image vom 19.12.2026 ist passiv und mit Stack ohne Fahrbewegung geprueft; Nav2, Docking, Benutzeroberflaeche, Sprachschnittstelle und Fahrversuche gegen Kapitel 6 stehen aus (Schicht 3).
+- PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Die mit diesem Stand gebaute Firmware ist seit 20.12.2026 auf beiden Knoten geflasht (Versionen in 12.3 unveraendert); die Stackpruefung ohne Fahrbewegung zeigt dieselben Topics und Raten wie mit der alten Firmware.
+- Das ROS-Image vom 19.12.2026 ist passiv und mit Stack ohne Fahrbewegung geprueft. Ohne Roboter geprueft (20.12.2026): Nav2 mit einer Referenzaufnahme im dev-Container (alle Lifecycle-Knoten aktiv), ArUco-Erkennung mit einem synthetischen Marker, Build der Benutzeroberflaeche, Aufrufsignaturen von google-genai 2.33. Es stehen aus: Brueckenmessung A1-B1, Fahrversuche gegen Kapitel 6 und ein echter Aufruf der Gemini-API (Schicht 3).
 - ROS 2 Humble erreicht im Mai 2027 das Supportende; der Wechsel nach Jazzy ist als Wartungspaket WP-J geplant (`docs/plan/arbeitspaket-jazzy-migration.md`).
 
 ---
