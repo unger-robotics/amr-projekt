@@ -24,6 +24,7 @@ import json
 import math
 import os
 import re
+import signal
 import socket
 import ssl
 import threading
@@ -42,6 +43,7 @@ from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import BatteryState, Image, Imu, LaserScan, Range
 from std_msgs.msg import Bool, Int32, String
 from tf2_msgs.msg import TFMessage
@@ -2322,7 +2324,14 @@ class DashboardBridge(Node):
 # Entry Point
 # =========================================================================
 def main(args=None):
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung: Mit den Handlern von rclpy wird der Kontext bei
+    # SIGINT/SIGTERM schon vor dem finally-Block geschlossen, und der
+    # Stopp-Befehl auf /cmd_vel scheitert ("publisher's context is invalid").
+    # SIGINT ausdruecklich setzen: Als Hintergrundprozess einer Shell erbt der
+    # Knoten sonst SIGINT als ignoriert.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     node = DashboardBridge()
     try:
         rclpy.spin(node)
@@ -2331,7 +2340,7 @@ def main(args=None):
     finally:
         node.publish_stop()
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

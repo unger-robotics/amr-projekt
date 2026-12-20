@@ -3,7 +3,7 @@
 ArUco-Marker Docking-Node fuer AMR Ladestation.
 
 Nutzt P-Regler fuer laterale Zentrierung und konstante Annaeherungsgeschwindigkeit.
-Moderne OpenCV ArUco-API (>= 4.7) mit cv2.aruco.ArucoDetector.
+OpenCV ArUco-API: ab 4.7 cv2.aruco.ArucoDetector, sonst cv2.aruco.detectMarkers.
 
 States: SEARCHING -> APPROACHING -> DOCKED / TIMEOUT
 
@@ -12,6 +12,7 @@ Topics:
   - Publishes:  /cmd_vel (geometry_msgs/Twist)
 """
 
+import signal
 import time
 
 import cv2
@@ -20,6 +21,7 @@ import rclpy
 from cv_bridge import CvBridge
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Image
 
 
@@ -61,10 +63,15 @@ class DockingNode(Node):
         self.last_marker_width = None
         self.image_width = None
 
-        # ArUco Detector (moderne API, OpenCV >= 4.7)
-        dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
-        parameters = cv2.aruco.DetectorParameters()
-        self.detector = cv2.aruco.ArucoDetector(dictionary, parameters)
+        # ArUco-Detektor: OpenCV >= 4.7 mit ArucoDetector, aeltere Staende
+        # (ROS-Humble-Image: python3-opencv 4.5.4) mit der Funktions-API
+        self.aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+        if hasattr(cv2.aruco, "ArucoDetector"):
+            self.detector = cv2.aruco.ArucoDetector(self.aruco_dict, cv2.aruco.DetectorParameters())
+            self.aruco_params = None
+        else:
+            self.detector = None
+            self.aruco_params = cv2.aruco.DetectorParameters_create()
 
         # Watchdog-Timer (10 Hz)
         self.timer = self.create_timer(0.1, self.watchdog_callback)
@@ -89,8 +96,13 @@ class DockingNode(Node):
         self.image_width = frame.shape[1]
         img_center_x = self.image_width / 2.0
 
-        # Marker-Detektion (moderne API)
-        corners, ids, _rejected = self.detector.detectMarkers(gray)
+        # Marker-Detektion
+        if self.detector is not None:
+            corners, ids, _rejected = self.detector.detectMarkers(gray)
+        else:
+            corners, ids, _rejected = cv2.aruco.detectMarkers(
+                gray, self.aruco_dict, parameters=self.aruco_params
+            )
 
         cmd = Twist()
 
@@ -175,7 +187,14 @@ class DockingNode(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung: Mit den Handlern von rclpy wird der Kontext bei
+    # SIGINT/SIGTERM schon vor dem finally-Block geschlossen, und der
+    # Stopp-Befehl auf /cmd_vel scheitert ("publisher's context is invalid").
+    # SIGINT ausdruecklich setzen: Als Hintergrundprozess einer Shell erbt der
+    # Knoten sonst SIGINT als ignoriert.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     node = DockingNode()
     try:
         rclpy.spin(node)
@@ -184,7 +203,7 @@ def main(args=None):
     finally:
         node.stop_robot()
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":
