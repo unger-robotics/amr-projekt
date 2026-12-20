@@ -248,7 +248,8 @@ Knoten werden ueber definierte Schnittstellen eingebunden.
 | IMU-Erfassung und Komplementaerfilter | NFA-04 | vorhanden |
 | Ultraschallmessung | SIA-02 | vorhanden |
 | Kantenerkennung | SIA-01 | vorhanden |
-| Batterieueberwachung und Abschaltschwellen | SIA-08, SIA-09 | vorhanden |
+| Batterieueberwachung und Motorabschaltung bei Unterspannung | SIA-08 | vorhanden |
+| System-Shutdown und Lasttrennung bei Unterspannung | SIA-09 | offen (OP-13) |
 | Servoansteuerung | SA-06 | vorhanden |
 | Senden von Kante und Batterieabschaltung an den Fahrkern | SIA-03 | vorhanden |
 | Senden des Abschaltframes unabhaengig vom Zentralrechner | SIA-14 | offen (K5) |

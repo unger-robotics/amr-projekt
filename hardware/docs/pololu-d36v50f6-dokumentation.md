@@ -272,7 +272,7 @@ Der Regler enthält bereits Eingangs- und Ausgangskondensatoren auf der Platine.
 
 ### 10.1 Systemkontext
 
-Ein autonomer mobiler Roboter (AMR) nutzt einen 3S-Li-Ion-Akkupack (3 × Samsung INR18650-35E, nominell 10,8 V, Bereich 9,0 V … 12,6 V) als Energiequelle. Mehrere Servomotoren benötigen eine stabile 6 V-Versorgung.
+Ein autonomer mobiler Roboter (AMR) nutzt einen 3S-Li-Ion-Akkupack (3 × Samsung INR18650-35E, nominell 11,1 V, Bereich 9,0 V … 12,6 V) als Energiequelle. Mehrere Servomotoren benötigen eine stabile 6 V-Versorgung.
 
 ### 10.2 Auslegung
 

@@ -127,7 +127,7 @@ Der Raspberry Pi 5 (Debian Trixie, aarch64) uebernimmt Lokalisierung und Kartier
 
 ### 2.4 Stromversorgung und Batteriemanagement
 
-Das Akkupack besteht aus Samsung INR18650-35E Zellen in 3S1P-Konfiguration (NCA, 10,80 V / 3,35 Ah min / 3,5 Ah nom). Die Spannungsbereiche erstrecken sich von 12,60 V (voll geladen) bis zur Entladeschlussspannung. Firmware-Schwellen: 9,0 V System-Shutdown, 7,5 V BMS-Disconnect (config_sensors.h:83-84). 7,95 V ist die Samsung-Zell-Entladeschlussspannung (3 x 2,65 V), kein Firmware-Wert.
+Das Akkupack besteht aus Samsung INR18650-35E Zellen in 3S1P-Konfiguration (NCA, 11,1 V / 3,35 Ah min / 3,5 Ah nom). Die Spannungsbereiche erstrecken sich von 12,60 V (voll geladen) bis zur Entladeschlussspannung. Firmware-Schwellen in `config_sensors.h`: 9,5 V Motorabschaltung und 7,5 V als Nullpunkt der Ladestandsschaetzung (`soc_empty_v`, keine Abschaltung). Einen System-Shutdown und ein BMS gibt es nicht (SIA-09, OP-13); unterhalb der Motorabschaltung trennt nichts den Akku. 7,95 V ist die Samsung-Zell-Entladeschlussspannung (3 x 2,65 V), kein Firmware-Wert.
 
 Die Batterieueberwachung erfolgt ueber den INA260-Leistungsmonitor am Sensor-Knoten. Bei Unterschreitung von 9,5 V loest der Knoten ein `/battery_shutdown`-Event an den Drive-Knoten aus. Die Hysterese betraegt 0,3 V, sodass die Wiederfreigabe erst bei 9,8 V erfolgt. Zusaetzlich sendet der Sensor-Knoten ein CAN-Frame (0x141) als redundanten Abschaltpfad.
 

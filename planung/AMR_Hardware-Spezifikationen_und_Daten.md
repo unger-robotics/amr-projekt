@@ -18,9 +18,8 @@ Die Hardware-Architektur gliedert sich in zwei funktionale Ebenen:
 | **Raspberry Pi 5**           | Host-Ebene                       | ROS 2 Jazzy in Docker, Debian Trixie, bis **15 W**                             | I2C B, I2S, USB, PCIe, CSI, SPI (CAN)   |        |
 | **Seeed XIAO ESP32-S3 #1**   | Fahrkern / Antrieb               | micro-ROS, Regelschleife mit **50 Hz**                                         | PWM, Interrupts, TWAI (CAN), USB-CDC    |        |
 | **Seeed XIAO ESP32-S3 #2**   | Sensor- und Sicherheitsbasis     | micro-ROS, Sensorerfassung und Aktorik                                         | I2C A, GPIO, TWAI (CAN), USB-CDC        |        |
-| **3S Li-Ion Pack**           | Hauptenergiequelle               | Samsung INR18650-35E 3S1P, **10.8 V** nominal, Dauer **8 A**, maximal **13 A** | DC-Hauptpfad                            |        |
-| **BMS 3S 25 A**              | Zellschutz / Balancing           | Ueber- und Unterspannungsschutz, aktuell ungenutzt                             | Zwischen Zellen und Pack-Ausgang        |        |
-| **Hauptsicherung 10 A**      | Kurzschlussschutz                | KFZ-Flachsicherung                                                             | DC-Hauptpfad nach BMS                   |        |
+| **3S Li-Ion Pack**           | Hauptenergiequelle               | Samsung INR18650-35E 3S1P, **11.1 V** nominal, Dauer **8 A**, maximal **13 A** | DC-Hauptpfad                            |        |
+| **Hauptsicherung 10 A**      | Kurzschlussschutz                | KFZ-Flachsicherung                                                             | DC-Hauptpfad am Pack-Ausgang            |        |
 | **Hauptschalter**            | System-Ein/Aus                   | Kippschalter                                                                   | DC-Hauptpfad nach Sicherung             |        |
 | **Pololu D36V50F6**          | Servoversorgung                  | **12 V** auf **6 V**, maximal **5.5 A**, synchroner Buck-Wandler               | Schraubklemme V+ am PCA9685             |        |
 | **INA260**                   | Leistungsmonitor                 | **0 V** bis **36 V**, **+/-15 A**, Shunt **2 mOhm**                            | I2C A (`0x40`) am Sensor-Knoten         |        |

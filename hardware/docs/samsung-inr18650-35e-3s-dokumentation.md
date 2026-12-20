@@ -490,7 +490,7 @@ void battery_publish(
 
 ### 8.1 Mehrstufiges Schutzkonzept
 
-Ein robustes Batteriesystem implementiert mehrere Schutzstufen:
+Ein robustes Batteriesystem sieht mehrere Schutzstufen vor (Empfehlung; Umsetzung im AMR siehe 8.2):
 
 ```
 Stufe 1 – Soft-Warnung (Software):
@@ -510,40 +510,9 @@ Stufe 4 – Hardware-Abschaltung (BMS):
     Maßnahme: Letzte Schutzebene, rein hardwarebasiert
 ```
 
-### 8.2 Firmware-Implementierung
+### 8.2 Umsetzung im AMR
 
-```c
-typedef enum {
-    BAT_STATE_OK,
-    BAT_STATE_WARNING,
-    BAT_STATE_MOTOR_SHUTDOWN,
-    BAT_STATE_SYSTEM_SHUTDOWN,
-    BAT_STATE_CRITICAL
-} battery_state_t;
-
-#define THRESHOLD_WARNING         10.0f   // [V] Pack
-#define THRESHOLD_MOTOR_SHUTDOWN   9.5f
-#define THRESHOLD_SYSTEM_SHUTDOWN  9.0f
-#define THRESHOLD_CRITICAL         7.5f   // BMS-Bereich
-#define HYSTERESIS                 0.3f   // [V] Rücksetz-Hysterese
-
-battery_state_t battery_evaluate(float pack_voltage, battery_state_t current_state) {
-    // Abwärts: sofort bei Unterschreiten
-    if (pack_voltage <= THRESHOLD_CRITICAL)        return BAT_STATE_CRITICAL;
-    if (pack_voltage <= THRESHOLD_SYSTEM_SHUTDOWN)  return BAT_STATE_SYSTEM_SHUTDOWN;
-    if (pack_voltage <= THRESHOLD_MOTOR_SHUTDOWN)   return BAT_STATE_MOTOR_SHUTDOWN;
-    if (pack_voltage <= THRESHOLD_WARNING)          return BAT_STATE_WARNING;
-
-    // Aufwärts: nur mit Hysterese zurücksetzen
-    if (current_state == BAT_STATE_WARNING &&
-        pack_voltage > THRESHOLD_WARNING + HYSTERESIS) {
-        return BAT_STATE_OK;
-    }
-
-    // Im Zweifelsfall aktuellen Zustand beibehalten
-    return (pack_voltage > THRESHOLD_WARNING) ? BAT_STATE_OK : current_state;
-}
-```
+Im AMR ist nur Stufe 2 umgesetzt: Der Sensor-Knoten schaltet unter 9,5 V Motoren und Servos ab (`/battery_shutdown`, CAN 0x141 an den Drive-Knoten) und gibt sie ab 9,8 V wieder frei (`threshold_motor_shutdown_v`, `threshold_hysteresis_v` in `config_sensors.h`). Stufe 1 (Warnung) und Stufe 3 (System-Shutdown) fehlen, ein BMS (Stufe 4) ist nicht verbaut (SIA-09, OP-13 in `docs/anforderungsliste-L1.md`). Unterhalb der Motorabschaltung trennt daher nichts den Akku: Nach der Motorabschaltung den Pi 5 von Hand herunterfahren und den Hauptschalter ausschalten.
 
 ---
 
@@ -669,4 +638,4 @@ Lithium-Ionen-Zellen und -Akkupacks unterliegen den Gefahrgutvorschriften gemä�
 
 ---
 
-*Dokumentversion: 1.0 | Datum: 2025-02-24 | Datenquelle: Samsung SDI Spec. INR18650-35E, Version 1.1 (Juli 2015)*
+*Dokumentversion: 1.1 | Datum: 2026-12-20 (Abschnitt 8 an den Aufbau ohne BMS angeglichen, Beispiel-Firmware entfernt) | Datenquelle: Samsung SDI Spec. INR18650-35E, Version 1.1 (Juli 2015)*

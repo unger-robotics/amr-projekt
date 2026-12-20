@@ -171,7 +171,7 @@ offen; die Umsetzung erfolgt in den Ausbaupaketen K7 bis K10.
 | SIA-06 | PF2 | MUSS | Costmap-Inflation haelt Sicherheitsabstand um Hindernisse | Inflationsradius | >= 0,25 m | Sicherheitsabstand StVO | nav2_params.yaml (inflation_radius: 0,25) | IT-05 (nav_test) | Erfuellt |
 | SIA-07 | PF1 | MUSS | Firmware begrenzt Geschwindigkeit auf Hardware-Ebene | Geschwindigkeitslimit | Hardware-Limit im ESP32-Fahrkern | Geschwindigkeitsbegrenzer | config_drive.h (motor_max: 255, deadzone: 35) | T-01 (motor_test) | Erfuellt |
 | SIA-08 | ueberg. | MUSS | Motor-Shutdown bei Unterspannung schuetzt Batterie | Abschaltspannung | < 9,5 V → Motorenstopp | Unterspannungsschutz BMS | config_sensors.h (threshold_motor_shutdown_v: 9,5) | T-05 (sensor_test) | Erfuellt |
-| SIA-09 | ueberg. | MUSS | System- und BMS-Shutdown bei kritischer Unterspannung | Abschaltspannungen | < 9,0 V → System-Shutdown, < 7,5 V → BMS-Trennung | Tiefentlade-/Trennschutz | config_sensors.h (threshold_system_shutdown_v: 9,0 / threshold_bms_disconnect_v: 7,5) | T-05 (sensor_test) | Erfuellt |
+| SIA-09 | ueberg. | MUSS | System- und BMS-Shutdown bei kritischer Unterspannung | Abschaltspannungen | < 9,0 V → System-Shutdown, < 7,5 V → BMS-Trennung | Tiefentlade-/Trennschutz | nicht umgesetzt: kein System-Shutdown, kein BMS verbaut (OP-13) | T-05 (sensor_test) | Offen |
 | SIA-10 | ueberg. | MUSS | Hauptsicherung begrenzt maximalen Strom | Sicherungswert | 10 A (Audit P-F05: nicht 15 A) | Kfz-Sicherung | config_sensors.h (fuse_rating_a: 10,0) | — | Erfuellt |
 
 ### 7.1 Sicherheitsanforderungen der Steuergeraetearchitektur (Erweiterung K1)
@@ -300,7 +300,7 @@ Bereits vorhanden und in K0 rein passiv ausgefuehrt: `baseline_snapshot`
 | SIA-06 | IT-05 | PF2 | Fahrversuch | nav2_params.yaml |
 | SIA-07 | T-01 | PF1 | Pruefstandtest | config_drive.h |
 | SIA-08 | T-05 | ueberg. | Pruefstandtest | config_sensors.h |
-| SIA-09 | T-05 | ueberg. | Pruefstandtest | config_sensors.h |
+| SIA-09 | T-05 | ueberg. | Pruefstandtest | OP-13 |
 | SIA-10 | — | ueberg. | — | config_sensors.h |
 
 Erweiterung K1 (Umsetzung in K2 bis K10, alle Nachweise stehen aus):
@@ -441,6 +441,33 @@ Lastenheft nennen unterschiedliche Grenzwerte fuer dieselbe Groesse.
 **Massnahme:** Bestandsbefund, nicht Teil des Ausbaus. Vor einer
 Wiederholungsmessung der Phasen 4 und 5 ist der jeweils bindende Wert
 festzulegen.
+
+### OP-13: System-Shutdown und Lasttrennung bei Unterspannung fehlen
+
+SIA-09 fordert unter 9,0 V einen geordneten System-Shutdown und unter 7,5 V
+die Trennung der Last; beides ist nicht umgesetzt. Die Firmware des
+Sensor-Knotens schaltet bei 9,5 V nur Motoren und Servos ab (SIA-08) und gibt
+sie ab 9,8 V wieder frei; einen System-Shutdown loest weder die Firmware noch
+ein Knoten auf dem Pi 5 aus. Die Konstanten `threshold_warning_v` (10,0 V) und
+`threshold_system_shutdown_v` (9,0 V) waren in `config_sensors.h` definiert,
+wurden aber nirgends ausgewertet; sie sind seit dem 20.12.2026 entfernt. Ein
+BMS ist nicht verbaut, unterhalb der Motorabschaltung trennt nichts den Akku.
+Der 5-V-Wandler des Pi 5 schaltet unter 8 V ab (UVLO), der Pi 5 verliert dann
+ohne Herunterfahren die Versorgung; Motortreiber und Servowandler bleiben am
+Akku und entladen die Zellen weiter, auch unter die Entladeschlussspannung von
+2,65 V je Zelle (7,95 V). Die Firmware misst nur die Packspannung, eine
+einzelne schwache Zelle bleibt unerkannt. Samsung schreibt fuer Packs aus den
+ungeschuetzten Zellen eine Schutzschaltung vor
+(`hardware/docs/samsung-inr18650-35e-3s-dokumentation.md`, Abschnitt 5).
+**Kfz-Analogie:** Beim Startvorgang schaltet das Bordnetz weniger wichtige
+Verbraucher am X-Kontakt ab, damit dem Anlasser die volle Energie zur
+Verfuegung steht; wird die Energie knapp, gilt eine festgelegte
+Abschaltreihenfolge. **Massnahme:** Bis zur Umsetzung nach der
+Motorabschaltung den Pi 5 von Hand herunterfahren und den Hauptschalter
+ausschalten, ebenso nach jedem Betrieb (Benutzerhandbuch). Fuer die Umsetzung
+festlegen, ob die Firmware oder ein Knoten auf dem Pi 5 `/battery` auswertet
+und den Shutdown ausloest und welche Schaltung (BMS oder
+Unterspannungs-Lasttrennung) die Last vor der Tiefentladung trennt.
 
 ---
 
@@ -751,11 +778,10 @@ Die folgenden kanonischen Parameter stammen aus den Firmware-Konfigurationsdatei
 | imu_sample_hz | 50 (eff. 30–35) | Hz | Abtastrate Beschleunigungssensor |
 | cliff_publish_hz | 20 | Hz | Zykluszeit Kantenerkennung |
 | us_publish_hz | 10 | Hz | PDC-Abtastrate |
-| battery_publish_hz | 2 | Hz | BMS-Telemetrie |
+| battery_publish_hz | 2 | Hz | Batterie-Telemetrie |
 | complementary_alpha | 0,98 | Gyro-Gewicht | Sensorfusionsfilter |
 | threshold_motor_shutdown_v | 9,5 | V | Unterspannungs-Abschaltung |
-| threshold_system_shutdown_v | 9,0 | V | System-Notabschaltung |
-| threshold_bms_disconnect_v | 7,5 | V | BMS-Trennschuetz |
+| soc_empty_v | 7,5 | V | Nullpunkt der Ladestandsschaetzung |
 | pack_charge_max_v | 12,60 | V | Ladeschlussspannung |
 | fuse_rating_a | 10,0 | A | Kfz-Hauptsicherung |
 

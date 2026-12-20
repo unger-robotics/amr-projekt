@@ -27,7 +27,7 @@ Das System besteht aus zwei Rechenebenen, die ueber micro-ROS kommunizieren:
 - **Sensorik:** RPLIDAR A1 (360 Grad LiDAR), MPU-6050 (IMU), IR-Cliff-Sensoren
 - **KI-Beschleuniger:** Hailo-8L (13 TOPS)
 - **Kamera:** Pan/Tilt mit TowerPro MG996R Servos (11 kg cm @ 6 V)
-- **Akku:** 3S Li-Ion (Samsung INR18650-35E, Nennspannung 10,8 V)
+- **Akku:** 3S Li-Ion (Samsung INR18650-35E, Nennspannung 11,1 V)
 
 ## Schnellstart
 

@@ -12,7 +12,7 @@
 
 Der F23J5V5A1S-C ist ein vergossener (Silikon-versiegelter) DC/DC-Abwärtswandler (Buck Converter), der Eingangsspannungen von 8 … 32 V DC auf stabile 5 V DC bei maximal 5 A (25 W) konvertiert. Der Ausgang erfolgt über einen USB-Type-C-Stecker mit festem Kabel. Die Vergussmasse gewährleistet Schutzart IP68 (staub- und wasserdicht, dauerhaftes Untertauchen). Der Wandler eignet sich damit für den Einsatz auf mobilen Plattformen, in Fahrzeugen und in Außenanwendungen.
 
-**Primärer Einsatzzweck im AMR-Kontext:** Versorgung des Raspberry Pi 5 über USB-C aus dem 3S-Lithium-Ionen-Akkupack (nominell 10,8 V, Bereich 9,0 … 12,6 V). Zusätzlich können weitere 5-V-Verbraucher (Kamera, Sensoren) über den Raspberry Pi versorgt werden, sofern die Gesamtstromentnahme 5 A nicht übersteigt.
+**Primärer Einsatzzweck im AMR-Kontext:** Versorgung des Raspberry Pi 5 über USB-C aus dem 3S-Lithium-Ionen-Akkupack (nominell 11,1 V, Bereich 9,0 … 12,6 V). Zusätzlich können weitere 5-V-Verbraucher (Kamera, Sensoren) über den Raspberry Pi versorgt werden, sofern die Gesamtstromentnahme 5 A nicht übersteigt.
 
 ---
 
@@ -141,9 +141,9 @@ Diese Verlustleistung wird über das Silikongehäuse an die Umgebung abgegeben. 
 ```
 3S-Akkupack (Samsung INR18650-35E)
     │
-    │  9,0 V (entladen) ... 12,6 V (voll)
+    │  7,95 V (Entladeschluss) ... 12,6 V (voll)
     │
-    ├──────── BMS ──────── Hauptschalter
+    ├── Sicherung 10 A ─── Hauptschalter
     │                          │
     │                     Leistungspfad
     │                          │
@@ -177,10 +177,10 @@ Das 3S-Akkupack mit Samsung INR18650-35E durchläuft folgenden Spannungsbereich:
 | Voll geladen               | 4,20 V         | 12,60 V           | ✓ (8 … 32 V)  |
 | Nominal (50 % SoC)         | 3,70 V         | 11,10 V           | ✓             |
 | Entladeschwelle (20 % SoC) | 3,40 V         | 10,20 V           | ✓             |
-| BMS-Abschaltung            | 3,00 V         | 9,00 V            | ✓             |
+| Motorabschaltung           | 3,17 V         | 9,50 V            | ✓             |
 | Tiefentladung (Notfall)    | 2,65 V         | 7,95 V            | **✗** (< 8 V) |
 
-Die BMS-Unterspannungsabschaltung bei 9,0 V (3,0 V/Zelle) liegt sicher oberhalb der minimalen Eingangsspannung von 8 V. Damit ist der Wandler über den gesamten nutzbaren Entladebereich des 3S-Packs betriebsfähig. Die UVLO-Schwelle (Under-Voltage Lock-Out) des Wandlers bei 8 V bietet eine zusätzliche Schutzebene: Selbst bei BMS-Fehlfunktion schaltet der Wandler ab, bevor die Zellen tiefentladen werden.
+Die Motorabschaltung der Firmware bei 9,5 V (3,17 V/Zelle) liegt oberhalb der minimalen Eingangsspannung von 8 V; bis dahin arbeitet der Wandler sicher. Ein BMS ist nicht verbaut, unterhalb der Motorabschaltung trennt nichts den Akku (OP-13 in `docs/anforderungsliste-L1.md`). Die UVLO-Schwelle (Under-Voltage Lock-Out) des Wandlers bei 8 V schaltet nur den Pi 5 ab, und zwar ohne Herunterfahren; Motortreiber und Servowandler bleiben am Akku und entladen ihn weiter. Den Pi 5 daher nach der Motorabschaltung von Hand herunterfahren und den Hauptschalter ausschalten.
 
 ### 4.3 Leistungsbilanz (Raspberry Pi 5 auf AMR)
 
@@ -315,10 +315,10 @@ $$
 
 | Szenario                         | V~in~  | I~out~ | P~out~ | η (geschätzt) | P~Verlust~ |
 |----------------------------------|--------|--------|--------|---------------|------------|
-| Idle (Pi 5 Leerlauf)             | 10,8 V | 1,0 A  | 5 W    | 92 %          | 0,43 W     |
-| Typischer AMR-Betrieb            | 10,8 V | 2,5 A  | 12,5 W | 94 %          | 0,80 W     |
-| Hohe Last (Pi 5 + NVMe + Kamera) | 10,8 V | 3,8 A  | 19 W   | 93 %          | 1,43 W     |
-| Maximallast                      | 10,8 V | 5,0 A  | 25 W   | 92 %          | 2,17 W     |
+| Idle (Pi 5 Leerlauf)             | 11,1 V | 1,0 A  | 5 W    | 92 %          | 0,43 W     |
+| Typischer AMR-Betrieb            | 11,1 V | 2,5 A  | 12,5 W | 94 %          | 0,80 W     |
+| Hohe Last (Pi 5 + NVMe + Kamera) | 11,1 V | 3,8 A  | 19 W   | 93 %          | 1,43 W     |
+| Maximallast                      | 11,1 V | 5,0 A  | 25 W   | 92 %          | 2,17 W     |
 | Maximallast bei 24 V             | 24 V   | 5,0 A  | 25 W   | 96 %          | 1,04 W     |
 
 ### 7.2 Thermische Grenzen

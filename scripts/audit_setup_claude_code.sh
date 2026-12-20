@@ -197,7 +197,7 @@ Pruefe ALLE Markdown-Kapitel in `projektarbeit/` und die LaTeX-Quelltexte in `pr
 4. **Kapitel 5 — Implementierung**:
    - /odom-Rate: Soll 20 Hz, Ist ~18,3–18,8 Hz — transparent machen
    - Encoder-Ticks: Kalibrierte Werte aus config_drive.h pruefen
-   - Batterie-Bezeichnung: Samsung INR18650-35E, 3S1P, 10,8 V Nennspannung
+   - Batterie-Bezeichnung: Samsung INR18650-35E, 3S1P, 11,1 V Nennspannung (3 x 3,7 V)
    - Scan-Frequenz: 7,0 Hz konfiguriert vs. 7,7 Hz gemessen
 
 5. **Kapitel 6 — Validierung**:

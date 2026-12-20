@@ -126,7 +126,7 @@ Bei einer Gesamtlast von nur 1,44 W / 120 mA sind die Anforderungen an die Spann
 |---|---|---|
 | 12 V Steckernetzteil (z. B. 12 V / 1 A) | Sehr gut | Gängig, kostengünstig, weit überdimensioniert |
 | Pololu D36V50F12 (12 V Buck-Regler) | Gut | Falls bereits im System vorhanden (AMR) |
-| 3S-Li-Ion-Akkupack (10,8 V nom.) | Bedingt | Nennspannung liegt unter 12 V; Segmente leuchten schwächer, funktionieren aber ab ca. 9,5 V |
+| 3S-Li-Ion-Akkupack (11,1 V nom.) | Bedingt | Nennspannung liegt unter 12 V; Segmente leuchten schwächer, funktionieren aber ab ca. 9,5 V |
 | Labornetzteil | Testbetrieb | Spannung einstellbar, ideal zur Charakterisierung |
 
 ### 5.3 Direktbetrieb am 3S-Li-Ion-Akkupack
@@ -136,11 +136,11 @@ Bei Betrieb am 3S-Pack (Samsung INR18650-35E, 9,0 V … 12,6 V) ergeben sich fol
 | Packspannung | Zustand | LED-Strom (ca.) | Helligkeit |
 |---|---|---|---|
 | 12,6 V | Vollgeladen | ~70 mA | Leicht über Nennhelligkeit |
-| 10,8 V | Nennspannung | ~40 mA | Reduziert (~65 %) |
+| 11,1 V | Nennspannung | ~45 mA | Reduziert (~75 %) |
 | 9,5 V | Fast entladen | ~15 mA | Deutlich gedimmt |
 | 9,0 V | Entladegrenze | ~5 mA | Kaum sichtbar |
 
-**Beobachtung:** Da der Vorwiderstand den Strom linear mit der Eingangsspannung variiert, ändert sich die Helligkeit über den Entladezyklus merklich. Bei Nennspannung (10,8 V) liegt der Strom bereits ca. 35 % unter dem Nennwert bei 12 V.
+**Beobachtung:** Da der Vorwiderstand den Strom linear mit der Eingangsspannung variiert, ändert sich die Helligkeit über den Entladezyklus merklich. Bei Nennspannung (11,1 V) liegt der Strom bereits ca. 25 % unter dem Nennwert bei 12 V.
 
 **Konsequenz:** Für konstante Helligkeit am Akkupack empfiehlt sich ein 12 V-Aufwärts-/Abwärtsregler (Buck-Boost) oder der D36V50F12 (12 V-Variante der D36V50Fx-Familie). Alternativ genügt die variable Helligkeit als grobe Ladezustandsanzeige.
 

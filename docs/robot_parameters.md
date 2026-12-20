@@ -92,7 +92,7 @@ Bus-Frequenz: 400 kHz (Fast-mode). Alle I2C-Zugriffe ueber globalen `i2c_mutex` 
 
 ## Batterie-Parameter (amr::battery)
 
-Akkupack: Samsung INR18650-35E 3S1P (NCA, 10.80 V / 3.35 Ah).
+Akkupack: Samsung INR18650-35E 3S1P (NCA, 11.1 V / 3.35 Ah).
 
 | Parameter | Wert |
 |---|---|

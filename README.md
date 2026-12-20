@@ -114,7 +114,7 @@ Synchronisation: SharedData-Mutex     Synchronisation: SharedData + i2c_mutex
 | Motortreiber     | Cytron MDD3A             | Leistungselektronik (Inverter) |
 | LiDAR            | RPLIDAR A1 (12 m)        | Lidar-Umfeldmodell             |
 | IMU              | MPU6050 (30–35 Hz)       | Beschleunigungssensor ESP      |
-| Batterie         | Samsung 3S 10,8 V        | HV-Batterie (skaliert)         |
+| Batterie         | Samsung 3S 11,1 V        | HV-Batterie (skaliert)         |
 | Batteriemonitor  | INA260                   | BMS (Batterie-Management)      |
 | KI-Beschleuniger | Hailo-8L (13 TOPS)       | Edge-KI-Chip (Mobileye)        |
 | Kamera           | IMX296 Global Shutter    | ADAS-Frontkamera               |

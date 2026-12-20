@@ -123,7 +123,6 @@ cd amr/docker/
 Vor dem Start muessen die seriellen Schnittstellen frei sein. Andere Dienste duerfen die Geraete `/dev/amr_drive` und `/dev/amr_sensor` nicht belegen.
 
 ```bash
-sudo systemctl stop embedded-bridge.service
 sudo fuser -v /dev/amr_drive /dev/amr_sensor
 
 ```
@@ -457,11 +456,11 @@ cd amr/docker/
 
 ## 9. Batteriemanagement und Stromversorgung
 
-Wie wird das System vor einer schaedlichen Tiefenentladung geschuetzt? Die Stromversorgung basiert auf einem 3S1P-Li-Ion-Akkupack. Der Sensor-Knoten ueberwacht die Zellspannung kontinuierlich ueber den INA260-Sensor.
+Wie wird das System vor einer schaedlichen Tiefenentladung geschuetzt? Die Stromversorgung basiert auf einem 3S1P-Li-Ion-Akkupack. Der Sensor-Knoten ueberwacht die Packspannung (nicht die einzelnen Zellen) kontinuierlich ueber den INA260-Sensor.
 
 * **Betriebsgrenzen:** Die maximale Ladespannung betraegt 12,60 V.
 * **Sicherheitsabschaltung (Motor-Shutdown):** Faellt die Spannung unter den Schwellenwert von 9,5 V, stoppt der Drive-Knoten die Motorversorgung automatisch, um unkontrolliertes Fahrverhalten zu verhindern.
-* **System-Cutoff:** Ein System-Shutdown erfolgt bei 9,0 V. Das BMS trennt den Akku bei 7,5 V (BMS-Disconnect). Das System muss vor Erreichen dieser Schwellen manuell heruntergefahren und der Akku geladen werden.
+* **Kein BMS und kein automatischer System-Shutdown:** Unterhalb der Motorabschaltung trennt nichts den Akku; Pi 5, Wandler und Motortreiber entladen die Zellen weiter bis zur Tiefentladung. Der Wandler des Pi 5 schaltet erst unter 8 V ab, ohne den Pi 5 herunterzufahren. Nach der Motorabschaltung den Pi 5 daher von Hand herunterfahren, den Hauptschalter ausschalten und den Akku laden; auch nach jedem Betrieb den Hauptschalter ausschalten. Die Benutzeroberflaeche zeigt die Packspannung unter 10,5 V gelb und unter 9,5 V rot.
 * **Ueberwachung:** Die aktuelle Akkuspannung wird mit 2 Hz auf dem Topic `/battery` publiziert.
 
 Zur manuellen Abfrage der Batteriespannung waehrend des Betriebs:

@@ -12,9 +12,9 @@ Echtzeit-Firmware fuer die Umgebungssensorik, IMU, Batterieueberwachung und Serv
 | IMU | MPU6050 (GY-521) | I2C 0x68 (AD0=GND) |
 | Leistungsmonitor | INA260 | I2C 0x40 (A0=GND, A1=GND) |
 | Servo-PWM | PCA9685 (16-Kanal) | I2C 0x41 (A0-Loetbruecke geschlossen) |
-| Servos | MG996R (Pan, Kanal 0) + MG90S (Tilt, Kanal 1) | PCA9685 PWM-Ausgaenge |
+| Servos | 2 x MG996R (Pan Kanal 0, Tilt Kanal 1) | PCA9685 PWM-Ausgaenge |
 | CAN-Transceiver | SN65HVD230 (3.3 V) | GPIO 43 TX / GPIO 44 RX |
-| Akku | Samsung INR18650-35E 3S1P (10.8 V nom., 3.35 Ah) | Ueberwacht via INA260 |
+| Akku | Samsung INR18650-35E 3S1P (11.1 V nom., 3.35 Ah) | Ueberwacht via INA260 |
 
 Pin-Belegung und alle Sensorparameter sind in `include/config_sensors.h` definiert.
 
@@ -170,19 +170,17 @@ Alle Parameter in C++-Namespaces mit `inline constexpr` und `static_assert` Comp
 | Parameter | Namespace | Wert | Beschreibung |
 |---|---|---|---|
 | `pack_charge_max_v` | `amr::battery` | 12.60 V | 3S Ladeschlussspannung |
-| `threshold_warning_v` | `amr::battery` | 10.0 V | Stufe 1: Soft-Warnung |
-| `threshold_motor_shutdown_v` | `amr::battery` | 9.5 V | Stufe 2: Motoren + Servos aus |
-| `threshold_system_shutdown_v` | `amr::battery` | 9.0 V | Stufe 3: System-Shutdown |
-| `threshold_bms_disconnect_v` | `amr::battery` | 7.5 V | Stufe 4: BMS trennt Last |
+| `threshold_motor_shutdown_v` | `amr::battery` | 9.5 V | Motoren + Servos aus |
+| `soc_empty_v` | `amr::battery` | 7.5 V | SOC 0 % (nur Rechengroesse, keine Abschaltung) |
 | `threshold_hysteresis_v` | `amr::battery` | 0.3 V | Wiedereinschalt-Hysterese |
 | `capacity_design_ah` | `amr::battery` | 3.35 Ah | Design-Kapazitaet |
 | `fuse_rating_a` | `amr::battery` | 10 A | KFZ-Flachsicherung |
 
-SOC-Schaetzung via linearer Interpolation zwischen BMS-Disconnect (0%) und Ladeschluss (100%).
+SOC-Schaetzung via linearer Interpolation zwischen `soc_empty_v` (0 %) und `pack_charge_max_v` (100 %).
 
-Unterspannungs-Kaskade: Bei < 9.5 V werden `/battery_shutdown` (true) publiziert und Servos via `allOff()` abgeschaltet. Erholung bei > 9.8 V (Hysterese 0.3 V) reaktiviert Servos via `clearAllOff()`.
+Unterspannungsschutz: Bei < 9.5 V werden `/battery_shutdown` (true) publiziert, CAN 0x141 gesendet und Servos via `allOff()` abgeschaltet; der Drive-Knoten stoppt daraufhin die Motoren. Erholung bei > 9.8 V (Hysterese 0.3 V) reaktiviert Servos via `clearAllOff()`. Eine Warnstufe, einen System-Shutdown und ein BMS gibt es nicht (SIA-09, OP-13 in `docs/anforderungsliste-L1.md`); unterhalb von 9.5 V trennt nichts den Akku.
 
-### Servo (PCA9685 + MG996R/MG90S)
+### Servo (PCA9685 + 2 x MG996R)
 
 | Parameter | Namespace | Wert | Beschreibung |
 |---|---|---|---|
@@ -202,7 +200,7 @@ Servo-I2C-Writes laufen auf Core 0 (`loop()`, 10 Hz Polling mit 3x Retry auf `i2
 | Mechanismus | Beschreibung |
 |---|---|
 | **Inter-Core Watchdog** | Core 0 ueberwacht `core1_heartbeat`, LED Dauer-An bei 50 Misses |
-| **Batterie-Kaskade** | 4-stufig: Warnung --> Motor-Shutdown --> System-Shutdown --> BMS-Disconnect |
+| **Unterspannungsschutz** | < 9.5 V: Servos aus, `/battery_shutdown` und CAN 0x141 an den Drive-Knoten (Motoren aus), Freigabe ab 9.8 V; darunter keine weitere Abschaltung (kein BMS verbaut, OP-13) |
 | **Servo-Notaus** | `allOff()` bei Unterspannung (via `deferred_servo_power` Cross-Core) |
 | **I2C-Contention-Zaehler** | Zaehlt fehlgeschlagene Mutex-Acquires fuer Diagnose (IMU + Servo getrennt) |
 | **Servo-Diagnostik via CAN** | Heartbeat 0x1F0 meldet I2C-Fehler und Servo-Write-Erfolge (8 Bytes) |

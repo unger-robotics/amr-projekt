@@ -15,7 +15,7 @@ Die **AMR-Plattform** (Autonomous Mobile Robot) ist ein offenes Robotik-Projekt,
 | **Sensorik** | RPLIDAR A1 (360 Grad LiDAR), MPU-6050 (IMU), IR-Cliff, HC-SR04 |
 | **KI-Beschleuniger** | Hailo-8L (13 TOPS) |
 | **Kamera** | Pan/Tilt mit TowerPro MG996R Servos |
-| **Akku** | 3S Li-Ion (Samsung INR18650-35E, 10.8 V, 3.35 Ah) |
+| **Akku** | 3S Li-Ion (Samsung INR18650-35E, 11.1 V, 3.35 Ah) |
 | **Rechner** | Raspberry Pi 5 (8 GB), ROS 2 Jazzy im Docker |
 | **MCU** | 2x Seeed XIAO ESP32-S3 (FreeRTOS + micro-ROS) |
 

@@ -4,8 +4,8 @@
 # Bietet deterministisches USB-Mapping fuer ESP32-S3 Controller via Seriennummer.
 #
 # Erstellt stabile Device-Symlinks:
-#   /dev/amr_drive  -> Drive-Node (Motoren, PID, Odometrie, IMU, Batterie, Servo)
-#   /dev/amr_sensor -> Sensor-Node (Ultraschall HC-SR04, Cliff-Erkennung MH-B)
+#   /dev/amr_drive  -> Drive-Node (Motoren, PID, Odometrie, LED)
+#   /dev/amr_sensor -> Sensor-Node (Ultraschall HC-SR04, Cliff MH-B, IMU, Batterie, Servo)
 #   /dev/amr_lidar  -> RPLIDAR A1
 #
 # Verwendung:
@@ -73,10 +73,10 @@ echo "Schritt 4: Schreibe $UDEV_FILE ..."
 cat > "$UDEV_FILE" << EOF
 # AMR ESP32-S3 Controller Mapping (Automatisch generiert von udev_setup.sh)
 
-# ESP32-S3 #1 Drive-Node (Motoren, PID, Odometrie, IMU, Batterie, Servo)
+# ESP32-S3 #1 Drive-Node (Motoren, PID, Odometrie, LED)
 SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="1001", ATTRS{serial}=="$DRIVE_SERIAL", SYMLINK+="amr_drive", MODE="0666"
 
-# ESP32-S3 #2 Sensor-Node (Ultraschall HC-SR04, Cliff-Erkennung MH-B)
+# ESP32-S3 #2 Sensor-Node (Ultraschall HC-SR04, Cliff MH-B, IMU, Batterie, Servo)
 SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="1001", ATTRS{serial}=="$SENSOR_SERIAL", SYMLINK+="amr_sensor", MODE="0666"
 
 # RPLIDAR A1 (CP2102 USB-Serial)
