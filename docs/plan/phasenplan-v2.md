@@ -1,4 +1,4 @@
-# Phasenplan v2.2 – Ausbau nach VDI 2206 in zwei Makrozyklen
+# Phasenplan v2.3 – Ausbau nach VDI 2206 in zwei Makrozyklen
 
 ## Kopfbereich
 
@@ -6,10 +6,10 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Phasenplan (Ausbauplan) nach VDI 2206, zwei Makrozyklen |
-| Version | 2.2 (Entwurf) |
-| Datum | 2026-09-03 |
+| Version | 2.3 (Entwurf) |
+| Datum | 2026-12-20 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Ersetzt | Phasenplan v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
+| Ersetzt | Phasenplan v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
 | Bezugsdokumente | Anforderungsliste L1 v1.0 (2026-03-22), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
 | Projektfragen | PF1 (Echtzeitarchitektur), PF2 (Navigationsgenauigkeit), PF3 (Bedien- und Leitstandsebene, intelligente Interaktion); Zuordnung fuer Makrozyklus 2 offen (D-04) |
 
@@ -67,6 +67,12 @@ Nicht Teil dieses Dokuments: Ergebnisse von K0 und K1 (unveraendert gueltig), In
 | 4 | Zykluszeit 0x200/0x201 = 50 ms | 40 ms (2 Ticks des 50-Hz-Reglers, 25 Hz) | Fahrkern sendet tick-quantisiert im 40/60-ms-Wechsel; 50 ms sind 2,5 Ticks und nicht einhaltbar |
 | 5 | — | Regel: Zykluszeiten in der DBC sind ganzzahlige Vielfache des Sender-Ticks; T-09 prueft das | DBC darf keinen Takt versprechen, den die Firmware nicht halten kann |
 | 6 | MCP2518FD "zu beschaffen" | 1 Modul, nur am Pi; ESP32 bleiben bei TWAI + SN65HVD230 | Ueberlauf nur am Pi-Empfaenger; Pinbudget und Bestandsfirmware verbieten SPI-Controller an den ECUs |
+
+### 1.4 Aenderungen v2.2 → v2.3 (Supportende ROS 2 Humble, 2026-12-20)
+
+| Nr. | v2.2 | v2.3 | Grund |
+| --- | --- | --- | --- |
+| 1 | Supportende Humble nicht eingeplant | Wartungspaket WP-J (Migration nach Jazzy) als Randbedingung 2.5, Abschluss vor Mai 2027 | Humble-Support endet im Mai 2027, Jazzy im Mai 2029; der Wechsel betrifft Image und Firmware beider Knoten gleichzeitig |
 
 ## 2 Begriffe, Annahmen, Randbedingungen
 
@@ -132,6 +138,17 @@ Pinbudget XIAO ESP32-S3 (11 GPIO am Header, Funktionszaehlung aus der Doku, A6):
 | Radar-ECU (neu) | SPI SCK/MISO/MOSI/CS + IRQ, TWAI TX/RX, optional Debug-UART TX/RX (D-08) | 7/11 (9 mit UART) |
 
 Schluss: K2, S-A (vorher) und K7 starten mit dem Bestand. Der MCP2518FD ist die einzige Beschaffung vor G1. Radar und dritter XIAO werden erst fuer S-B/K10 gebraucht; MZ1 und K7–K9 laufen vollstaendig ohne sie.
+
+### 2.5 Plattform: Supportende ROS 2 Humble (Wartungspaket WP-J)
+
+| Feld | Inhalt |
+| --- | --- |
+| Anlass | ROS 2 Humble erreicht im Mai 2027 das Supportende; Jazzy (Ubuntu 24.04, Python 3.12) wird bis Mai 2029 unterstuetzt |
+| Einordnung | Wartungspaket ausserhalb der Makrozyklen: keine neue Anforderung, Nachweis der bestehenden Schwellwerte (K0-Referenzwerte, Kapitel 6) auf der neuen Plattform |
+| Umfang | Image `amr-ros2-jazzy` parallel zu Humble, Nav2-Parameter, LiDAR-Treiber, Python-Pakete, Firmware beider Knoten mit `board_microros_distro = jazzy` |
+| Zeitfenster | nach P-CAN2-B und S-A nachher, vor Mai 2027; nicht waehrend einer Messreihe *(Vorschlag, E-J2)* |
+| Wirkung auf K-Pakete | keine Aenderung an DBC, Kommandovertrag oder Stopp-Pfaden; `Twist` bleibt Nachrichtentyp fuer `/cmd_vel`. Messungen vor und nach WP-J sind nur mit Vermerk der Plattform vergleichbar |
+| Dokument | docs/plan/arbeitspaket-jazzy-migration.md (Bruchstellen, Schritte J0–J6, Rueckweg, Abbruchkriterien, Quellen) |
 
 ## 3 Gesamtbild
 
@@ -511,6 +528,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | XENSIV | Infineon, sensor-xensiv-bgt60trxx (GitHub); Datenblatt BGT60TR13C | Treiberbasis Radar-ECU; Band 58–63,5 GHz, 1 TX / 3 RX |
 | ESP-DSP | Espressif ESP-DSP | FFT-Laufzeitprobe in S-B |
 | FW-DOC | docs/firmware/sensors-actuators.md, docs/robot_parameters.md, docs/systemdokumentation.md | CAN-Frame-Raten des Bestands, I2C-Belegung, Servo-Parameter, Pinzaehlung (A6) |
+| WP-J | docs/plan/arbeitspaket-jazzy-migration.md (2026-12-20) | Supportende Humble, Migrationsplan Jazzy (2.5) |
 | WINNER | Winner et al., Handbuch Assistiertes und Automatisiertes Fahren, 4. Aufl. 2024 | Funktionskette (A4, Kapitel nicht verifiziert) |
 
 Nicht aus Quellen, sondern Vorschlag dieses Dokuments: Schwellwerte mit Kennzeichnung *(Vorschlag)*, die Faustregel 30 % Buslast, die Gate-Struktur G0–G4, die Radar-Konfiguration in S-B, das Objektframe-Layout und die BA-05-Hypothese (D-09).
