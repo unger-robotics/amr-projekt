@@ -6,11 +6,11 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Arbeitspaket (Planung), Wartung nach docs/update_strategy.md, Schicht 3 (Docker/ROS 2) und Schicht 4 (Toolchain) |
-| Version | 1.0 (Entwurf) |
+| Version | 1.1 (Entwurf, Entscheidungen E-J1 bis E-J5 getroffen) |
 | Datum | 2026-12-20 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Status | Planung; nichts installiert, nichts geflasht |
-| Einordnung | docs/plan/phasenplan-v2.md, Abschnitt 2.5 (Wartungspaket ausserhalb der Makrozyklen, Abschluss vor Mai 2027) |
+| Status | Planung; Entscheidungen Jan 2026-12-20 (Abschnitt 6); nichts installiert, nichts geflasht |
+| Einordnung | docs/plan/phasenplan-v2.md, Abschnitt 2.5 (Wartungspaket ausserhalb der Makrozyklen, vor K3) |
 | Ausgangsstand | Image `amr-ros2-humble:latest` vom 19.12.2026 (Ubuntu 22.04, Python 3.10, Nav2 1.1.20), Firmware beider Knoten mit `board_microros_distro = humble`, `espressif32@6.13.0`, `micro_ros_platformio#cfee17f` |
 | Quellen | Abschnitt 8; alle Abrufe am 2026-12-20. Aussagen ohne Quellenangabe sind Befunde aus dem Repository oder als *(Vorschlag)* gekennzeichnet |
 
@@ -104,7 +104,7 @@ Quelle: Release-Tags im Repository `ros2-gbp/rplidar_ros-release`, `CMakeLists.t
 ### 3.5 NumPy, cv_bridge und pip
 
 - `ros-jazzy-cv-bridge` haengt an den Systempaketen `python3-numpy` (Ubuntu 24.04: 1.26.4) und `python3-opencv` (4.6.0) [Q6], [Q12]. Der Pin `numpy<2` bleibt deshalb noetig.
-- Ubuntu 24.04 kennzeichnet das System-Python als extern verwaltet (`/usr/lib/python3.12/EXTERNALLY-MANAGED` in `libpython3.12-stdlib`, [Q7]). Ein `pip3 install` wie im heutigen Dockerfile bricht dort ab. Optionen: `--break-system-packages` im Container (Image ist Wegwerf-Umgebung) oder virtuelle Umgebung mit `--system-site-packages`, damit `rclpy` und `cv_bridge` sichtbar bleiben. Entscheidung E-J3.
+- Ubuntu 24.04 kennzeichnet das System-Python als extern verwaltet (`/usr/lib/python3.12/EXTERNALLY-MANAGED` in `libpython3.12-stdlib`, [Q7]). Ein `pip3 install` wie im heutigen Dockerfile bricht dort ab. Optionen: `--break-system-packages` im Container (Image ist Wegwerf-Umgebung) oder virtuelle Umgebung mit `--system-site-packages`, damit `rclpy` und `cv_bridge` sichtbar bleiben. Entschieden (E-J3): virtuelle Umgebung mit `--system-site-packages`. In J1 zu klaeren: welcher Interpreter in den Startskripten der `my_bot`-Knoten steht (`colcon build` legt sie mit dem Interpreter an, mit dem es laeuft) und wie `entrypoint.sh` und `run.sh` die Umgebung aktivieren; der Pin `numpy<2` gilt im venv weiter, damit pip das System-NumPy nicht ueberdeckt.
 
 ### 3.6 Sprachschnittstelle
 
@@ -167,7 +167,7 @@ Einordnung im V-Modell: J0 Systementwurf (Schnittstellen unveraendert, Plattform
 | RJ4 | openwakeword unter Python 3.12 nicht lauffaehig | Wake-Word-Modus fehlt | `--no-deps`-Weg; sonst Sprachsteuerung ohne Wake-Word bis zu einem Ersatz |
 | RJ5 | google-genai 3.x aendert API | Szenenanalyse, Gemini-STT | Aufruftest in J1 mit Schluessel aus der Umgebung |
 | RJ6 | Referenzaufnahmen (rosbag2 aus Humble) unter Jazzy nicht abspielbar | J1 ohne Datengrundlage | vor J1 mit einer Aufnahme pruefen; sonst J1 nur mit Hochlauftest |
-| RJ7 | Zusammenfall mit einer Messkampagne (z. B. P-CAN2-B, S-A nachher) | zwei geaenderte Groessen in einer Messung | WP-J nicht waehrend einer Messreihe (E-J2) |
+| RJ7 | WP-J liegt vor P-CAN2-B (E-J2): zwischen Teil A und Teil B wechseln Plattform und Controller | Vorher-Nachher-Vergleich mit zwei geaenderten Groessen | Brueckenmessung Profil A1 (`s_a_vorher.sh`, 600 s) auf dem MCP2515 vor und nach WP-J; Teil B vergleicht gegen die letzte Brueckenmessung |
 | RJ8 | Discovery-Verhalten aendert sich (abgekuendigte Variable) | Isolation der Wiedergabe nicht mehr gegeben | Isolation in J1 nachweisen, bevor eine Aufnahme abgespielt wird |
 
 ### 5.3 Abbruchkriterien
@@ -180,13 +180,15 @@ Einordnung im V-Modell: J0 Systementwurf (Schnittstellen unveraendert, Plattform
 
 ## 6 Entscheidungen und offene Fragen
 
-| ID | Frage | Optionen | Empfehlung |
-| --- | --- | --- | --- |
-| E-J1 | Zieldistribution | (a) Jazzy; (b) Lyrical | (a): alle Pakete fuer arm64 vorhanden, `Twist` bleibt Standard; Lyrical ohne `rplidar_ros`-Release (Abschnitt 1) |
-| E-J2 | Zeitfenster | (a) vor K3; (b) nach P-CAN2-B und S-A nachher, vor Mai 2027; (c) nach Mai 2027 | (b): Vorher-Nachher-Messungen laufen auf demselben Stack; Supportende wird eingehalten |
-| E-J3 | Python-Pakete im Container | (a) `pip --break-system-packages`; (b) venv mit `--system-site-packages` | offen; (a) ist naeher am heutigen Dockerfile |
-| E-J4 | `collision_monitor` und `docking_server` aus `navigation_launch.py` | (a) konfigurieren; (b) eigene Launch-Datei ohne diese Knoten | (b) fuer WP-J; (a) als vierter Stopp-Pfad ist eine Architekturentscheidung ausserhalb von WP-J |
-| E-J5 | Middleware | (a) Fast DDS wie heute; (b) Cyclone DDS | (a): nur eine geaenderte Groesse |
+| ID | Frage | Optionen | Empfehlung | Entscheidung (Jan, 2026-12-20) |
+| --- | --- | --- | --- | --- |
+| E-J1 | Zieldistribution | (a) Jazzy; (b) Lyrical | (a): alle Pakete fuer arm64 vorhanden, `Twist` bleibt Standard; Lyrical ohne `rplidar_ros`-Release (Abschnitt 1) | (a) Jazzy |
+| E-J2 | Zeitfenster | (a) vor K3; (b) nach P-CAN2-B und S-A nachher, vor Mai 2027; (c) nach Mai 2027 | (b): Vorher-Nachher-Messungen laufen auf demselben Stack; Supportende wird eingehalten | (a) vor K3; Folge: Brueckenmessungen nach RJ7 |
+| E-J3 | Python-Pakete im Container | (a) `pip --break-system-packages`; (b) venv mit `--system-site-packages` | offen; (a) ist naeher am heutigen Dockerfile | (b) venv mit `--system-site-packages` (Abschnitt 3.5) |
+| E-J4 | `collision_monitor` und `docking_server` aus `navigation_launch.py` | (a) konfigurieren; (b) eigene Launch-Datei ohne diese Knoten | (b) fuer WP-J; (a) als vierter Stopp-Pfad ist eine Architekturentscheidung ausserhalb von WP-J | (b) eigene Launch-Datei; gilt auch fuer `route_server` |
+| E-J5 | Middleware | (a) Fast DDS wie heute; (b) Cyclone DDS | (a): nur eine geaenderte Groesse | (a) Fast DDS |
+
+Folge aus E-J2 fuer die Messreihe P-CAN2: Teil A lief mit Kernel 6.12.62, Image vom 03.04.2026 und Firmware vom 03.04.2026. Vor Teil B wechseln Kernel (19.12.2026), Image (19.12.2026), Firmware-Build (micro-ROS-Bibliothek, Quelltext unveraendert) und mit WP-J die Plattform. Damit Teil B den Controllertausch allein bewertet, laeuft Profil A1 als Brueckenmessung auf dem MCP2515 nach dem Flashen der Humble-Firmware vom 19.12.2026 und erneut nach WP-J (`validation/P-CAN2/P-CAN2-B.md`).
 
 Offene Fragen:
 

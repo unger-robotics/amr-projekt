@@ -72,7 +72,7 @@ Nicht Teil dieses Dokuments: Ergebnisse von K0 und K1 (unveraendert gueltig), In
 
 | Nr. | v2.2 | v2.3 | Grund |
 | --- | --- | --- | --- |
-| 1 | Supportende Humble nicht eingeplant | Wartungspaket WP-J (Migration nach Jazzy) als Randbedingung 2.5, Abschluss vor Mai 2027 | Humble-Support endet im Mai 2027, Jazzy im Mai 2029; der Wechsel betrifft Image und Firmware beider Knoten gleichzeitig |
+| 1 | Supportende Humble nicht eingeplant | Wartungspaket WP-J (Migration nach Jazzy) als Randbedingung 2.5, vor K3 (E-J2) | Humble-Support endet im Mai 2027, Jazzy im Mai 2029; der Wechsel betrifft Image und Firmware beider Knoten gleichzeitig |
 
 ## 2 Begriffe, Annahmen, Randbedingungen
 
@@ -146,7 +146,7 @@ Schluss: K2, S-A (vorher) und K7 starten mit dem Bestand. Der MCP2518FD ist die 
 | Anlass | ROS 2 Humble erreicht im Mai 2027 das Supportende; Jazzy (Ubuntu 24.04, Python 3.12) wird bis Mai 2029 unterstuetzt |
 | Einordnung | Wartungspaket ausserhalb der Makrozyklen: keine neue Anforderung, Nachweis der bestehenden Schwellwerte (K0-Referenzwerte, Kapitel 6) auf der neuen Plattform |
 | Umfang | Image `amr-ros2-jazzy` parallel zu Humble, Nav2-Parameter, LiDAR-Treiber, Python-Pakete, Firmware beider Knoten mit `board_microros_distro = jazzy` |
-| Zeitfenster | nach P-CAN2-B und S-A nachher, vor Mai 2027; nicht waehrend einer Messreihe *(Vorschlag, E-J2)* |
+| Zeitfenster | vor K3 (Entscheidung E-J2, 2026-12-20); Brueckenmessung Profil A1 auf dem MCP2515 vor und nach WP-J, damit P-CAN2-B den Controllertausch allein bewertet |
 | Wirkung auf K-Pakete | keine Aenderung an DBC, Kommandovertrag oder Stopp-Pfaden; `Twist` bleibt Nachrichtentyp fuer `/cmd_vel`. Messungen vor und nach WP-J sind nur mit Vermerk der Plattform vergleichbar |
 | Dokument | docs/plan/arbeitspaket-jazzy-migration.md (Bruchstellen, Schritte J0–J6, Rueckweg, Abbruchkriterien, Quellen) |
 
