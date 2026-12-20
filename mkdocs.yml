@@ -170,6 +170,7 @@ nav:
       - Anforderungsliste: anforderungsliste-L1.md
       - Qualitätsprüfungen: quality_checks.md
   - Referenz:
+      - Hardware und Software: reference/hardware-software.md
       - Glossar: reference/glossary.md
       - Quellenverzeichnis: reference/bibliography.md
       - Schreibstil: projektarbeit_style.md
