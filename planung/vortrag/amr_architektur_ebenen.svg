@@ -16,7 +16,7 @@
     <rect width="800" height="100" class="layer" />
     <text x="20" y="30" class="layer-title">L0: Energy &amp; Power Routing</text>
 
-    <rect x="50" y="50" width="150" height="30" class="node"/><text x="125" y="70" class="node-text">3S Li-Ion (30 Wh)</text>
+    <rect x="50" y="50" width="150" height="30" class="node"/><text x="125" y="70" class="node-text">3S Li-Ion (36 Wh)</text>
     <rect x="250" y="50" width="150" height="30" class="node"/><text x="325" y="70" class="node-text">12V Raw Bus</text>
     <rect x="450" y="50" width="120" height="30" class="node"/><text x="510" y="70" class="node-text">5V IP68 Buck</text>
     <rect x="620" y="50" width="120" height="30" class="node"/><text x="680" y="70" class="node-text">6V Pololu Buck</text>

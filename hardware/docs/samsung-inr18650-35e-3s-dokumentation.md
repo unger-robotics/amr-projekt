@@ -2,7 +2,8 @@
 
 > **Technische Dokumentation** – Samsung SDI Spec. No. INR18650-35E, Version 1.1  
 > Zellchemie: LiNiCoAlO₂ (NCA) | Bauform: 18650 (zylindrisch)  
-> Quelle: [Samsung SDI Datenblatt](https://www.orbtronic.com/content/samsung-35e-datasheet-inr18650-35e.pdf)
+> Quelle: [Samsung SDI Datenblatt](https://www.orbtronic.com/content/samsung-35e-datasheet-inr18650-35e.pdf)  
+> Abgleich am 20.12.2026 gegen Ver. 1.1 vom 09.07.2015 (Nennspannung 3,60 V, Minimalkapazitaet 3.350 mAh, Lade-/Entladeschluss 4,2 V/2,65 V); lokale Kopie `hardware/datasheet/samsung-inr18650-35e-v1.1.pdf`, per `.gitignore` nicht im Repository
 
 ---
 
