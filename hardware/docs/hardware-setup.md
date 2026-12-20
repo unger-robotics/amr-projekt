@@ -430,7 +430,7 @@ Aktorik-Tests (Raeder drehen, Servos bewegen) nur nach ausdruecklicher Freigabe;
 
 ## 11) Firmware-relevante Hardware-Parameter (aus `config_drive.h`, `config_sensors.h` und `platformio.ini`)
 
-Diese Werte definieren indirekt Hardware-Annahmen (Tuning/Mechanik). Quelle: `config_drive.h` (v4.0.0) und `config_sensors.h` (v3.0.0); die vollstaendige Liste steht in `docs/robot_parameters.md`.
+Diese Werte definieren indirekt Hardware-Annahmen (Tuning/Mechanik). Quelle: `config_drive.h` (v4.1.0) und `config_sensors.h` (v3.1.0); die vollstaendige Liste steht in `docs/robot_parameters.md`.
 
 ### 11.1 Kinematik und Odometrie (`amr::kinematics`)
 

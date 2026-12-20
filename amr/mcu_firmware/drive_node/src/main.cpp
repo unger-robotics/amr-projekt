@@ -1,8 +1,8 @@
 /**
  * @file main.cpp
  * @brief Hauptprogramm fuer den AMR Drive-Node (ESP32-S3 #1)
- * @version 4.0.0
- * @date 2026-03-04
+ * @version 4.1.0
+ * @date 2026-12-20
  *
  * Dual-Core-Architektur fuer deterministische Motorregelung:
  *

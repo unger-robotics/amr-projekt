@@ -8,7 +8,7 @@ description: >-
 
 ## Zweck
 
-Zentrale Ablage fachlich relevanter Parameter. Alle Werte stammen aus `config_drive.h` (v4.0.0) und `config_sensors.h` (v3.0.0).
+Zentrale Ablage fachlich relevanter Parameter. Alle Werte stammen aus `config_drive.h` (v4.1.0) und `config_sensors.h` (v3.1.0).
 
 ## Kinematik (amr::kinematics)
 

@@ -144,7 +144,7 @@ Die Firmware besteht aus zwei getrennten PlatformIO-Projekten. Jeder ESP32-S3 er
 | Eigenschaft | Drive-Knoten (Fahrkern) | Sensor-Knoten (Sensor- und Sicherheitsbasis) |
 |---|---|---|
 | Verzeichnis | `amr/mcu_firmware/drive_node/` | `amr/mcu_firmware/sensor_node/` |
-| Konfiguration | `include/config_drive.h` (v4.0.0) | `include/config_sensors.h` (v3.0.0) |
+| Konfiguration | `include/config_drive.h` (v4.1.0) | `include/config_sensors.h` (v3.1.0) |
 | udev-Symlink | `/dev/amr_drive` | `/dev/amr_sensor` |
 | Baudrate | 921600 (micro-ROS UART) | 921600 (micro-ROS UART) |
 | Funktion | Motoren, PID, Encoder, Odometrie, LED | IMU, Ultraschall, Cliff, Batterie, Servo |

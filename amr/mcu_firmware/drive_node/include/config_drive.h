@@ -1,8 +1,8 @@
 /**
  * @file config_drive.h
  * @brief Zentrale Konfiguration fuer AMR Drive-Node (ESP32-S3 #1 - Antriebsebene)
- * @version 4.0.0
- * @date 2026-03-04
+ * @version 4.1.0
+ * @date 2026-12-20
  *
  * @note HINWEIS: Die aktuelle Kommunikation zwischen dem Raspberry Pi 5,
  * dem ESP32-S3 #1 (Drive Node) und dem ESP32-S3 #2 (Sensor Node) erfolgt

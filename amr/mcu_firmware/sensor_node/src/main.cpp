@@ -1,8 +1,8 @@
 /**
  * @file main.cpp
  * @brief Hauptprogramm fuer den AMR Sensor-Node (ESP32-S3 #2)
- * @version 2.2.0
- * @date 2026-03-17
+ * @version 2.3.0
+ * @date 2026-12-20
  *
  * Dual-Core-Architektur fuer Sensorik + I2C-Geraete (IMU, Batterie, Servo):
  *

@@ -36,7 +36,7 @@ Der Akku hat diese Schwellen: Motorabschaltung bei 9,5 V (Rueckkehr ab 9,8 V), E
 | ROS 2 | **Jazzy Jalisco** (Support bis Mai 2029), Image `ros:jazzy-ros-base` per Digest festgelegt, Ubuntu 24.04, Python 3.12, Fast DDS |
 | ROS-Pakete | Nav2 1.3.14, SLAM Toolbox 2.8.5 (Lifecycle-Knoten), rplidar_ros 2.1.0, v4l2_camera 0.7.3, cv_bridge 4.1.0, RViz2 14.1.24 |
 | micro-ROS | Agent aus dem Zweig `jazzy` (aus dem Quellcode gebaut), `micro_ros_platformio` auf Commit `cfee17f`, Transport seriell mit 921600 Baud |
-| Firmware | PlatformIO `espressif32@6.13.0`, Arduino-Framework, C++17; `config_drive.h` v4.0.0, `config_sensors.h` v3.0.0 |
+| Firmware | PlatformIO `espressif32@6.13.0`, Arduino-Framework, C++17; `config_drive.h` v4.1.0, `config_sensors.h` v3.1.0 |
 | Python im Container | venv `/opt/amr_venv` mit `numpy<2` (NumPy 1.26.4), OpenCV 4.6.0, openwakeword 0.6.0, faster-whisper, google-genai, python-can, gTTS |
 | KI-Dienste | Hailo-8L mit HailoRT, Gemini `gemini-2.5-flash` (Standard), gTTS |
 | Benutzeroberflaeche | React 19.2, TypeScript 5.9, Vite 7.3, Tailwind CSS 4.2, Zustand 5, ESLint 9 |

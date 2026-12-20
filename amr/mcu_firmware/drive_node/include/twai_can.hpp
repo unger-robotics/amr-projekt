@@ -1,7 +1,8 @@
 /**
  * @file twai_can.hpp
  * @brief TWAI (CAN 2.0B) Treiber fuer AMR Drive-Node
- * @version 1.0.0
+ * @version 1.1.0
+ * @date 2026-03-31
  *
  * Sendet Antriebs-Daten parallel zu micro-ROS via CAN-Bus (SN65HVD230).
  * Fire-and-forget: CAN-Fehler sind nicht fatal, micro-ROS bleibt primaer.

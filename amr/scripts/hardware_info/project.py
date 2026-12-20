@@ -156,7 +156,7 @@ def collect_project_info() -> dict[str, Any]:
     if config_h_path:
         try:
             content = config_h_path.read_text()
-            # inline constexpr Werte extrahieren (config_drive.h v4.0.0)
+            # inline constexpr Werte extrahieren (config_drive.h v4.1.0)
             define_patterns = {
                 "wheel_diameter": r"constexpr\s+float\s+wheel_diameter\s*=\s*([\d.]+)f?",
                 "wheel_base": r"constexpr\s+float\s+wheel_base\s*=\s*([\d.]+)f?",
