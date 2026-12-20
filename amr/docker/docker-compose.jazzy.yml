@@ -1,0 +1,111 @@
+# =============================================================================
+# Docker Compose fuer ROS 2 Jazzy auf Raspberry Pi 5 - Arbeitspaket WP-J
+#
+# Stand J0: Entwurf, noch nicht gebaut. Gleiche Geraete, gleiches Host-Netz
+# und gleiche Domain wie docker-compose.yml (Humble); daher laeuft immer nur
+# einer der beiden Container. run.sh und verify.sh waehlen diese Datei mit
+# AMR_STACK=jazzy und brechen ab, wenn der andere Container laeuft.
+#
+# Verwendung (Pi, ab J3):
+#   docker compose -f docker-compose.jazzy.yml build    # Image amr-ros2-jazzy
+#   AMR_STACK=jazzy ./verify.sh
+#   AMR_STACK=jazzy ./run.sh ros2 launch my_bot full_stack.launch.py ...
+#
+# Discovery wie Humble (Host-Netz, ROS_DOMAIN_ID=0); eine Einschraenkung
+# uebernimmt WP-J aus dem Sicherheitsauftrag, nicht eigenstaendig (3.4).
+# Entwicklung ohne Roboter: docker-compose.dev-jazzy.yml
+# =============================================================================
+
+# Eigener Projektname: getrennt vom Projekt "docker" des Humble-Containers
+name: amr-jazzy
+
+services:
+  amr:
+    build:
+      context: ../..
+      dockerfile: amr/docker/Dockerfile.jazzy
+    image: amr-ros2-jazzy:latest
+    container_name: amr_ros2_jazzy
+
+    # Host-Netzwerk fuer ROS2 DDS Multicast Discovery
+    network_mode: host
+
+    # Hardware-Zugriff
+    privileged: true
+
+    # Dynamisch eingesteckte USB-Geraete auf Cgroup-Ebene erlauben
+    device_cgroup_rules:
+      - 'c 166:* rmw'   # ttyACM (USB-CDC)
+      - 'c 188:* rmw'   # ttyUSB (CP2102)
+      - 'c 81:* rmw'    # video4linux
+      - 'c 116:* rmw'   # ALSA Sound
+
+    # Explizites Mapping der Hardware-Pfade in den Container
+    devices:
+      - "/dev/amr_drive:/dev/amr_drive"     # ESP32-S3 #1 (Antrieb)
+      - "/dev/amr_sensor:/dev/amr_sensor"   # ESP32-S3 #2 (Sensorik)
+      - "/dev/ttyUSB0:/dev/ttyUSB0"         # RPLIDAR A1
+      - "/dev/snd:/dev/snd"                 # I2S Audio-Ausgabe (MAX98357A)
+
+    volumes:
+      # ROS2 Workspace (read-write fuer colcon build); ganzes src/, damit
+      # weitere Pakete (ab K7) ohne Aenderung dieser Datei gebaut werden
+      - ../pi5/ros2_ws/src:/ros2_ws/src:rw
+
+      # Validierungsskripte (read-only)
+      - ../scripts:/amr_scripts:ro
+      - ../scripts:/scripts:ro
+
+      # Hardware-Konfiguration (read-only)
+      - ../../hardware:/hardware:ro
+
+      # MCU-Firmware (read-only): baseline_snapshot liest die Firmware-Versionen
+      # aus config_drive.h / config_sensors.h. Schreibzugriff wird erst in
+      # Paket K2 benoetigt, wenn der DBC-Generator can_signals_generated.h
+      # erzeugt; bis dahin bleibt der Firmwarebaum aus dem Container heraus
+      # unveraenderbar.
+      - ../mcu_firmware:/mcu_firmware:ro
+
+      # TLS-Zertifikate fuer Dashboard HTTPS/WSS (mkcert)
+      - ../../dashboard:/dashboard:ro
+
+      # ALSA softvol-Konfiguration (Software-Lautstaerke fuer MAX98357A)
+      - ./asound.conf:/etc/asound.conf:ro
+
+      # X11-Socket fuer RViz2
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+
+      # Referenzaufnahmen (rosbag2, K7-V); liegen ausserhalb des Repos.
+      # Verzeichnis vorher als Benutzer anlegen (mkdir -p ~/amr_bags),
+      # sonst legt Docker es mit Eigentuemer root an.
+      - ${HOME}/amr_bags:/amr_bags:rw
+
+      # Eigener Build-Cache (Python 3.12, nicht mit Humble mischen)
+      - jazzy_build:/ros2_ws/build
+      - jazzy_install:/ros2_ws/install
+      - jazzy_log:/ros2_ws/log
+
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - ROS_DOMAIN_ID=0
+      - TERM=xterm-256color
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_VISION_MODEL=${GEMINI_VISION_MODEL:-}
+      - GEMINI_VOICE_MODEL=${GEMINI_VOICE_MODEL:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-}
+      - GEMINI_THINKING_BUDGET=${GEMINI_THINKING_BUDGET:-0}
+      - GEMINI_REQUEST_INTERVAL=${GEMINI_REQUEST_INTERVAL:-}
+      - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY:-}
+      # Standort nur in .env oder Host-Umgebung setzen (oeffentliches Repository);
+      # leer: IP-Geolocation in dashboard_bridge.py
+      - AMR_LOCATION=${AMR_LOCATION:-}
+
+    # Container bleibt interaktiv
+    stdin_open: true
+    tty: true
+
+volumes:
+  jazzy_build:
+  jazzy_install:
+  jazzy_log:

@@ -11,12 +11,19 @@
 #
 # Zweites Terminal in laufendem Container:
 #   ./run.sh exec bash
+#
+# Jazzy-Stack (WP-J, ab J3): AMR_STACK=jazzy ./run.sh ...  (siehe stack_env.sh)
 # =============================================================================
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+
+# Stack-Auswahl: AMR_COMPOSE_FILE, AMR_CONTAINER (Standard humble/amr_ros2)
+# shellcheck source=stack_env.sh
+source "$SCRIPT_DIR/stack_env.sh"
+amr_stack_exclusive
 
 # X11-Zugriff fuer Docker erlauben (falls Display vorhanden)
 if [ -n "$DISPLAY" ]; then
@@ -49,7 +56,7 @@ if [ "$1" = "exec" ]; then
         set -- bash
     fi
     echo "Oeffne Shell im laufenden Container..."
-    exec docker exec -it amr_ros2 /entrypoint.sh "$@"
+    exec docker exec -it "$AMR_CONTAINER" /entrypoint.sh "$@"
 fi
 
 # --- Container sicherstellen (up -d statt run) ---
@@ -63,10 +70,10 @@ _cleanup_ports() {
 }
 
 _ensure_container() {
-    if ! docker ps --format '{{.Names}}' | grep -q '^amr_ros2$'; then
-        echo "Container amr_ros2 wird gestartet..."
+    if ! docker ps --format '{{.Names}}' | grep -q "^${AMR_CONTAINER}\$"; then
+        echo "Container $AMR_CONTAINER wird gestartet..."
         _cleanup_ports
-        docker compose up -d
+        docker compose -f "$AMR_COMPOSE_FILE" up -d
         # udev-Symlinks existieren im Container nicht — manuell anlegen
         sleep 1
         _setup_serial_symlinks
@@ -79,7 +86,7 @@ _setup_serial_symlinks() {
         if [ -L "$dev" ]; then
             target=$(readlink -f "$dev")
             target_name=$(basename "$target")
-            docker exec amr_ros2 ln -sf "/dev/$target_name" "$dev" 2>/dev/null || true
+            docker exec "$AMR_CONTAINER" ln -sf "/dev/$target_name" "$dev" 2>/dev/null || true
         fi
     done
 }
@@ -93,13 +100,13 @@ _setup_serial_symlinks
 # USB-Audio-Geraete wie den ReSpeaker nicht automatisch)
 for snd_dev in /dev/snd/*; do
     name=$(basename "$snd_dev")
-    if ! docker exec amr_ros2 test -e "/dev/snd/$name" 2>/dev/null; then
+    if ! docker exec "$AMR_CONTAINER" test -e "/dev/snd/$name" 2>/dev/null; then
         major=$(stat -c '%t' "$snd_dev" 2>/dev/null) || continue
         minor=$(stat -c '%T' "$snd_dev" 2>/dev/null) || continue
         major_dec=$((16#$major))
         minor_dec=$((16#$minor))
-        docker exec amr_ros2 mknod "/dev/snd/$name" c "$major_dec" "$minor_dec" 2>/dev/null
-        docker exec amr_ros2 chmod 666 "/dev/snd/$name" 2>/dev/null
+        docker exec "$AMR_CONTAINER" mknod "/dev/snd/$name" c "$major_dec" "$minor_dec" 2>/dev/null
+        docker exec "$AMR_CONTAINER" chmod 666 "/dev/snd/$name" 2>/dev/null
     fi
 done
 
@@ -111,8 +118,8 @@ fi
 
 if [ $# -eq 0 ]; then
     echo "Oeffne interaktive Shell im Container..."
-    exec docker exec $DOCKER_FLAGS amr_ros2 /entrypoint.sh bash
+    exec docker exec $DOCKER_FLAGS "$AMR_CONTAINER" /entrypoint.sh bash
 else
     echo "Starte im Container: $*"
-    exec docker exec $DOCKER_FLAGS amr_ros2 /entrypoint.sh "$@"
+    exec docker exec $DOCKER_FLAGS "$AMR_CONTAINER" /entrypoint.sh "$@"
 fi

@@ -1,15 +1,19 @@
 #!/bin/bash
 # =============================================================================
-# Verifikationsskript fuer das ROS2 Humble Docker-Setup
+# Verifikationsskript fuer das ROS-2-Docker-Setup (Humble, Jazzy ab WP-J)
 #
 # Prueft: ROS2-Distribution, Pakete, Device-Zugriff, Workspace-Build, Nodes
-# Verwendung: ./verify.sh
+# Verwendung: ./verify.sh                  (Humble, Betriebsstand)
+#             AMR_STACK=jazzy ./verify.sh  (Jazzy-Variante, siehe stack_env.sh)
 # =============================================================================
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+
+# shellcheck source=stack_env.sh
+source "$SCRIPT_DIR/stack_env.sh"
 
 PASS=0
 FAIL=0
@@ -19,18 +23,18 @@ pass() { echo "[PASS] $1"; PASS=$((PASS + 1)); }
 fail() { echo "[FAIL] $1"; FAIL=$((FAIL + 1)); }
 warn() { echo "[WARN] $1"; WARN=$((WARN + 1)); }
 
-echo "=== ROS2 Humble Docker Verifikation ==="
+echo "=== ROS 2 Docker Verifikation ($AMR_STACK) ==="
 echo ""
 
 # ---------------------------------------------------------------------------
 # 1. Image vorhanden?
 # ---------------------------------------------------------------------------
 echo "--- 1. Docker Image ---"
-if docker images amr-ros2-humble:latest --format '{{.Repository}}' | grep -q amr-ros2-humble; then
-    SIZE=$(docker images amr-ros2-humble:latest --format '{{.Size}}')
-    pass "Image amr-ros2-humble:latest vorhanden ($SIZE)"
+if [ -n "$(docker images -q "$AMR_IMAGE")" ]; then
+    SIZE=$(docker images "$AMR_IMAGE" --format '{{.Size}}')
+    pass "Image $AMR_IMAGE vorhanden ($SIZE)"
 else
-    fail "Image amr-ros2-humble:latest nicht gefunden. Erst 'docker compose build' ausfuehren."
+    fail "Image $AMR_IMAGE nicht gefunden. Erst 'docker compose -f $AMR_COMPOSE_FILE build' ausfuehren."
     echo ""
     echo "=== Abbruch: Image fehlt ==="
     exit 1
@@ -39,7 +43,7 @@ echo ""
 
 # Hilfsfunktion: Befehl im Container ausfuehren
 run_in_container() {
-    docker compose run --rm -T amr "$@" 2>/dev/null
+    docker compose -f "$AMR_COMPOSE_FILE" run --rm -T amr "$@" 2>/dev/null
 }
 
 # ---------------------------------------------------------------------------
@@ -47,10 +51,10 @@ run_in_container() {
 # ---------------------------------------------------------------------------
 echo "--- 2. ROS2 Distribution ---"
 DISTRO=$(run_in_container bash -c 'echo $ROS_DISTRO')
-if [ "$DISTRO" = "humble" ]; then
-    pass "ROS_DISTRO = humble"
+if [ "$DISTRO" = "$AMR_STACK" ]; then
+    pass "ROS_DISTRO = $AMR_STACK"
 else
-    fail "ROS_DISTRO = '$DISTRO' (erwartet: humble)"
+    fail "ROS_DISTRO = '$DISTRO' (erwartet: $AMR_STACK)"
 fi
 echo ""
 

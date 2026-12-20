@@ -6,10 +6,10 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Arbeitspaket (Planung), Wartung nach docs/update_strategy.md, Schicht 3 (Docker/ROS 2) und Schicht 4 (Toolchain) |
-| Version | 1.1 (Entwurf, Entscheidungen E-J1 bis E-J5 getroffen) |
+| Version | 1.2 (Entscheidungen E-J1 bis E-J5 getroffen, J0 erledigt) |
 | Datum | 2026-12-20 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Status | Planung; Entscheidungen Jan 2026-12-20 (Abschnitt 6); nichts installiert, nichts geflasht |
+| Status | J0 erledigt (Abschnitt 4.1); nichts gebaut, nichts installiert, nichts geflasht |
 | Einordnung | docs/plan/phasenplan-v2.md, Abschnitt 2.5 (Wartungspaket ausserhalb der Makrozyklen, vor K3) |
 | Ausgangsstand | Image `amr-ros2-humble:latest` vom 19.12.2026 (Ubuntu 22.04, Python 3.10, Nav2 1.1.20), Firmware beider Knoten mit `board_microros_distro = humble`, `espressif32@6.13.0`, `micro_ros_platformio#cfee17f` |
 | Quellen | Abschnitt 8; alle Abrufe am 2026-12-20. Aussagen ohne Quellenangabe sind Befunde aus dem Repository oder als *(Vorschlag)* gekennzeichnet |
@@ -76,6 +76,7 @@ Befund aus der Tabelle: Vier Pakete verlangen in ihrer neuesten Version Python >
 | N6 | kein Abschnitt `collision_monitor` | Jazzy: `navigation_launch.py` startet zusaetzlich `collision_monitor`, `docking_server` und `route_server` als Lifecycle-Knoten | Parameter ergaenzen oder eigene Launch-Datei ohne diese Knoten. Der Quelltext des `collision_monitor` liest `polygons` ohne Standardwert ("to intentionally cause an error if it will not set"); ohne Parameter scheitert die Konfiguration und mit ihr der Lifecycle-Hochlauf (aus dem Quelltext abgeleitet, im Probelauf bestaetigen) | [Q9] |
 | N7 | Kette Controller -> `velocity_smoother` -> `/cmd_vel` | Jazzy: zusaetzlich `collision_monitor` am Ende der Kette | `SetRemap /cmd_vel -> /nav_cmd_vel` in `full_stack.launch.py` muss auf den letzten Ausgang der Kette wirken; Topic-Graph im Probelauf mit `ros2 topic info -v` belegen | [Q9] |
 | N8 | `use_interpolation` (RPP) | Jazzy: Parameter entfaellt, immer aktiv | nur entfernen, falls gesetzt | [Q8] Iron to Jazzy |
+| N9 | `velocity_smoother` publiziert `cmd_vel_smoothed`; Humble-`navigation_launch.py` leitet es auf `cmd_vel` um | Jazzy: Umleitung entfaellt, `collision_monitor` macht aus `cmd_vel_smoothed` das `cmd_vel`; `behavior_server` sendet ueber `cmd_vel_nav` durch den Smoother | ohne `collision_monitor` (E-J4) `cmd_vel_smoothed` in der eigenen Launch-Datei direkt auf das Ziel-Topic umleiten, sonst erreicht kein Fahrbefehl `/nav_cmd_vel` | [Q9] (J0) |
 
 `use_composition` bleibt in `navigation_launch.py` auch unter Jazzy standardmaessig `False` [Q9]; die Einbindung ueber `IncludeLaunchDescription` aendert sich dadurch nicht.
 
@@ -142,6 +143,38 @@ Einordnung im V-Modell: J0 Systementwurf (Schnittstellen unveraendert, Plattform
 
 **Rueckweg** (jederzeit bis J6): Humble-Firmware flashen (gesicherte `firmware.bin` oder Build aus dem Git-Stand vor WP-J), Container mit `docker-compose.yml` und `amr-ros2-humble:latest` starten. Image-Sicherung per `docker tag`, Firmware-Sicherung mit sha256 im Protokoll. Der Rueckweg braucht einen Flash-Vorgang und ist damit selbst freigabepflichtig.
 
+### 4.1 Stand J0 (2026-12-20)
+
+Alle Aenderungen ohne Build. Der Humble-Pfad bleibt unveraendert: Die Launch-Beschreibung von `full_stack.launch.py` ist unter Humble vor und nach der Aenderung identisch (`ros2 launch -p`, dev-Container, Image `0cac5ef5bf59`); der neue Entrypoint findet im Humble-Image ROS, den micro-ROS-Agenten und die openwakeword-Modelle.
+
+| Datei | Aenderung | Bezug |
+| --- | --- | --- |
+| `amr/docker/Dockerfile.jazzy` (neu) | Basis `ros:jazzy-ros-base@sha256:72ddfbf0…` (Multi-Arch-Index, 20.12.2026); Pakete `ros-jazzy-*`; micro-ROS-Agent aus Zweig `jazzy` mit protokolliertem Commit; venv `/opt/amr_venv` mit `--system-site-packages`, `numpy<2` als `PIP_CONSTRAINT`; openwakeword 0.6.0 mit `--no-deps` plus Laufzeitabhaengigkeiten | 2, 3.5, 3.6, E-J3 |
+| `amr/docker/docker-compose.jazzy.yml` (neu) | Projekt `amr-jazzy`, Image `amr-ros2-jazzy`, Container `amr_ros2_jazzy`, Volumes `jazzy_*`; Geraete, Netz und Domain wie Humble | 3.4, 4 |
+| `amr/docker/docker-compose.dev-jazzy.yml` (neu) | wie dev-Compose, `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` statt `ROS_LOCALHOST_ONLY=1` | 3.4, RJ8 |
+| `amr/docker/stack_env.sh` (neu), `run.sh`, `verify.sh` | Auswahl `AMR_STACK=humble` (Standard) oder `jazzy`; Abbruch, wenn der andere Container laeuft | 4 |
+| `amr/docker/entrypoint.sh` | Distribution aus `ROS_DISTRO`; openwakeword-Pfad ueber `importlib.util.find_spec` statt festem `python3.10`-Pfad | 3.7 |
+| `config/nav2_params_jazzy.yaml` (neu) | Kopie mit N1–N5 und `enable_stamped_cmd_vel: false` (`controller_server`, `behavior_server`, `velocity_smoother`) | 3.1, 3.3 |
+| `launch/nav2_jazzy.launch.py` (neu) | sieben Lifecycle-Knoten wie unter Humble, ohne `collision_monitor`, `docking_server`, `route_server`; Ausgang `cmd_vel_topic` | E-J4, N6, N7, N9 |
+| `launch/full_stack.launch.py` | bei `ROS_DISTRO=jazzy`: `rplidar_composition` ohne `scan_frequency`, `nav2_params_jazzy.yaml`, `nav2_jazzy.launch.py` mit `/nav_cmd_vel` (Cliff-Safety) bzw. `/cmd_vel` | 3.2, N7 |
+| `amr/scripts/bag_check.py` | rosbag2-Version ueber `ros-$ROS_DISTRO-rosbag2` | 3.7 |
+| `platformio.ini` beider Knoten | Umgebungen `drive_node_jazzy`, `sensor_node_jazzy` (`extends`, `board_microros_distro = jazzy`); `default_envs` auf die Humble-Umgebung, damit `pio run -t upload` ohne `-e` nicht die Jazzy-Firmware zuletzt flasht. **Nicht eingespielt:** Patch `~/wartung-2026-12/wp-j-j0-platformio.patch` auf dem Pi (sha256 `9857da69…`), damit F1 den geprueften Build vom 19.12.2026 flasht; einspielen zu J2 | 3.8 |
+
+Befunde aus den Nav2-Quelltexten (Tag 1.3.14, [Q9]):
+
+- N2 bestaetigt: `bt_navigator` haengt `plugin_lib_names` an die eingebauten BT-Knoten an; die heutige Liste wuerde jeden Knoten doppelt anmelden.
+- N9 neu (Abschnitt 3.1): Ohne die Umleitung des Smoother-Ausgangs kommt kein Fahrbefehl an.
+- Standardsatz des `behavior_server` unter Jazzy: `spin`, `backup`, `drive_on_heading`, `wait`. Er steht ausdruecklich in der Jazzy-Parameterdatei.
+
+Pruefpunkte fuer J1 (aus J0):
+
+1. `ros2 param get` fuer `behavior_server`, `bt_navigator`, `controller_server` (Plugins, `enable_stamped_cmd_vel`), Vergleich mit dem Humble-Stand.
+2. Topic-Graph mit `ros2 topic info -v /nav_cmd_vel` und `/cmd_vel`: genau ein Nav2-Publisher (`velocity_smoother`).
+3. `ros2 run my_bot <knoten>` sieht die venv-Pakete (google-genai, websockets, faster-whisper); `pip check`; NumPy kommt aus dem System (1.26.4).
+4. openwakeword ohne `tflite-runtime`: Wake-Word-Modell `hey_jarvis_v0.1` mit `inference_framework="onnx"` laden.
+5. Isolation des dev-Containers mit `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` nachweisen (RJ8).
+6. Noch fest auf Humble bzw. `amr_ros2`: `amr/scripts/record_reference_bags.sh`, `amr/scripts/hardware_info/project.py`; bis J6 anpassen.
+
 ## 5 Aufwand, Risiken, Abbruchkriterien
 
 ### 5.1 Aufwand *(Vorschlag)*
@@ -194,7 +227,7 @@ Offene Fragen:
 
 1. Aendern sich Parameter der SLAM Toolbox zwischen 2.6.10 und 2.8.5 (`mapper_params_online_async.yaml`)? Im Probelauf J1 pruefen.
 2. Wie verhaelt sich der micro-ROS-Agent (Zweig `jazzy`, Source-Build) beim Wiederverbinden? Heute braucht ein Verbindungsverlust einen Power-Cycle des ESP32.
-3. Ist der rclpy-Fehler beim Beenden mit Strg-C (Befund Image 19.12.2026) unter Jazzy noch vorhanden?
+3. Ist der rclpy-Fehler beim Beenden mit Strg-C (Befund Image 19.12.2026) unter Jazzy noch vorhanden? Ursache unter Humble: Die Signalhandler von rclpy schliessen den Kontext vor dem `finally`-Block; der Stopp-Befehl auf `/cmd_vel` scheiterte. Fuer `dashboard_bridge` und `aruco_docking` behoben (Commit `665a3c3`); unter Jazzy in J1 erneut pruefen.
 4. Wo laufen die Firmware-Builds fuer Messungen: Pi (penv) oder Mac? Fuer WP-J beide wie in Schicht 4, Vergleich der Groessen.
 
 ## 7 Liefergegenstaende
@@ -218,13 +251,13 @@ Alle Abrufe am 2026-12-20. docs.ros.org und ros.org lehnten den automatisierten 
 | Q6 | Ubuntu-Archiv fuer arm64, Indizes `noble`, `noble-updates` (`main`, `universe`) und Release-Dateien `noble`, `resolute`, http://ports.ubuntu.com/ubuntu-ports/dists/ | Python 3.12.3, NumPy 1.26.4, OpenCV 4.6.0; Ubuntu 24.04 = `noble`, 26.04 = `resolute` |
 | Q7 | Ubuntu-Paketsuche, Dateiliste `libpython3.12-stdlib` (noble, arm64), https://packages.ubuntu.com/noble/arm64/libpython3.12-stdlib/filelist | `EXTERNALLY-MANAGED` (PEP 668) |
 | Q8 | Nav2 Documentation, Migrationsleitfaeden Galactic to Humble, Humble to Iron, Iron to Jazzy, Jazzy to Kilted, https://github.com/ros-navigation/docs.nav2.org/tree/rolling/docs/configuration_and_development/migration_guides | Parameterbrueche N1–N5, N8; `enable_stamped_cmd_vel` |
-| Q9 | navigation2, Zweig `jazzy` (Version 1.3.14) und `humble`: `nav2_bringup/launch/navigation_launch.py`, `nav2_collision_monitor/src/collision_monitor_node.cpp`; Release-Tag `release/jazzy/nav2_bringup/1.3.14-1` in https://github.com/ros2-gbp/navigation2-release | Lifecycle-Knoten, Remapping, Pflichtparameter `polygons` |
+| Q9 | navigation2, Zweig `jazzy` (Version 1.3.14) und `humble`: `nav2_bringup/launch/navigation_launch.py`, `nav2_collision_monitor/src/collision_monitor_node.cpp`; Release-Tag `release/jazzy/nav2_bringup/1.3.14-1` in https://github.com/ros2-gbp/navigation2-release. Fuer J0 zusaetzlich am Tag `1.3.14`: `nav2_bringup/params/nav2_params.yaml`, `nav2_velocity_smoother/src/velocity_smoother.cpp`, `nav2_behaviors/src/behavior_server.cpp`, `nav2_bt_navigator/src/bt_navigator.cpp`, `nav2_controller/src/controller_server.cpp` | Lifecycle-Knoten, Remapping, Pflichtparameter `polygons`; Topicnamen des Smoothers, Standard-Verhalten, `plugin_lib_names` (J0) |
 | Q10 | rosdistro, `jazzy/`, `humble/`, `lyrical/distribution.yaml`, https://github.com/ros/rosdistro | Release-Staende `rplidar_ros` |
 | Q11 | rplidar_ros-release, Tags `release/jazzy/rplidar_ros/2.1.0-4` und `release/humble/rplidar_ros/2.1.4-1` (`CMakeLists.txt`, `src/rplidar_node.cpp`), https://github.com/ros2-gbp/rplidar_ros-release | Programmname, Parameter |
 | Q12 | vision_opencv-release, Tag `release/jazzy/cv_bridge/4.1.0-1` (`package.xml`), https://github.com/ros2-gbp/vision_opencv-release | Abhaengigkeit von `python3-numpy`, `python3-opencv` |
 | Q13 | micro_ros_platformio, `README.md` und `microros_utils/repositories.py`, Zweig `main` und Commit `cfee17f`, https://github.com/micro-ROS/micro_ros_platformio | unterstuetzte Werte `board_microros_distro` |
 | Q14 | micro-ROS-Agent und micro_ros_msgs, Zweiglisten, https://github.com/micro-ROS/micro-ROS-Agent/branches und https://github.com/micro-ROS/micro_ros_msgs/branches | Zweig `jazzy` |
 | Q15 | PyPI JSON-API, `https://pypi.org/pypi/<paket>/json` fuer google-genai, onnxruntime, websockets, python-can, faster-whisper, ctranslate2, openwakeword, tflite-runtime, gTTS, pyusb | Versionen, `requires_python`, Wheels, `requires_dist` |
-| Q16 | Docker Hub, `library/ros` Tag `jazzy-ros-base`, https://hub.docker.com/_/ros | Basisimage, Architekturen |
+| Q16 | Docker Hub, `library/ros` Tag `jazzy-ros-base`, https://hub.docker.com/_/ros; Digest des Multi-Arch-Index ueber die Registry-API `registry-1.docker.io/v2/library/ros/manifests/jazzy-ros-base` (20.12.2026: `sha256:72ddfbf0…`; zum Abgleich `humble-ros-base`: `sha256:c9216ad3…`, gleich dem Image vom 19.12.2026) | Basisimage, Architekturen, Digest (J0) |
 
 Nicht aus Quellen, sondern Vorschlag dieses Dokuments: Schrittfolge J0–J6, Aufwand, Risiken und Abbruchkriterien, Empfehlungen in Abschnitt 6, `enable_stamped_cmd_vel: false` ausdruecklich zu setzen.

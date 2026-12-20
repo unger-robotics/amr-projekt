@@ -37,6 +37,7 @@ import argparse
 import json
 import math
 import numbers
+import os
 import re
 import subprocess
 import sys
@@ -389,9 +390,10 @@ def launch_defaults() -> dict[str, str] | None:
 
 
 def rosbag2_version() -> str:
+    paket = f"ros-{os.environ.get('ROS_DISTRO', 'humble')}-rosbag2"
     try:
         return subprocess.run(
-            ["dpkg-query", "-W", "-f=${Version}", "ros-humble-rosbag2"],
+            ["dpkg-query", "-W", "-f=${Version}", paket],
             capture_output=True,
             text=True,
             timeout=10,

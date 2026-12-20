@@ -20,6 +20,8 @@ Verwendung:
   ros2 launch my_bot full_stack.launch.py use_slam:=False  # Nur Navigation mit bestehender Karte
 """
 
+import os
+
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -39,8 +41,15 @@ def generate_launch_description():
     my_bot_share = FindPackageShare("my_bot")
     nav2_bringup_share = FindPackageShare("nav2_bringup")
 
+    # --- ROS-Distribution (Arbeitspaket WP-J) ---
+    # Humble bleibt bis zur Abnahme (J6) der Betriebsstand. Unter Jazzy aendern
+    # sich LiDAR-Programm, Nav2-Parameterdatei und Nav2-Launch (E-J4).
+    is_jazzy = os.environ.get("ROS_DISTRO", "humble") == "jazzy"
+
     # --- Konfigurations-Dateien ---
-    default_nav2_params = PathJoinSubstitution([my_bot_share, "config", "nav2_params.yaml"])
+    default_nav2_params = PathJoinSubstitution(
+        [my_bot_share, "config", "nav2_params_jazzy.yaml" if is_jazzy else "nav2_params.yaml"]
+    )
     default_slam_params = PathJoinSubstitution(
         [my_bot_share, "config", "mapper_params_online_async.yaml"]
     )
@@ -141,21 +150,23 @@ def generate_launch_description():
     )
 
     # --- 0a. RPLIDAR A1 (immer aktiv) ---
+    # Jazzy (rplidar_ros 2.1.0): nur das Programm rplidar_composition, kein
+    # Parameter scan_frequency; Scanrate in J4 gegen NFA-02 messen (RJ2).
+    rplidar_params = {
+        "serial_port": "/dev/ttyUSB0",
+        "serial_baudrate": 115200,
+        "frame_id": "laser",
+        "inverted": False,
+        "angle_compensate": True,
+    }
+    if not is_jazzy:
+        rplidar_params["scan_frequency"] = 7.0
     rplidar_node = Node(
         package="rplidar_ros",
-        executable="rplidar_node",
+        executable="rplidar_composition" if is_jazzy else "rplidar_node",
         name="rplidar_node",
         output="screen",
-        parameters=[
-            {
-                "serial_port": "/dev/ttyUSB0",
-                "serial_baudrate": 115200,
-                "frame_id": "laser",
-                "inverted": False,
-                "angle_compensate": True,
-                "scan_frequency": 7.0,
-            }
-        ],
+        parameters=[rplidar_params],
     )
 
     # --- 0b. Statischer TF: base_link → laser (180° Yaw) ---
@@ -293,6 +304,30 @@ def generate_launch_description():
             )
         ),
     )
+
+    # Jazzy: eigene Nav2-Launch ohne collision_monitor, docking_server und
+    # route_server (E-J4). Der Ausgang der Kette wird dort direkt gesetzt
+    # (cmd_vel_topic) statt ueber SetRemap; Variablennamen wie unter Humble.
+    if is_jazzy:
+        nav2_jazzy_launch = PathJoinSubstitution([my_bot_share, "launch", "nav2_jazzy.launch.py"])
+        nav2_with_remap = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(nav2_jazzy_launch),
+            launch_arguments={
+                "params_file": LaunchConfiguration("params_file"),
+                "use_sim_time": "False",
+                "cmd_vel_topic": "/nav_cmd_vel",
+            }.items(),
+            condition=nav2_with_remap.condition,
+        )
+        nav2_without_remap = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(nav2_jazzy_launch),
+            launch_arguments={
+                "params_file": LaunchConfiguration("params_file"),
+                "use_sim_time": "False",
+                "cmd_vel_topic": "/cmd_vel",
+            }.items(),
+            condition=nav2_without_remap.condition,
+        )
 
     # --- 4. RViz2 (optional) ---
     rviz_node = Node(
