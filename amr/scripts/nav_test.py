@@ -431,7 +431,7 @@ def main():
     passed = generate_report(results, args.output)
 
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
     sys.exit(0 if passed else 1)
 

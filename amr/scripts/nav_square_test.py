@@ -21,6 +21,7 @@ import argparse
 import json
 import math
 import os
+import signal
 import time
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Imu
 from tf2_ros import Buffer, TransformListener
 
@@ -565,7 +567,12 @@ def main(args=None):
     )
     parsed = parser.parse_args()
 
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung (wie dashboard_bridge): Mit den Handlern von rclpy
+    # ist der Kontext nach Strg+C schon geschlossen, der Stopp-Befehl auf
+    # /cmd_vel scheitert dann. SIGTERM wie SIGINT behandeln.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     node = NavSquareTestNode(output_dir=parsed.output, linear_vel=parsed.speed)
     node.use_map_correction = not parsed.no_map_correction
     try:
@@ -575,7 +582,7 @@ def main(args=None):
     finally:
         node.stop_robot()
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ Verwendung:
 # Nur fuer Laborbedingungen (Roboter auf Bloecken/geschlossenes Testfeld).
 
 import math
+import signal
 import sys
 import time
 from datetime import datetime
@@ -22,6 +23,7 @@ from datetime import datetime
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Imu
 
 try:
@@ -197,7 +199,12 @@ class RotationController(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung (wie dashboard_bridge): Mit den Handlern von rclpy
+    # ist der Kontext nach Strg+C schon geschlossen, der Stopp-Befehl auf
+    # /cmd_vel scheitert dann. SIGTERM wie SIGINT behandeln.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
 
     target = 360.0
     for arg in sys.argv[1:]:
@@ -221,7 +228,7 @@ def main(args=None):
             pfad = save_json({"tests": [node.result]}, "rotation_results.json")
             print(f"\n  Ergebnisse: {pfad}")
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

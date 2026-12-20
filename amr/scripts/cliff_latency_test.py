@@ -12,6 +12,7 @@ Verwendung:
 """
 
 import math
+import signal
 import time
 from datetime import datetime
 
@@ -20,6 +21,7 @@ from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 
 try:
@@ -227,7 +229,12 @@ class CliffLatencyTest(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung (wie dashboard_bridge): Mit den Handlern von rclpy
+    # ist der Kontext nach Strg+C schon geschlossen, der Stopp-Befehl auf
+    # /cmd_vel scheitert dann. SIGTERM wie SIGINT behandeln.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
 
     print()
     print("*" * 60)
@@ -251,7 +258,7 @@ def main(args=None):
             pfad = save_json({"tests": [node.result]}, "cliff_latency_results.json")
             print(f"\n  Ergebnisse: {pfad}")
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

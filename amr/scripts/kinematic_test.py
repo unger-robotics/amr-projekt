@@ -20,6 +20,7 @@ Verwendung:
 
 import json
 import math
+import signal
 import sys
 import time
 from pathlib import Path
@@ -31,6 +32,7 @@ try:
     from geometry_msgs.msg import Twist
     from nav_msgs.msg import Odometry
     from rclpy.node import Node
+    from rclpy.signals import SignalHandlerOptions
 except ImportError:
     print("Fehler: ROS2 (rclpy) nicht verfuegbar.")
     print("Bitte ROS 2 Jazzy installieren und workspace sourcen.")
@@ -513,7 +515,12 @@ def main():
         tests = ["gerade", "drehung", "kreis"]
 
     # ROS2 initialisieren
-    rclpy.init()
+    # Eigene Signalbehandlung (wie dashboard_bridge): Mit den Handlern von rclpy
+    # ist der Kontext nach Strg+C schon geschlossen, der Stopp-Befehl auf
+    # /cmd_vel scheitert dann. SIGTERM wie SIGINT behandeln.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     node = KinematikTestNode()
 
     print("Kinematik-Verifikationstest")
@@ -523,7 +530,7 @@ def main():
     print("Warte auf Odometrie...")
     if not node.warte_auf_odom():
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
         sys.exit(1)
     print("Odometrie empfangen. Tests starten.")
 
@@ -563,7 +570,7 @@ def main():
     speichere_json(ergebnisse, json_pfad)
 
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

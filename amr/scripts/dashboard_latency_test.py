@@ -553,7 +553,7 @@ def main():
         node.get_logger().error(f"Fehler: {e}")
         tests = []
     finally:
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
     if not tests:
         print(f"\n{ANSI_RED}Keine Testergebnisse.{ANSI_RESET}")

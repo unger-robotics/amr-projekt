@@ -659,7 +659,7 @@ def _record(args, ros_args: list[str]) -> dict:
     if node is not None:
         data = node.result(duration)
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
     data.update(
         {

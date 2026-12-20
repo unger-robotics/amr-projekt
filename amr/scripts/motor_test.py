@@ -19,6 +19,7 @@ Ergebnis: Markdown-Protokoll + JSON.
 import datetime
 import json
 import os
+import signal
 import sys
 import time
 
@@ -26,6 +27,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 
 try:
     from amr_utils import FAILSAFE_TIMEOUT_MS, MAX_VELOCITY, PWM_DEADZONE, WHEEL_BASE
@@ -532,7 +534,12 @@ def print_menu():
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung (wie dashboard_bridge): Mit den Handlern von rclpy
+    # ist der Kontext nach Strg+C schon geschlossen, der Stopp-Befehl auf
+    # /cmd_vel scheitert dann. SIGTERM wie SIGINT behandeln.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
 
     print()
     print("*" * 60)
@@ -552,7 +559,7 @@ def main(args=None):
     if not node.wait_for_odom(timeout_s=15.0):
         print("  FEHLER: /odom nicht empfangen. Ist der micro-ROS Agent aktiv?")
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
         return 1
 
     test_results = {}
@@ -592,7 +599,7 @@ def main(args=None):
 
     node.stop()
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
     return 0
 
 

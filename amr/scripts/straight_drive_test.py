@@ -17,6 +17,7 @@ Verwendung:
 
 import math
 import os
+import signal
 import sys
 import time
 from datetime import datetime
@@ -25,6 +26,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Imu
 
 try:
@@ -383,7 +385,12 @@ def run_single_test(use_correction):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung (wie dashboard_bridge): Mit den Handlern von rclpy
+    # ist der Kontext nach Strg+C schon geschlossen, der Stopp-Befehl auf
+    # /cmd_vel scheitert dann. SIGTERM wie SIGINT behandeln.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
 
     mode = "both"
     for arg in sys.argv[1:]:
@@ -430,7 +437,7 @@ def main(args=None):
     print(f"  {ANSI_BOLD}Tests abgeschlossen{ANSI_RESET}")
     print("*" * 60)
 
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

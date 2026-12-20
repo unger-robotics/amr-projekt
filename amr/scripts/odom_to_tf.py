@@ -9,6 +9,7 @@ Dieser Node abonniert /odom und sendet den entsprechenden TF-Broadcast.
 import rclpy
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from tf2_ros import TransformBroadcaster
 
@@ -54,9 +55,13 @@ class OdomToTf(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = OdomToTf()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

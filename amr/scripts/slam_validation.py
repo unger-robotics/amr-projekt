@@ -503,7 +503,7 @@ def run_live_mode(duration, output_dir):
     )
 
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
     return passed
 
@@ -562,7 +562,7 @@ def run_bag_mode(bag_path, output_dir):
 
     generate_report(ate_rmse, errors, odom_poses, slam_poses, tf_results, output_dir)
 
-    rclpy.shutdown()
+    rclpy.try_shutdown()
     return False
 
 

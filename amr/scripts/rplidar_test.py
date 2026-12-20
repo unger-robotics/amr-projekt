@@ -501,7 +501,7 @@ def main(args=None):
         pfad = save_json(results, "rplidar_results.json")
         print(f"\n  Ergebnisse gespeichert: {pfad}")
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
         return 1
 
     # Test 2: Scan-Rate-Stabilitaet
@@ -547,7 +547,7 @@ def main(args=None):
     print(f"\n  Ergebnisse gespeichert: {pfad}")
 
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
     return 0 if all_passed else 1
 
 

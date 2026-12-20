@@ -94,7 +94,7 @@ class SerialLatencyLogger(Node):
         self.get_logger().info(f"Dauer von {self.duration}s erreicht, beende...")
         self._print_summary()
         self.csv_file.close()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
     def _print_summary(self):
         """Gibt eine Statistik-Zusammenfassung auf der Konsole aus."""
@@ -135,8 +135,7 @@ def main(args=None):
         pass
     finally:
         node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

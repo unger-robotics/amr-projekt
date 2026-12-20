@@ -490,7 +490,7 @@ def main(args=None):
         print("  FEHLER: /odom nicht empfangen. Ist der micro-ROS Agent aktiv?")
         print("  Starte mit: ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/amr_drive")
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
         return 1
 
     rev_results = None
@@ -525,7 +525,7 @@ def main(args=None):
         save_results(rev_results, direction_results, asymmetry_results)
 
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
     return 0
 
 

@@ -628,7 +628,7 @@ def main(args=None):
     print(f"\n  Ergebnisse gespeichert: {pfad}")
 
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
     return 0 if all_passed else 1
 
 

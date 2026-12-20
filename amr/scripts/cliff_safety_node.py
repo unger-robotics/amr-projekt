@@ -9,13 +9,17 @@ von Nav2 (/nav_cmd_vel) und Dashboard (/dashboard_cmd_vel) an /cmd_vel weiter.
 Sicherheitsverhalten:
   - Cliff erkannt (true):  Null-Twist auf /cmd_vel (20 Hz Timer), Audio-Alarm einmalig
   - Cliff frei (false):    Normaler Betrieb, letzter empfangener Twist wird weitergeleitet
-  - Shutdown:              Finaler Null-Twist auf /cmd_vel
+  - Shutdown:              Finaler Null-Twist auf /cmd_vel (SIGINT oder SIGTERM)
 """
+
+import signal
 
 import rclpy
 from geometry_msgs.msg import Twist
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Range
 from std_msgs.msg import Bool, String
 
@@ -56,9 +60,6 @@ class CliffSafetyNode(Node):
 
         # 20 Hz Timer fuer Null-Twist bei aktivem Cliff-Stopp
         self._safety_timer = self.create_timer(0.05, self._safety_timer_callback)
-
-        # Shutdown-Handler
-        self.context.on_shutdown(self._on_shutdown)
 
         self.get_logger().info(
             "Cliff-Safety-Node gestartet. Ueberwache /cliff und /range/front "
@@ -140,22 +141,38 @@ class CliffSafetyNode(Node):
         if self._hard_blocked:
             self._cmd_vel_pub.publish(Twist())
 
-    def _on_shutdown(self):
-        """Finaler Null-Twist beim Herunterfahren."""
+    def send_final_stop(self):
+        """Finaler Null-Twist beim Herunterfahren, solange der Kontext noch gueltig ist."""
+        if not self.context.ok():
+            return
         self.get_logger().info("Shutdown: Sende finalen Stopp-Befehl.")
         self._cmd_vel_pub.publish(Twist())
 
 
+def _raise_keyboard_interrupt(_signum, _frame):
+    raise KeyboardInterrupt
+
+
 def main(args=None):
-    rclpy.init(args=args)
+    # Eigene Signalbehandlung statt der von rclpy: Der rclpy-Handler faehrt den
+    # Kontext bei SIGINT sofort herunter, danach laesst sich der finale
+    # Null-Twist nicht mehr senden (on_shutdown-Callbacks laufen erst nach
+    # rcl_shutdown). SIGTERM (Eskalation von ros2 launch) wie SIGINT behandeln.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
     node = CliffSafetyNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        # Weitere Signale (Strg+C im Terminal und SIGINT von ros2 launch kommen
+        # beide an) duerfen das Aufraeumen nicht unterbrechen.
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        node.send_final_stop()
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

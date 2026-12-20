@@ -25,6 +25,7 @@ import struct
 from collections import deque
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import Bool, Int32, String
 
@@ -210,11 +211,11 @@ def main(args: list[str] | None = None) -> None:
     node = RespeakerDoaNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

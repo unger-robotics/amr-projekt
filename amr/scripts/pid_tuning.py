@@ -16,6 +16,7 @@ Verwendung:
 
 import json
 import math
+import signal
 import sys
 import time
 from pathlib import Path
@@ -60,12 +61,18 @@ def live_aufnahme():
         from geometry_msgs.msg import Twist
         from nav_msgs.msg import Odometry
         from rclpy.node import Node
+        from rclpy.signals import SignalHandlerOptions
     except ImportError:
         print("Fehler: ROS2 (rclpy) nicht verfuegbar.")
         print("Bitte ROS 2 Jazzy installieren oder Rosbag-Modus verwenden.")
         sys.exit(1)
 
-    rclpy.init()
+    # Eigene Signalbehandlung (wie dashboard_bridge): Mit den Handlern von rclpy
+    # ist der Kontext nach Strg+C schon geschlossen, der Stopp-Befehl auf
+    # /cmd_vel scheitert dann. SIGTERM wie SIGINT behandeln.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
 
     class SprungantwortNode(Node):
         def __init__(self):
@@ -94,41 +101,41 @@ def live_aufnahme():
     while time.time() - t_start < SPRUNG_VERZOEGERUNG:
         rclpy.spin_once(node, timeout_sec=0.05)
 
-    # Sprung senden
-    print(f"Sende cmd_vel: v = {SOLL_GESCHWINDIGKEIT} m/s")
-    twist = Twist()
-    twist.linear.x = SOLL_GESCHWINDIGKEIT
-    twist.angular.z = 0.0
-    node.publisher.publish(twist)
-    node.sprung_gesendet = True
+    try:
+        # Sprung senden
+        print(f"Sende cmd_vel: v = {SOLL_GESCHWINDIGKEIT} m/s")
+        twist = Twist()
+        twist.linear.x = SOLL_GESCHWINDIGKEIT
+        twist.angular.z = 0.0
+        node.publisher.publish(twist)
+        node.sprung_gesendet = True
 
-    # Merke Sprungzeitpunkt
-    if node.start_time is not None:
-        sprung_offset = node.timestamps[-1] if node.timestamps else 0.0
-    else:
-        sprung_offset = 0.0
+        # Merke Sprungzeitpunkt
+        if node.start_time is not None:
+            sprung_offset = node.timestamps[-1] if node.timestamps else 0.0
+        else:
+            sprung_offset = 0.0
 
-    # Aufzeichnung
-    print(f"Zeichne {AUFNAHME_DAUER:.0f} s auf...")
-    t_aufnahme = time.time()
-    letzte_pub = 0.0
-    while time.time() - t_aufnahme < AUFNAHME_DAUER:
-        rclpy.spin_once(node, timeout_sec=0.02)
-        # cmd_vel regelmaessig wiederholen (Failsafe-Timeout = 500 ms)
-        if node.sprung_gesendet and (time.time() - letzte_pub > 0.2):
-            node.publisher.publish(twist)
-            letzte_pub = time.time()
-
-    # Stopp senden
-    twist_stop = Twist()
-    node.publisher.publish(twist_stop)
-    print("Stopp gesendet.")
+        # Aufzeichnung
+        print(f"Zeichne {AUFNAHME_DAUER:.0f} s auf...")
+        t_aufnahme = time.time()
+        letzte_pub = 0.0
+        while time.time() - t_aufnahme < AUFNAHME_DAUER:
+            rclpy.spin_once(node, timeout_sec=0.02)
+            # cmd_vel regelmaessig wiederholen (Failsafe-Timeout = 500 ms)
+            if node.sprung_gesendet and (time.time() - letzte_pub > 0.2):
+                node.publisher.publish(twist)
+                letzte_pub = time.time()
+    finally:
+        # Stopp senden, auch nach Strg+C waehrend der Aufzeichnung
+        node.publisher.publish(Twist())
+        print("Stopp gesendet.")
 
     timestamps = np.array(node.timestamps) - sprung_offset
     velocities = np.array(node.velocities)
 
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
     return timestamps, velocities
 
