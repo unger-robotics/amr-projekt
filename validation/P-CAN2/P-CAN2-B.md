@@ -22,7 +22,7 @@ Controllertausch.
 | Kernel | `6.12.62+rpt-rpi-2712` | `6.18.65+rpt-rpi-2712` (Update 19.12.2026) | `uname -r`, `docs/update_strategy.md` Schicht 1 |
 | ROS-Image | `amr-ros2-humble:latest` vom 03.04.2026 (`3a18a09abc72`, heute Tag `backup-20261219`) | `amr-ros2-humble:latest` = `0cac5ef5bf59` (Neubau 19.12.2026, Basis `ros:humble-ros-base@sha256:c9216ad3…`) | `docker image inspect` |
 | Firmware Quelltext | `config_drive.h` 4.0.0, `config_sensors.h` 3.0.0 | unveraendert (4.0.0 / 3.0.0) | `@version` in `config_*.h` |
-| Firmware-Build auf den Knoten | Build vom 03.04.2026 (Gleichheit mit dem Geflashten nicht belegt) | offen: Build vom 19.12.2026 (Drive `19aa9a35…`, Sensor `4c6a8b05…`; nur micro-ROS-Bibliothek neuer, `espressif32@6.13.0`, `micro_ros_platformio#cfee17f`), Flashdatum hier eintragen | `sha256sum firmware.bin`, Flash-Protokoll |
+| Firmware-Build auf den Knoten | Build vom 03.04.2026 (Gleichheit mit dem Geflashten nicht belegt) | Build vom 19.12.2026 (Drive `19aa9a35…`, Sensor `4c6a8b05…`; nur micro-ROS-Bibliothek neuer, `espressif32@6.13.0`, `micro_ros_platformio#cfee17f`), geflasht am 20.12.2026 um 11:55 (aufgebockt, beide Uploads mit Hash-Pruefung, ohne Neubau, sha256 danach unveraendert) | `sha256sum firmware.bin`, Flash-Protokoll |
 | Plattform ROS 2 | Humble | Humble; Wechsel nach Jazzy (WP-J) vor K3 geplant | `docs/plan/arbeitspaket-jazzy-migration.md`, E-J2 |
 
 ## Brueckenmessungen (Profil A1 auf dem MCP2515)
