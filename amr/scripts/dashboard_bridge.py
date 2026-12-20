@@ -1005,7 +1005,7 @@ class WebSocketServer:
             self._test_key = test_key
             try:
                 stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=300.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 await proc.wait()
                 self._test_proc = None
@@ -1040,7 +1040,7 @@ class WebSocketServer:
             proc.terminate()
             try:
                 await asyncio.wait_for(proc.wait(), timeout=5.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 await proc.wait()
         except ProcessLookupError:

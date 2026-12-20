@@ -226,7 +226,7 @@ async def test_telemetrie_vollstaendigkeit(ws_url, node):
                 op_counts[op] = op_counts.get(op, 0) + 1
                 if op not in op_first_time:
                     op_first_time[op] = now
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue
 
     elapsed = time.monotonic() - t_start if "t_start" in dir() else TELEMETRIE_DAUER_S

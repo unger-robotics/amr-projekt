@@ -1,10 +1,9 @@
 #!/bin/bash
 # =============================================================================
-# Verifikationsskript fuer das ROS-2-Docker-Setup (Humble, Jazzy ab WP-J)
+# Verifikationsskript fuer das ROS-2-Docker-Setup (ROS 2 Jazzy)
 #
 # Prueft: ROS2-Distribution, Pakete, Device-Zugriff, Workspace-Build, Nodes
-# Verwendung: ./verify.sh                  (Humble, Betriebsstand)
-#             AMR_STACK=jazzy ./verify.sh  (Jazzy-Variante, siehe stack_env.sh)
+# Verwendung: ./verify.sh
 # =============================================================================
 
 set -e
@@ -12,8 +11,9 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# shellcheck source=stack_env.sh
-source "$SCRIPT_DIR/stack_env.sh"
+AMR_DISTRO="jazzy"
+AMR_COMPOSE_FILE="docker-compose.yml"
+AMR_IMAGE="amr-ros2-jazzy:latest"
 
 PASS=0
 FAIL=0
@@ -23,7 +23,7 @@ pass() { echo "[PASS] $1"; PASS=$((PASS + 1)); }
 fail() { echo "[FAIL] $1"; FAIL=$((FAIL + 1)); }
 warn() { echo "[WARN] $1"; WARN=$((WARN + 1)); }
 
-echo "=== ROS 2 Docker Verifikation ($AMR_STACK) ==="
+echo "=== ROS 2 Docker Verifikation ($AMR_DISTRO) ==="
 echo ""
 
 # ---------------------------------------------------------------------------
@@ -51,10 +51,10 @@ run_in_container() {
 # ---------------------------------------------------------------------------
 echo "--- 2. ROS2 Distribution ---"
 DISTRO=$(run_in_container bash -c 'echo $ROS_DISTRO')
-if [ "$DISTRO" = "$AMR_STACK" ]; then
-    pass "ROS_DISTRO = $AMR_STACK"
+if [ "$DISTRO" = "$AMR_DISTRO" ]; then
+    pass "ROS_DISTRO = $AMR_DISTRO"
 else
-    fail "ROS_DISTRO = '$DISTRO' (erwartet: $AMR_STACK)"
+    fail "ROS_DISTRO = '$DISTRO' (erwartet: $AMR_DISTRO)"
 fi
 echo ""
 

@@ -15,7 +15,7 @@ amr/
   mcu_firmware/            # Zwei-Node MCU-Firmware (eigene CLAUDE.md)
     drive_node/            # PlatformIO: Antrieb, PID, Odometrie, LED (kein I2C)
     sensor_node/           # PlatformIO: Ultraschall, Cliff, IMU (MPU6050), Batterie (INA260), Servo (PCA9685)
-  pi5/ros2_ws/src/my_bot/  # ROS2 Humble ament_python-Paket (Nav2, SLAM, Validierung)
+  pi5/ros2_ws/src/my_bot/  # ROS 2 Jazzy ament_python-Paket (Nav2, SLAM, Validierung)
   docker/               # Docker-Setup fuer ROS2 auf Pi 5 (Debian Trixie)
   scripts/              # Validierungsskripte, Runtime-Knoten, Host-Only-Tools
 ```
@@ -78,7 +78,7 @@ cd .. && pre-commit run --all-files         # Alle Hooks (ruff, mypy, clang-form
 
 ## Code-Style-Kurzreferenz
 
-- **Python**: Zeilenlaenge 100, Python 3.10, Double Quotes, isort-Import-Sortierung (`../ruff.toml`)
+- **Python**: Zeilenlaenge 100, Python 3.12, Double Quotes, isort-Import-Sortierung (`../ruff.toml`)
 - **C++**: Zeilenlaenge 100, 4 Spaces, LLVM-basiert, Braces Attach, C++17 (`../.clang-format`)
 - **C++ Benennung** (`../.clang-tidy`): `CamelCase` Klassen, `camelBack` Methoden/Funktionen, `lower_case` Variablen/Parameter
 - **TypeScript**: ESLint Flat Config, React Hooks Plugin (`../dashboard/eslint.config.js`)
@@ -139,7 +139,7 @@ Docker: hailo_udp_receiver_node → /vision/detections
         gemini_semantic_node (Gemini Cloud) → /vision/semantics
 ```
 
-UDP-Bruecke noetig weil hailort nur mit Host-Python 3.13 kompatibel, ROS2-Container Python 3.10.
+UDP-Bruecke noetig weil hailort nur mit Host-Python 3.13 kompatibel, ROS2-Container Python 3.12.
 
 ## Konfiguration
 

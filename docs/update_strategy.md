@@ -10,7 +10,7 @@ description: Vorgehen fuer System-, Docker- und Firmware-Updates des AMR ohne Br
 ## Annahmen und Randbedingungen
 
 - Das System laeuft auf Debian 13 (trixie), seit dem 9. August 2025 die stabile Debian-Version. Paketquellen sind `trixie`, `trixie-updates` und `trixie-security` von Debian sowie das Raspberry-Pi-Archiv, das Kernel und Firmware liefert. Stand 19.12.2026: Debian 13.8, Kernel `6.18.65+rpt-rpi-2712` (Reihe 6.18 LTS; bis 19.12.2026: `6.12.62+rpt-rpi-2712`), `v4l2loopback-dkms` 0.15.3, HailoRT 4.23.0; Kernel-, Header- und Hailo-Pakete sowie `v4l2loopback-dkms` sind per `apt-mark hold` gesperrt (Schicht 1 und 2), der Vorgaengerkernel 6.12.62 bleibt als Rueckfall installiert und gesperrt. Punkt-Releases und Sicherheitsupdates kommen trotzdem regelmaessig; das Risiko liegt vor allem bei Kernel, Overlays und Hailo-Treiber.
-- ROS 2 Humble laeuft containerisiert (Docker), was es teilweise vom Host-System entkoppelt. Stand 19.12.2026: Image `amr-ros2-humble:latest` (Id `0cac5ef5bf59`), Basis `ros:humble-ros-base` mit Digest `sha256:c9216ad3…`.
+- ROS 2 Jazzy laeuft containerisiert (Docker), was es teilweise vom Host-System entkoppelt. Seit 20.12.2026 nur noch Jazzy: Image `amr-ros2-jazzy:latest`, Basis `ros:jazzy-ros-base` per Digest `sha256:72ddfbf0…` (Arbeitspaket WP-J, Abschnitt 4.2). Bis dahin Humble: Image `amr-ros2-humble:latest` (Id `0cac5ef5bf59`, bleibt als Rueckweg auf dem Pi), Basis `ros:humble-ros-base` mit Digest `sha256:c9216ad3…`.
 - Die Messwerte aus Kapitel 6 (Lateraldrift 2,1 cm, Heading Error 0,06° etc.) sind die Referenzbasis — jedes Update muss gegen diese Werte validiert werden.
 - Der Kernel ist ein RPi-spezifischer Build mit Custom-Overlays (imx296, mcp2515-can0, hifiberry-dac), die bei Kernel-Updates brechen koennen.
 
@@ -119,18 +119,17 @@ modinfo -k $KVER -F version hailo_pci     # erwartet: 4.23.0
 
 ### Schicht 3 — Docker / ROS 2 (quartalsweise oder bei Bedarf)
 
-Der ROS-2-Humble-Container ist die am besten isolierte Komponente. Updates erfolgen durch Rebuild des Docker-Images. Wichtig: Das aktuelle Image taggen, bevor ein neues gebaut wird:
+Der ROS-2-Container (Jazzy) ist die am besten isolierte Komponente. Updates erfolgen durch Rebuild des Docker-Images. Wichtig: Das aktuelle Image taggen, bevor ein neues gebaut wird:
 
 ```bash
 # Aktuelles Image sichern (nur ein zweiter Name, kein zusaetzlicher Speicher)
-# Stand 19.12.2026: amr-ros2-humble:latest = 0cac5ef5bf59, 4,4 GB
-docker tag amr-ros2-humble:latest amr-ros2-humble:backup-$(date +%Y%m%d)
+docker tag amr-ros2-jazzy:latest amr-ros2-jazzy:backup-$(date +%Y%m%d)
 
-# Paketstand vorher festhalten (ohne Stack)
-docker run --rm --entrypoint bash amr-ros2-humble:latest \
-  -c "dpkg-query -W 'ros-humble-*'" > image-vorher-dpkg.txt
-docker run --rm --entrypoint bash amr-ros2-humble:latest \
-  -c "pip3 freeze" > image-vorher-pip.txt
+# Paketstand vorher festhalten (ohne Stack); pip-Pakete liegen in /opt/amr_venv
+docker run --rm --entrypoint bash amr-ros2-jazzy:latest \
+  -c "dpkg-query -W 'ros-jazzy-*'" > image-vorher-dpkg.txt
+docker run --rm --entrypoint bash amr-ros2-jazzy:latest \
+  -c "pip freeze" > image-vorher-pip.txt
 
 # Neues Image bauen (nur docker-compose.yml; docker-compose.dev.yml auf dem Pi nie bauen)
 cd ~/amr-projekt/amr/docker
@@ -145,13 +144,13 @@ docker compose build --no-cache --pull
 # Nav2, Docking, Dashboard und Fahrversuche gegen Kapitel 6 je nach eigener Freigabe
 
 # Bei Regression: Rollback
-docker tag amr-ros2-humble:backup-YYYYMMDD amr-ros2-humble:latest
+docker tag amr-ros2-jazzy:backup-YYYYMMDD amr-ros2-jazzy:latest
 ./run.sh colcon build --packages-select my_bot --symlink-install
 ```
 
 **Neubau 19.12.2026.** Neues Image `0cac5ef5bf59` (4,4 GB), Basis `ros:humble-ros-base@sha256:c9216ad3…`; Sicherung `amr-ros2-humble:backup-20261219` = `3a18a09abc72` (gebaut 03.04.2026). 142 ROS-Pakete mit neuer Version, durchweg Punktversionen des Humble-Stands (z. B. `rmw_fastrtps_cpp` 6.2.10 → 6.2.11); Nav2 1.1.20, SLAM Toolbox 2.6.10, rplidar_ros 2.1.4 unveraendert. Pins eingehalten: NumPy 1.26.4, openwakeword 0.6.0, `cv_bridge` importierbar. Einziger Major-Sprung: google-genai 1.70 → 2.33; geprueft ist nur der Import, kein API-Aufruf. `verify.sh` wie vorher 14 PASS, 2 WARN, 0 FAIL. Stack ohne Nav2, aufgebockt, 120 s passiv: alle Raten innerhalb der K0-Toleranz (u. a. `/odom` 20,0 Hz, `/imu` 38,2 Hz, `/scan` 7,63 Hz, `/tf` 40,0 Hz). Nicht geprueft: Nav2, Docking, Dashboard, Sprachschnittstelle, Fahrversuche.
 
-**Grenze der Humble-Plattform.** ROS 2 Humble erreicht im Mai 2027 das Supportende, Jazzy wird bis Mai 2029 unterstuetzt. Python 3.10 im Container haelt mehrere Pakete schon heute auf aelteren Staenden (google-genai, onnxruntime, websockets und python-can verlangen in ihrer neuesten Version Python 3.11 oder neuer). Der Wechsel ist als Wartungspaket WP-J geplant: [Arbeitspaket Jazzy-Migration](plan/arbeitspaket-jazzy-migration.md); er betrifft Image und Firmware beider Knoten gemeinsam.
+**Grenze der Humble-Plattform (Anlass fuer WP-J).** ROS 2 Humble erreicht im Mai 2027 das Supportende, Jazzy wird bis Mai 2029 unterstuetzt. Python 3.10 im Container haelt mehrere Pakete schon heute auf aelteren Staenden (google-genai, onnxruntime, websockets und python-can verlangen in ihrer neuesten Version Python 3.11 oder neuer). Der Wechsel ist als Wartungspaket WP-J geplant: [Arbeitspaket Jazzy-Migration](plan/arbeitspaket-jazzy-migration.md); er betrifft Image und Firmware beider Knoten gemeinsam.
 
 ### Schicht 4 — Toolchain / Entwicklungsumgebung (bei Bedarf)
 
@@ -162,16 +161,18 @@ PlatformIO und die ESP32-Toolchain werden nur aktualisiert, wenn ein Firmware-Fe
 | PlatformIO Core | 6.2.0 | Installation im penv (`~/.platformio/penv`) mit fester Version |
 | Platform `espressif32` | 6.13.0 (Arduino-Core 2.0.17, GCC 8.4.0) | `platform = espressif32@6.13.0` in beiden `platformio.ini` |
 | `micro_ros_platformio` | Commit `cfee17f` | `lib_deps = https://github.com/micro-ROS/micro_ros_platformio#cfee17f` |
-| micro-ROS-Distribution | `humble` | `board_microros_distro = humble` |
+| micro-ROS-Distribution | `jazzy` (bis 20.12.2026 `humble`) | `board_microros_distro = jazzy` |
 | Adafruit-Bibliotheken | exakte Versionen, auch die transitiven (GFX, NeoPixel, SSD1306) | `lib_deps` |
 
 Weitere installierte Plattformversionen (Mac: 7.1.2 und 9.0.0) bleiben liegen, werden durch die feste Angabe aber nicht mehr verwendet.
 
 **Builds nur aus dem penv.** `micro_ros_platformio` installiert seine Python-Werkzeuge (u. a. colcon, catkin-pkg, empy) in das Python, mit dem PlatformIO laeuft, ruft CMake aber fest mit `~/.platformio/penv/bin/python` auf. Ein PlatformIO aus pipx oder aus dem System-Python scheitert deshalb beim micro-ROS-Build. Auf dem Pi zeigen `~/.local/bin/pio` und `~/.local/bin/platformio` auf das penv.
 
-**micro-ROS-Quellen festhalten.** Der Commit-Pin legt nur das Build-Werkzeug fest. Die micro-ROS-Quellen (rcl, rclc, rmw u. a.) holt es beim ersten Build per `git clone -b humble` in ihrem jeweils neuesten Stand und baut danach nicht neu, solange `libmicroros/` existiert. Reproduzierbar wird der Build deshalb ueber ein Archiv der fertigen Bibliothek je Knoten mit Manifest der Quell-Commits und sha256 (Stand 19.12.2026, lokal auf dem Pi). Zum Wiederherstellen das Archiv nach `.pio/libdeps/<env>/micro_ros_platformio/` entpacken; ein Kontrollbuild damit war bitgleich.
+**micro-ROS-Quellen festhalten.** Der Commit-Pin legt nur das Build-Werkzeug fest. Die micro-ROS-Quellen (rcl, rclc, rmw u. a.) holt es beim ersten Build per `git clone -b <distro>` (seit 20.12.2026 `jazzy`) in ihrem jeweils neuesten Stand und baut danach nicht neu, solange `libmicroros/` existiert. Reproduzierbar wird der Build deshalb ueber ein Archiv der fertigen Bibliothek je Knoten mit Manifest der Quell-Commits und sha256 (Stand 19.12.2026, lokal auf dem Pi). Zum Wiederherstellen das Archiv nach `.pio/libdeps/<env>/micro_ros_platformio/` entpacken; ein Kontrollbuild damit war bitgleich. Beim Wechsel der Distribution vorher `pio run -e <env> -t clean_microros` ausfuehren: Das Werkzeug baut sonst die vorhandene Bibliothek nicht neu und zieht den neuen Zweig per `git pull` in die alten Klone.
 
 **Build 19.12.2026, geflasht 20.12.2026.** Gegenueber dem Build vom 03.04.2026 je Knoten +400 B Flash und +8 B RAM, nur aus neueren Humble-Staenden von rcl/rmw. Am 20.12.2026 auf beide Knoten geflasht (aufgebockt, Hash-Pruefung bestanden, ohne Neubau, sha256 von `firmware.bin` unveraendert). Stackpruefung danach ohne Nav2 und ohne Fahrbewegung (`baseline_snapshot --mode ros`, 120 s): gleiche 25 Topics und 4 TF-Kanten wie mit der alten Firmware, Raten unveraendert (`/odom` 20,0 Hz, `/imu` 39,8 Hz, `/scan` 7,6 Hz). Fahrversuche gegen Kapitel 6 stehen aus.
+
+**Build 20.12.2026 (jazzy, nicht geflasht).** `board_microros_distro = jazzy`, sonst unveraendert (`espressif32@6.13.0`, `micro_ros_platformio#cfee17f`); Build auf dem Mac nach `clean_microros`, alle 28 micro-ROS-Quellen auf Zweig `jazzy` (Micro-CDR und Micro-XRCE-DDS-Client auf `ros2`). `firmware.bin`: Drive-Node 363 968 B (Humble 349 088 B, +14,9 kB), Sensor-Node 399 792 B (Humble 373 840 B, +26,0 kB); Belegung Flash 10,9 % bzw. 12,0 %, RAM 15,4 % bzw. 19,3 %. Bibliotheksarchiv mit Manifest und sha256 auf dem Pi unter `~/wartung-2026-12/libmicroros-jazzy-20261220/`. Flashen nach eigener Freigabe (WP-J J4).
 
 ```bash
 # PlatformIO Core mit fester Version (nicht `pio upgrade`: holt immer die neueste Version)
@@ -187,7 +188,7 @@ cd ~/amr-projekt/amr/mcu_firmware/sensor_node && PATH="$HOME/.platformio/penv/bi
 # Flash- und RAM-Belegung sowie sha256 von firmware.bin gegen den vorigen Build vergleichen
 ```
 
-Ein neuer Plattform- oder micro-ROS-Stand ist ein Firmware-Wechsel: erst bauen und vergleichen, dann nach eigener Freigabe flashen und gegen die Kapitel-6-Referenzwerte testen. Der Wechsel der micro-ROS-Distribution (`jazzy`) gehoert zum Arbeitspaket WP-J.
+Ein neuer Plattform- oder micro-ROS-Stand ist ein Firmware-Wechsel: erst bauen und vergleichen, dann nach eigener Freigabe flashen und gegen die Kapitel-6-Referenzwerte testen. Der Wechsel der micro-ROS-Distribution nach `jazzy` gehoert zum Arbeitspaket WP-J (Build 20.12.2026 siehe unten).
 
 ## Backup-Strategie (Voraussetzung fuer jedes Update)
 

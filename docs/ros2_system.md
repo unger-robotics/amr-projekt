@@ -28,7 +28,7 @@ Alle Knoten werden ueber `full_stack.launch.py` orchestriert. Optionale Knoten s
 | `micro_ros_agent_sensor` | `micro_ros_agent` | `micro_ros_agent` | `use_sensors` | Serial-Bridge zum Sensor-Node (`/dev/amr_sensor`), 921600 Baud |
 | `odom_to_tf` | `my_bot` | `odom_to_tf` | immer | Dynamischer TF `odom` → `base_link` aus `/odom` |
 | `slam_toolbox` | `slam_toolbox` | `async_slam_toolbox_node` | `use_slam` | SLAM Toolbox async Online-Modus |
-| Nav2-Stack | `nav2_bringup` | `navigation_launch.py` | `use_nav` | RPP Controller 20 Hz, NavFn Planer 10 Hz |
+| Nav2-Stack | `my_bot` (Knoten aus `nav2_bringup`) | `nav2_navigation.launch.py` | `use_nav` | RPP Controller 20 Hz, NavFn Planer 10 Hz |
 | `rviz2` | `rviz2` | `rviz2` | `use_rviz` | Visualisierung (Nav2-Standardansicht) |
 | `v4l2_camera_node` | `v4l2_camera` | `v4l2_camera_node` | `use_camera` | Kamera via v4l2loopback, 640x480, YUYV→bgr8 |
 | `camera_tf_publisher` | `tf2_ros` | `static_transform_publisher` | `use_camera` | Statischer TF `base_link` → `camera_link` |
@@ -150,14 +150,14 @@ ros2 launch my_bot full_stack.launch.py use_camera:=True use_vision:=True use_da
 
 ### Basis-Image
 
-`ros:humble-ros-base` (Ubuntu 22.04, arm64 multi-arch). Manuell installiert: RViz2, SLAM Toolbox, Nav2, RPLidar, v4l2_camera, micro-ROS Agent, Python 3.10 + Pakete.
+`ros:jazzy-ros-base` (Ubuntu 24.04, arm64 multi-arch, per Digest festgelegt). Manuell installiert: RViz2, SLAM Toolbox, Nav2, RPLidar, v4l2_camera, micro-ROS Agent (Source, Zweig `jazzy`), Python 3.12 mit venv `/opt/amr_venv` fuer die pip-Pakete.
 
 ### docker-compose.yml (vereinfachte Darstellung)
 
 ```yaml
 services:
   amr:
-    image: amr-ros2-humble:latest
+    image: amr-ros2-jazzy:latest
     container_name: amr_ros2
     network_mode: host             # ROS2 DDS Multicast
     privileged: true               # Serial + GPIO
@@ -171,8 +171,8 @@ services:
       - ../scripts:/amr_scripts:ro
       - ../scripts:/scripts:ro         # Dual-Mount fuer Symlinks
       - ${HOME}/amr_bags:/amr_bags:rw  # Referenzaufnahmen (rosbag2)
-      - ros2_build:/ros2_ws/build
-      - ros2_install:/ros2_ws/install
+      - jazzy_build:/ros2_ws/build
+      - jazzy_install:/ros2_ws/install
     environment:
       - DISPLAY=${DISPLAY:-:0}
       - ROS_DOMAIN_ID=0
@@ -181,7 +181,7 @@ services:
 
 **Kritisch:** `../scripts` wird doppelt gemountet (`/amr_scripts` + `/scripts`), damit Symlinks in beiden Kontexten aufgeloest werden.
 
-Fuer die Entwicklung ohne Roboter gibt es `amr/docker/docker-compose.dev.yml`: dasselbe Image ohne Geraete, im Bridge-Netz mit `ROS_DOMAIN_ID=42` und `ROS_LOCALHOST_ONLY=1`. Referenzaufnahmen werden nur dort abgespielt (Bedienung in `amr/docker/README.md`).
+Fuer die Entwicklung ohne Roboter gibt es `amr/docker/docker-compose.dev.yml`: dasselbe Image ohne Geraete, im Bridge-Netz mit `ROS_DOMAIN_ID=42` und `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`. Referenzaufnahmen werden nur dort abgespielt (Bedienung in `amr/docker/README.md`).
 
 ### Convenience-Befehle (run.sh)
 
@@ -255,7 +255,7 @@ Nav2 / Dashboard ──→ /cmd_vel ──→ Drive-Node
 ```
 Host (Python 3.13): host_hailo_runner.py (Hailo-8 YOLOv8 @ 5 Hz)
   → UDP 127.0.0.1:5005 →
-Docker (Python 3.10): hailo_udp_receiver_node → /vision/detections
+Docker (Python 3.12): hailo_udp_receiver_node → /vision/detections
                       gemini_semantic_node (Gemini Cloud) → /vision/semantics
                       tts_speak_node (gTTS) → Audio
 ```
@@ -301,7 +301,7 @@ ruff format --check amr/           # Python-Format
 mypy --config-file mypy.ini        # Type-Check
 ```
 
-Python-Stil: Zeilenlaenge 100, Python 3.10, Double Quotes, isort-Import-Sortierung (ruff.toml).
+Python-Stil: Zeilenlaenge 100, Python 3.12, Double Quotes, isort-Import-Sortierung (ruff.toml).
 
 ---
 

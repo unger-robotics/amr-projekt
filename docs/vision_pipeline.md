@@ -12,7 +12,7 @@ Dokumentation fuer Kamera, optionale Hailo-Inferenz und semantische Auswertung.
 
 ## Architektur: Hybride UDP-Bruecke
 
-Die Vision-Pipeline nutzt eine UDP-Bruecke, weil der host-seitig installierte NPU-Treiber (`hailort`) an die Python-3.13-Umgebung von Raspberry Pi OS Trixie gebunden ist und sich nicht in den Docker-Container (Python 3.10, ROS2 Humble) uebertragen laesst. Daher laeuft die Inferenz auf dem Host und die ROS2-Integration im Docker-Container. Der Hailo-8L verbraucht typisch 1,5 W (maximal 6,6 W); die Stromversorgung erfolgt ueber das M.2 HAT+.
+Die Vision-Pipeline nutzt eine UDP-Bruecke, weil der host-seitig installierte NPU-Treiber (`hailort`) an die Python-3.13-Umgebung von Raspberry Pi OS Trixie gebunden ist und sich nicht in den Docker-Container (Python 3.12, ROS 2 Jazzy) uebertragen laesst. Daher laeuft die Inferenz auf dem Host und die ROS2-Integration im Docker-Container. Der Hailo-8L verbraucht typisch 1,5 W (maximal 6,6 W); die Stromversorgung erfolgt ueber das M.2 HAT+.
 
 ## Datenfluss
 
@@ -22,7 +22,7 @@ Host (camera-v4l2-bridge.service):
       |
       v  /dev/video10 (v4l2loopback, YUYV422)
 
-Docker (Python 3.10, ROS2 Humble):
+Docker (Python 3.12, ROS 2 Jazzy):
   v4l2_camera_node (use_camera)
       |
       v  /camera/image_raw (ROS2 Topic)
@@ -37,7 +37,7 @@ Host (Python 3.13):
       |
       v  UDP 127.0.0.1:5005 (JSON-Detektionen)
 
-Docker (Python 3.10, ROS2 Humble):
+Docker (Python 3.12, ROS 2 Jazzy):
   hailo_udp_receiver_node (empfaengt UDP:5005, use_vision)
       |
       v  /vision/detections (ROS2 Topic)

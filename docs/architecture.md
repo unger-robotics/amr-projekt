@@ -42,7 +42,7 @@ Zielbild des laufenden Ausbaus (noch nicht umgesetzt, Stand K1):
 ├─────────────────────────────────────────────────────────────────────────────────┤
 │  Ebene B — Bedien- und Leitstandsebene                                          │
 │                                                                                 │
-│  ┌── Docker-Container (ros:humble, network_mode:host, privileged) ───────────┐  │
+│  ┌── Docker-Container (ros:jazzy, network_mode:host, privileged) ────────────┐  │
 │  │                                                                           │  │
 │  │  [micro-ROS Agent x2]   [SLAM Toolbox]   [Nav2]   [odom_to_tf]           │  │
 │  │    /dev/amr_drive          /map            /cmd_vel   odom→base_link      │  │
@@ -86,7 +86,7 @@ Zielbild des laufenden Ausbaus (noch nicht umgesetzt, Stand K1):
 ## Docker-Container-Grenzen
 
 ```
-┌── Docker-Container (ros:humble-ros-base, arm64) ─────────────────────┐
+┌── Docker-Container (ros:jazzy-ros-base, arm64) ──────────────────────┐
 │                                                                       │
 │  ROS2 Nodes: micro-ROS Agents, SLAM, Nav2, cliff_safety,             │
 │              dashboard_bridge, audio_feedback, can_bridge,            │

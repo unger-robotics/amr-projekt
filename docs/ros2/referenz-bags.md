@@ -85,6 +85,8 @@ ros2 run my_bot bag_check /amr_bags/<JJJJMMTT_HHMM>_<szene> -o bag_check.md
 
 Der Exit-Code ist 0 ohne Befund, 1, wenn ein erwartetes Topic fehlt oder ein Typ abweicht, und 2 bei einem Bedien- oder Lesefehler.
 
+**Aufnahmen aus der Humble-Zeit (bis 20.12.2026):** Seit dem Wechsel auf ROS 2 Jazzy hat `sensor_msgs/Range` das zusaetzliche Feld `variance`. `bag_check` im Jazzy-Container bricht bei einer Humble-Aufnahme mit `/range/front` mit Exit-Code 2 ab (Fast-CDR-Fehler). `ros2 bag info` und `ros2 bag play` laufen weiter; fuer Vergleiche mit Jazzy-Aufnahmen die Referenzaufnahmen neu erstellen.
+
 ## Wiedergabe ohne Roboter
 
 Aufnahmen werden nur im dev-Container (`amr/docker/docker-compose.dev.yml`) abgespielt, auch auf dem Pi. Die Bedienung beschreibt `amr/docker/README.md`, Abschnitt "Entwicklung ohne Roboter".

@@ -1,10 +1,10 @@
 # my_bot
 
-ROS2-Humble-Paket fuer einen autonomen mobilen Roboter (AMR) mit Differentialantrieb: SLAM, Navigation, ArUco-Docking und Hardware-Validierung.
+ROS-2-Jazzy-Paket fuer einen autonomen mobilen Roboter (AMR) mit Differentialantrieb: SLAM, Navigation, ArUco-Docking und Hardware-Validierung.
 
 ## Abhaengigkeiten
 
-- **ROS2 Humble** (Ubuntu 22.04 nativ oder via Docker auf Pi 5)
+- **ROS 2 Jazzy** (Ubuntu 24.04 nativ oder via Docker auf Pi 5)
 - **Nav2** (`nav2_bringup`) -- Navigation Stack mit Regulated Pure Pursuit Controller
 - **SLAM Toolbox** (`slam_toolbox`) -- Online Async SLAM mit Ceres-Solver
 - **micro-ROS Agent** (`micro_ros_agent`) -- Serial Transport zu zwei XIAO ESP32-S3 (Drive-Node `/dev/amr_drive` + Sensor-Node `/dev/amr_sensor`)

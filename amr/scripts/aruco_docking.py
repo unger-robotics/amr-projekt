@@ -64,7 +64,7 @@ class DockingNode(Node):
         self.image_width = None
 
         # ArUco-Detektor: OpenCV >= 4.7 mit ArucoDetector, aeltere Staende
-        # (ROS-Humble-Image: python3-opencv 4.5.4) mit der Funktions-API
+        # (Jazzy-Image: python3-opencv 4.6.0, zuvor Humble 4.5.4) mit der Funktions-API
         self.aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
         if hasattr(cv2.aruco, "ArucoDetector"):
             self.detector = cv2.aruco.ArucoDetector(self.aruco_dict, cv2.aruco.DetectorParameters())

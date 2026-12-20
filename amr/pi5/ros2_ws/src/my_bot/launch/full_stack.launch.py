@@ -20,20 +20,23 @@ Verwendung:
   ros2 launch my_bot full_stack.launch.py use_slam:=False  # Nur Navigation mit bestehender Karte
 """
 
-import os
-
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
+    EmitEvent,
     ExecuteProcess,
-    GroupAction,
     IncludeLaunchDescription,
+    RegisterEventHandler,
 )
 from launch.conditions import IfCondition
+from launch.events import matches_action
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
-from launch_ros.actions import Node, SetRemap
+from launch_ros.actions import LifecycleNode, Node
+from launch_ros.event_handlers import OnStateTransition
+from launch_ros.events.lifecycle import ChangeState
 from launch_ros.substitutions import FindPackageShare
+from lifecycle_msgs.msg import Transition
 
 
 def generate_launch_description():
@@ -41,15 +44,8 @@ def generate_launch_description():
     my_bot_share = FindPackageShare("my_bot")
     nav2_bringup_share = FindPackageShare("nav2_bringup")
 
-    # --- ROS-Distribution (Arbeitspaket WP-J) ---
-    # Humble bleibt bis zur Abnahme (J6) der Betriebsstand. Unter Jazzy aendern
-    # sich LiDAR-Programm, Nav2-Parameterdatei und Nav2-Launch (E-J4).
-    is_jazzy = os.environ.get("ROS_DISTRO", "humble") == "jazzy"
-
     # --- Konfigurations-Dateien ---
-    default_nav2_params = PathJoinSubstitution(
-        [my_bot_share, "config", "nav2_params_jazzy.yaml" if is_jazzy else "nav2_params.yaml"]
-    )
+    default_nav2_params = PathJoinSubstitution([my_bot_share, "config", "nav2_params.yaml"])
     default_slam_params = PathJoinSubstitution(
         [my_bot_share, "config", "mapper_params_online_async.yaml"]
     )
@@ -151,22 +147,22 @@ def generate_launch_description():
 
     # --- 0a. RPLIDAR A1 (immer aktiv) ---
     # Jazzy (rplidar_ros 2.1.0): nur das Programm rplidar_composition, kein
-    # Parameter scan_frequency; Scanrate in J4 gegen NFA-02 messen (RJ2).
-    rplidar_params = {
-        "serial_port": "/dev/ttyUSB0",
-        "serial_baudrate": 115200,
-        "frame_id": "laser",
-        "inverted": False,
-        "angle_compensate": True,
-    }
-    if not is_jazzy:
-        rplidar_params["scan_frequency"] = 7.0
+    # Parameter scan_frequency (unter Humble 7,0); Scanrate in J4 gegen
+    # NFA-02 messen (RJ2).
     rplidar_node = Node(
         package="rplidar_ros",
-        executable="rplidar_composition" if is_jazzy else "rplidar_node",
+        executable="rplidar_composition",
         name="rplidar_node",
         output="screen",
-        parameters=[rplidar_params],
+        parameters=[
+            {
+                "serial_port": "/dev/ttyUSB0",
+                "serial_baudrate": 115200,
+                "frame_id": "laser",
+                "inverted": False,
+                "angle_compensate": True,
+            }
+        ],
     )
 
     # --- 0b. Statischer TF: base_link → laser (180° Yaw) ---
@@ -244,32 +240,60 @@ def generate_launch_description():
     )
 
     # --- 2. SLAM Toolbox (async Online-Modus) ---
-    slam_toolbox_node = Node(
+    # SLAM Toolbox 2.8 (Jazzy) ist ein Lifecycle-Knoten: ohne Konfigurieren und
+    # Aktivieren bleibt er "unconfigured" (keine Karte, kein map -> odom).
+    # Ablauf wie slam_toolbox/launch/online_async_launch.py (autostart).
+    slam_toolbox_node = LifecycleNode(
         package="slam_toolbox",
         executable="async_slam_toolbox_node",
         name="slam_toolbox",
+        namespace="",
         output="screen",
-        parameters=[LaunchConfiguration("slam_params_file"), {"min_laser_range": 0.2}],
+        parameters=[
+            LaunchConfiguration("slam_params_file"),
+            {"min_laser_range": 0.2, "use_lifecycle_manager": False},
+        ],
+        condition=IfCondition(LaunchConfiguration("use_slam")),
+    )
+    slam_configure = EmitEvent(
+        event=ChangeState(
+            lifecycle_node_matcher=matches_action(slam_toolbox_node),
+            transition_id=Transition.TRANSITION_CONFIGURE,
+        ),
+        condition=IfCondition(LaunchConfiguration("use_slam")),
+    )
+    slam_activate = RegisterEventHandler(
+        OnStateTransition(
+            target_lifecycle_node=slam_toolbox_node,
+            start_state="configuring",
+            goal_state="inactive",
+            entities=[
+                EmitEvent(
+                    event=ChangeState(
+                        lifecycle_node_matcher=matches_action(slam_toolbox_node),
+                        transition_id=Transition.TRANSITION_ACTIVATE,
+                    )
+                )
+            ],
+        ),
         condition=IfCondition(LaunchConfiguration("use_slam")),
     )
 
     # --- 3. Nav2 Navigation Stack ---
-    # Nav2 MIT Cliff-Safety: SetRemap lenkt /cmd_vel -> /nav_cmd_vel um.
-    # cliff_safety_node subscribt /nav_cmd_vel + /dashboard_cmd_vel und
-    # publiziert gefilterte Befehle auf /cmd_vel.
-    nav2_with_remap = GroupAction(
-        actions=[
-            SetRemap(src="/cmd_vel", dst="/nav_cmd_vel"),
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    PathJoinSubstitution([nav2_bringup_share, "launch", "navigation_launch.py"])
-                ),
-                launch_arguments={
-                    "params_file": LaunchConfiguration("params_file"),
-                    "use_sim_time": "False",
-                }.items(),
-            ),
-        ],
+    # Eigene Nav2-Launch ohne collision_monitor, docking_server und route_server
+    # (E-J4, nav2_navigation.launch.py). Der Ausgang der Kette (velocity_smoother)
+    # wird dort direkt gesetzt (cmd_vel_topic):
+    # MIT Cliff-Safety auf /nav_cmd_vel; cliff_safety_node subscribt
+    # /nav_cmd_vel + /dashboard_cmd_vel und publiziert gefilterte Befehle auf
+    # /cmd_vel. OHNE Cliff-Safety direkt auf /cmd_vel.
+    nav2_launch = PathJoinSubstitution([my_bot_share, "launch", "nav2_navigation.launch.py"])
+    nav2_with_remap = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(nav2_launch),
+        launch_arguments={
+            "params_file": LaunchConfiguration("params_file"),
+            "use_sim_time": "False",
+            "cmd_vel_topic": "/nav_cmd_vel",
+        }.items(),
         condition=IfCondition(
             PythonExpression(
                 [
@@ -283,14 +307,12 @@ def generate_launch_description():
         ),
     )
 
-    # Nav2 OHNE Remap (Rueckwaertskompatibel)
     nav2_without_remap = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            PathJoinSubstitution([nav2_bringup_share, "launch", "navigation_launch.py"])
-        ),
+        PythonLaunchDescriptionSource(nav2_launch),
         launch_arguments={
             "params_file": LaunchConfiguration("params_file"),
             "use_sim_time": "False",
+            "cmd_vel_topic": "/cmd_vel",
         }.items(),
         condition=IfCondition(
             PythonExpression(
@@ -304,30 +326,6 @@ def generate_launch_description():
             )
         ),
     )
-
-    # Jazzy: eigene Nav2-Launch ohne collision_monitor, docking_server und
-    # route_server (E-J4). Der Ausgang der Kette wird dort direkt gesetzt
-    # (cmd_vel_topic) statt ueber SetRemap; Variablennamen wie unter Humble.
-    if is_jazzy:
-        nav2_jazzy_launch = PathJoinSubstitution([my_bot_share, "launch", "nav2_jazzy.launch.py"])
-        nav2_with_remap = IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(nav2_jazzy_launch),
-            launch_arguments={
-                "params_file": LaunchConfiguration("params_file"),
-                "use_sim_time": "False",
-                "cmd_vel_topic": "/nav_cmd_vel",
-            }.items(),
-            condition=nav2_with_remap.condition,
-        )
-        nav2_without_remap = IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(nav2_jazzy_launch),
-            launch_arguments={
-                "params_file": LaunchConfiguration("params_file"),
-                "use_sim_time": "False",
-                "cmd_vel_topic": "/cmd_vel",
-            }.items(),
-            condition=nav2_without_remap.condition,
-        )
 
     # --- 4. RViz2 (optional) ---
     rviz_node = Node(
@@ -572,6 +570,8 @@ def generate_launch_description():
             micro_ros_agent_sensor,
             odom_to_tf_node,
             slam_toolbox_node,
+            slam_configure,
+            slam_activate,
             nav2_with_remap,
             nav2_without_remap,
             rviz_node,

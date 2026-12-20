@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Kontext
 
-Monorepo fuer zwei ESP32-S3 Mikrocontroller (beide Seeed Studio XIAO ESP32-S3) eines autonomen mobilen Roboters (AMR). Kommunikation mit Raspberry Pi 5 ueber micro-ROS/UART (Serial Transport, Humble). Uebergeordnete Projektdokumentation in `../../CLAUDE.md`.
+Monorepo fuer zwei ESP32-S3 Mikrocontroller (beide Seeed Studio XIAO ESP32-S3) eines autonomen mobilen Roboters (AMR). Kommunikation mit Raspberry Pi 5 ueber micro-ROS/UART (Serial Transport, Jazzy; bis 20.12.2026 Humble). Uebergeordnete Projektdokumentation in `../../CLAUDE.md`.
 
 ## Zwei-Knoten-Architektur
 

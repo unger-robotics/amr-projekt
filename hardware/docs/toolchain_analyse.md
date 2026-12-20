@@ -13,7 +13,7 @@
 | Arduino-ESP32 Core | v2.0.17 (basiert auf ESP-IDF 4.4) | durch die Platform |
 | GCC Toolchain | xtensa-esp32s3-elf-gcc **8.4.0** (crosstool-NG esp-2021r2-patch5) | durch die Platform |
 | C++-Standard | **C++11** (Default: `-std=gnu++11`) | – |
-| micro-ROS | `board_microros_distro = humble` (Serial Transport) | Werkzeug `micro_ros_platformio#cfee17f` in `lib_deps` |
+| micro-ROS | `board_microros_distro = jazzy` (Serial Transport; bis 20.12.2026 `humble`) | Werkzeug `micro_ros_platformio#cfee17f` in `lib_deps` |
 
 Bis Dezember 2026 stand in `platformio.ini` nur `platform = espressif32` ohne Version, und `micro_ros_platformio` zeigte ohne Commit auf das Repository. Jeder Rechner baute dadurch mit seiner installierten Plattform (Mac 9.0.0, Pi 6.13.0) und ein frischer Build holte den neuesten Werkzeugstand. Seit 19.12.2026 sind beide festgelegt (`docs/update_strategy.md`, Schicht 4).
 
@@ -154,13 +154,13 @@ inline volatile int32_t encoder_left_count = 0;
 `micro_ros_platformio` (GitHub: micro-ROS/micro_ros_platformio) baut beim ersten Kompilieren
 eine statische Library `libmicroros.a` fuer die jeweilige Plattform. Diese wird in
 `.pio/libdeps/<env>/micro_ros_platformio/libmicroros/` gecacht (`<env>` = `drive_node` bzw. `sensor_node`).
-Die micro-ROS-Quellen holt das Werkzeug dabei per `git clone -b humble` in ihrem neuesten
+Die micro-ROS-Quellen holt das Werkzeug dabei per `git clone -b jazzy` in ihrem neuesten
 Stand; der Commit-Pin in `lib_deps` legt nur das Werkzeug fest. Reproduzierbar ist der Build
 deshalb nur ueber ein Archiv der fertigen Bibliothek mit Manifest der Quell-Commits
 (`docs/update_strategy.md`, Schicht 4).
 
 Aktuelle Konfiguration:
-- Branch: `humble` (ROS2 Humble, EOL Mai 2027)
+- Branch: `jazzy` (ROS 2 Jazzy, EOL Mai 2029; bis 20.12.2026 `humble`)
 - Transport: Serial (UART ueber USB-CDC)
 - ESP-IDF: 4.4 (via Arduino Core v2)
 - Vorkompilierte libmicroros: GCC 8.4.0
@@ -178,16 +178,16 @@ Aktuelle Konfiguration:
 
 | Distribution | Branch | ESP-IDF Support | Status |
 |---|---|---|---|
-| Humble | `humble` | 4.4 (stabil), 5.x (experimentell) | Produktiv genutzt |
+| Humble | `humble` | 4.4 (stabil), 5.x (experimentell) | bis 20.12.2026 genutzt |
 | Iron | `iron` | 5.x (besser unterstuetzt) | EOL Nov 2024 |
-| Jazzy | `jazzy` | 5.x (nativ) | Aktiv, aber erfordert Agent-Upgrade |
+| Jazzy | `jazzy` | 5.x (nativ) | seit 20.12.2026 genutzt, Agent im Container aus Zweig `jazzy` |
 
-Ein Wechsel zu `board_microros_distro = jazzy` wuerde auch den micro-ROS Agent im
-Docker-Container auf ROS2 Jazzy erfordern -- ein grundlegender Architekturwechsel.
-Der festgelegte Werkzeugstand `cfee17f` nennt `jazzy` als unterstuetzten Wert (README,
-abgerufen 2026-12-20); ob die Bibliothek damit unter `espressif32@6.13.0` baut, ist nicht
-geprueft. Geplant ist der Wechsel im Arbeitspaket WP-J
-(`docs/plan/arbeitspaket-jazzy-migration.md`).
+Der Wechsel zu `board_microros_distro = jazzy` erfordert den micro-ROS Agent im
+Docker-Container auf ROS 2 Jazzy; Firmware und Image wechseln gemeinsam (Arbeitspaket WP-J,
+`docs/plan/arbeitspaket-jazzy-migration.md`). Der festgelegte Werkzeugstand `cfee17f` baut
+die Bibliothek fuer `jazzy` unter `espressif32@6.13.0` mit Arduino-Core 2.0.17 (ESP-IDF 4.4,
+GCC 8.4.0): Build ohne Upload am 2026-12-20 fuer beide Knoten erfolgreich, Bibliotheksarchiv
+mit Manifest der Quell-Commits auf dem Pi unter `~/wartung-2026-12/libmicroros-jazzy-20261220/`.
 
 ### 4.4 Rebuild-Anforderungen bei Toolchain-Wechsel
 

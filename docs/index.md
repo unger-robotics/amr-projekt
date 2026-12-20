@@ -1,7 +1,7 @@
 ---
 description: >-
   Open-Source AMR-Plattform mit ESP32-S3 (FreeRTOS + micro-ROS) und
-  Raspberry Pi 5 (ROS 2 Humble). Projektarbeit nach VDI 2206.
+  Raspberry Pi 5 (ROS 2 Jazzy). Projektarbeit nach VDI 2206.
   Lernplattform fuer autonomes Fahren (Kfz).
 ---
 
@@ -19,7 +19,7 @@ Das System besteht aus zwei Rechenebenen, die ueber micro-ROS kommunizieren:
 | Ebene | Hardware | Aufgabe | Software |
 |-------|----------|---------|----------|
 | **Echtzeit** | Seeed XIAO ESP32-S3 | Motorsteuerung, Sensorik, Cliff-Detection | FreeRTOS + micro-ROS (C/C++) |
-| **High-Level** | Raspberry Pi 5 (8 GB) | Navigation, SLAM, Planung | ROS 2 Humble (Python/C++) |
+| **High-Level** | Raspberry Pi 5 (8 GB) | Navigation, SLAM, Planung | ROS 2 Jazzy (Python/C++) |
 
 ## Kerndaten
 

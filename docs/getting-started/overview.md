@@ -16,7 +16,7 @@ Die **AMR-Plattform** (Autonomous Mobile Robot) ist ein offenes Robotik-Projekt,
 | **KI-Beschleuniger** | Hailo-8L (13 TOPS) |
 | **Kamera** | Pan/Tilt mit TowerPro MG996R Servos |
 | **Akku** | 3S Li-Ion (Samsung INR18650-35E, 10.8 V, 3.35 Ah) |
-| **Rechner** | Raspberry Pi 5 (8 GB), ROS 2 Humble im Docker |
+| **Rechner** | Raspberry Pi 5 (8 GB), ROS 2 Jazzy im Docker |
 | **MCU** | 2x Seeed XIAO ESP32-S3 (FreeRTOS + micro-ROS) |
 
 ## Schnellstart

@@ -16,7 +16,7 @@ import struct
 import sys
 import time
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -233,7 +233,7 @@ def _decode_sample(spec: dict, data: bytes, can_id: int, results: dict) -> None:
 def analyze(frames: dict[int, list[float]], last_data: dict[int, bytes], duration_s: int) -> dict:
     """Analysiert Frame-Raten, dekodiert Daten, prueft Vollstaendigkeit."""
     results: dict = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "test": "can_validation",
         "duration_s": duration_s,
         "total_frames": sum(len(v) for v in frames.values()),

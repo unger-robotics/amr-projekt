@@ -12,7 +12,7 @@
 # Zweites Terminal in laufendem Container:
 #   ./run.sh exec bash
 #
-# Jazzy-Stack (WP-J, ab J3): AMR_STACK=jazzy ./run.sh ...  (siehe stack_env.sh)
+# Laufzeit: ROS 2 Jazzy, Image amr-ros2-jazzy, Container amr_ros2
 # =============================================================================
 
 set -e
@@ -20,10 +20,8 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# Stack-Auswahl: AMR_COMPOSE_FILE, AMR_CONTAINER (Standard humble/amr_ros2)
-# shellcheck source=stack_env.sh
-source "$SCRIPT_DIR/stack_env.sh"
-amr_stack_exclusive
+AMR_COMPOSE_FILE="docker-compose.yml"
+AMR_CONTAINER="amr_ros2"
 
 # X11-Zugriff fuer Docker erlauben (falls Display vorhanden)
 if [ -n "$DISPLAY" ]; then

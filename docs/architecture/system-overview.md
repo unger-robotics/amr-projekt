@@ -40,7 +40,7 @@ graph TB
   end
 
   subgraph B["Ebene B — Bedien- und Leitstandsebene"]
-    subgraph DOCKER["Docker-Container (ros:humble)"]
+    subgraph DOCKER["Docker-Container (ros:jazzy)"]
       AGENT_D["micro-ROS Agent<br>/dev/amr_drive"]
       AGENT_S["micro-ROS Agent<br>/dev/amr_sensor"]
       SLAM["SLAM Toolbox"]

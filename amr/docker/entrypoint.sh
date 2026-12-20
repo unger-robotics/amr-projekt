@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# Entrypoint fuer den ROS-2-Container (Humble und Jazzy, WP-J)
+# Entrypoint fuer den ROS-2-Container (ROS 2 Jazzy)
 # Die Distribution kommt aus ROS_DISTRO (im Dockerfile gesetzt).
 # Sourced ROS2, optionale Workspaces und fuehrt den uebergebenen Befehl aus.
 # =============================================================================
@@ -8,7 +8,7 @@
 set -e
 
 # ROS-2-Basis
-source "/opt/ros/${ROS_DISTRO:-humble}/setup.bash"
+source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
 
 # micro-ROS Agent Workspace (nur bei Source-Build vorhanden)
 if [ -f /opt/microros_ws/install/setup.bash ]; then
@@ -43,7 +43,7 @@ ALSA_EOF
 fi
 
 # openwakeword-Modelle sicherstellen (Fallback falls im Image fehlend)
-# Paketpfad ohne Import ermitteln (Humble: dist-packages, Jazzy: venv)
+# Paketpfad ohne Import ermitteln (venv /opt/amr_venv)
 OWW_DIR=$(python3 -c "import importlib.util as u; s = u.find_spec('openwakeword'); print(s.submodule_search_locations[0] if s else '')" 2>/dev/null || true)
 OWW_MODEL_DIR="$OWW_DIR/resources/models"
 if [ -n "$OWW_DIR" ] && [ ! -f "$OWW_MODEL_DIR/hey_jarvis_v0.1.onnx" ]; then

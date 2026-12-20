@@ -1,5 +1,5 @@
 # =============================================================================
-# Docker Compose fuer die Entwicklung ohne Roboter (K7-V)
+# Docker Compose fuer die Entwicklung ohne Roboter (K7-V), ROS 2 Jazzy
 #
 # Gleiches Image wie docker-compose.yml, aber ohne Geraete, ohne privileged,
 # ohne Audio-, Kamera-, X11- und Zertifikat-Mounts und ohne API-Schluessel.
@@ -8,8 +8,9 @@
 #
 # Isolation (sicherheitsrelevant, Referenzaufnahmen enthalten /cmd_vel):
 # Bridge-Netz statt network_mode: host, ROS_DOMAIN_ID=42 und
-# ROS_LOCALHOST_ONLY=1. Eine Wiedergabe erreicht so keinen ROS-2-Teilnehmer
-# ausserhalb des Containers, also auch nicht den Fahrkern.
+# ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST (Ersatz fuer das seit Iron
+# abgekuendigte ROS_LOCALHOST_ONLY). Eine Wiedergabe erreicht so keinen
+# ROS-2-Teilnehmer ausserhalb des Containers, also auch nicht den Fahrkern.
 #
 # Verwendung (Details in README.md, Abschnitt "Entwicklung ohne Roboter"):
 #   mkdir -p ~/amr_bags                                 # einmalig
@@ -31,14 +32,14 @@ services:
       dockerfile: amr/docker/Dockerfile
     # Gleiches Image-Tag wie auf dem Pi. Auf dem Pi nicht ueber diese Datei
     # bauen, sonst wird das Produktiv-Image durch einen Neubau ersetzt.
-    image: amr-ros2-humble:latest
+    image: amr-ros2-jazzy:latest
     # run.sh erkennt den Pi-Container am exakten Namen amr_ros2
     container_name: amr_ros2_dev
 
     # Kein network_mode: host -> Standard-Bridge-Netz des Projekts (amr-dev_default)
     environment:
       - ROS_DOMAIN_ID=42
-      - ROS_LOCALHOST_ONLY=1
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
       - TERM=xterm-256color
 
     volumes:
@@ -52,16 +53,17 @@ services:
       # Referenzaufnahmen (nur lesen)
       - ${HOME}/amr_bags:/amr_bags:ro
 
-      # Eigener Build-Cache, getrennt von den Volumes des Pi-Containers
-      - dev_build:/ros2_ws/build
-      - dev_install:/ros2_ws/install
-      - dev_log:/ros2_ws/log
+      # Eigener Build-Cache, getrennt von den Volumes des Pi-Containers und
+      # von den Humble-Volumes dev_* (Python-3.10-Artefakte)
+      - dev_jazzy_build:/ros2_ws/build
+      - dev_jazzy_install:/ros2_ws/install
+      - dev_jazzy_log:/ros2_ws/log
 
     # Container bleibt interaktiv
     stdin_open: true
     tty: true
 
 volumes:
-  dev_build:
-  dev_install:
-  dev_log:
+  dev_jazzy_build:
+  dev_jazzy_install:
+  dev_jazzy_log:

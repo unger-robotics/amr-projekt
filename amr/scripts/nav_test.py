@@ -400,7 +400,7 @@ def main():
     if not ROS2_AVAILABLE:
         print(
             "FEHLER: ROS2 (rclpy, nav2_msgs) nicht verfuegbar. "
-            "Bitte ROS2 Humble sourcing durchfuehren."
+            "Bitte ROS 2 Jazzy sourcing durchfuehren."
         )
         sys.exit(1)
 

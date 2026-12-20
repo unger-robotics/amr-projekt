@@ -9,7 +9,7 @@ ROS2-Node, die drei Tests durchfuehrt:
 
 Zeichnet Odometrie auf, berechnet Abweichungen und gibt Markdown-Protokoll + JSON aus.
 
-Voraussetzung: ROS2 Humble, micro-ROS Agent laeuft, Roboter bereit.
+Voraussetzung: ROS 2 Jazzy, micro-ROS Agent laeuft, Roboter bereit.
 
 Verwendung:
     python3 kinematic_test.py              # Alle Tests
@@ -33,7 +33,7 @@ try:
     from rclpy.node import Node
 except ImportError:
     print("Fehler: ROS2 (rclpy) nicht verfuegbar.")
-    print("Bitte ROS2 Humble installieren und workspace sourcen.")
+    print("Bitte ROS 2 Jazzy installieren und workspace sourcen.")
     sys.exit(1)
 
 

@@ -53,7 +53,7 @@ pio run -e drive_node -t upload
 
 ## ROS2 und Docker
 
-ROS2 Humble laeuft auf dem Pi 5 im Docker-Container (`amr_ros2`). Das Docker-Image wird aus `amr/docker/Dockerfile` gebaut.
+ROS 2 Jazzy laeuft auf dem Pi 5 im Docker-Container (`amr_ros2`, Image `amr-ros2-jazzy:latest`). Das Docker-Image wird aus `amr/docker/Dockerfile` gebaut.
 
 ### Einmalige Einrichtung
 

@@ -75,7 +75,7 @@ def collect_project_info() -> dict[str, Any]:
 
     # --- Docker-Image-Info ---
     docker_image = run_cmd(
-        "docker images amr-ros2-humble --format '{{.Repository}}:{{.Tag}}  {{.Size}}  {{.CreatedAt}}' 2>/dev/null"
+        "docker images amr-ros2-jazzy --format '{{.Repository}}:{{.Tag}}  {{.Size}}  {{.CreatedAt}}' 2>/dev/null"
     )
     if docker_image:
         data["docker_image_info"] = docker_image.splitlines()[0].strip()
@@ -84,7 +84,7 @@ def collect_project_info() -> dict[str, Any]:
 
     # ROS2-Pakete im Docker-Container (nur wenn Container laeuft)
     ros2_pkgs_raw = run_cmd(
-        "docker exec amr_ros2 bash -c 'dpkg -l ros-humble-* 2>/dev/null | grep ^ii' 2>/dev/null",
+        "docker exec amr_ros2 bash -c 'dpkg -l ros-jazzy-* 2>/dev/null | grep ^ii' 2>/dev/null",
         timeout=10,
     )
     ros2_packages = {}
@@ -100,7 +100,7 @@ def collect_project_info() -> dict[str, Any]:
         for line in ros2_pkgs_raw.splitlines():
             parts = line.split()
             if len(parts) >= 3:
-                pkg_name = parts[1].replace("ros-humble-", "")
+                pkg_name = parts[1].replace("ros-jazzy-", "")
                 pkg_ver = parts[2]
                 if any(k in pkg_name for k in key_packages):
                     ros2_packages[pkg_name] = pkg_ver
@@ -240,7 +240,7 @@ def print_project_info(data: dict[str, Any]) -> None:
     if docker_img:
         print_info("Docker-Image", docker_img)
     else:
-        print_warn("Docker-Image", "amr-ros2-humble nicht gefunden")
+        print_warn("Docker-Image", "amr-ros2-jazzy nicht gefunden")
 
     # ROS2-Pakete
     ros2_pkgs = data.get("ros2_packages", {})

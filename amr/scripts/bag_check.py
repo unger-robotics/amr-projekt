@@ -390,7 +390,7 @@ def launch_defaults() -> dict[str, str] | None:
 
 
 def rosbag2_version() -> str:
-    paket = f"ros-{os.environ.get('ROS_DISTRO', 'humble')}-rosbag2"
+    paket = f"ros-{os.environ.get('ROS_DISTRO', 'jazzy')}-rosbag2"
     try:
         return subprocess.run(
             ["dpkg-query", "-W", "-f=${Version}", paket],

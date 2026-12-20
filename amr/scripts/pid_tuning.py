@@ -62,7 +62,7 @@ def live_aufnahme():
         from rclpy.node import Node
     except ImportError:
         print("Fehler: ROS2 (rclpy) nicht verfuegbar.")
-        print("Bitte ROS2 Humble installieren oder Rosbag-Modus verwenden.")
+        print("Bitte ROS 2 Jazzy installieren oder Rosbag-Modus verwenden.")
         sys.exit(1)
 
     rclpy.init()
@@ -149,7 +149,7 @@ def rosbag_analyse(bag_pfad):
         from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
     except ImportError:
         print("Fehler: rosbag2_py nicht verfuegbar.")
-        print("Bitte ROS2 Humble installieren.")
+        print("Bitte ROS 2 Jazzy installieren.")
         sys.exit(1)
 
     bag_pfad = str(Path(bag_pfad).resolve())

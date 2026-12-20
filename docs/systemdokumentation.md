@@ -54,7 +54,7 @@ CAN-Sends laufen auf Core 1 der jeweiligen MCU-Knoten (`controlTask` bzw. `senso
 ├─────────────────────────────────────────────────────────────────────────────────┤
 │  Ebene B — Bedien- und Leitstandsebene                                          │
 │                                                                                 │
-│  ┌── Docker-Container (ros:humble, network_mode:host, privileged) ───────────┐  │
+│  ┌── Docker-Container (ros:jazzy, network_mode:host, privileged) ────────────┐  │
 │  │                                                                           │  │
 │  │  [micro-ROS Agent x2]   [SLAM Toolbox]   [Nav2]   [odom_to_tf]           │  │
 │  │    /dev/amr_drive          /map            /cmd_vel   odom→base_link      │  │
@@ -123,7 +123,7 @@ Details zu allen Parametern siehe [robot_parameters.md](robot_parameters.md).
 
 Zwei Seeed Studio XIAO ESP32-S3 arbeiten als echtzeitfaehige Steuerungseinheiten. Das Dual-Core-Design (240 MHz) trennt Kommunikations- und Regelaufgaben. Die USB-CDC-Verbindung operiert mit 921600 Baud.
 
-Der Raspberry Pi 5 (Debian Trixie, aarch64) uebernimmt Lokalisierung und Kartierung, Navigation sowie Bedien- und Leitstandsebene. ROS 2 Humble laeuft containerisiert (`ros:humble-ros-base`), da das Betriebssystem kein natives Paket bereitstellt. Der Container nutzt den Host-Network-Modus fuer DDS-Multicast und laeuft mit `privileged: true` fuer den Zugriff auf serielle Geraete, Audio-Hardware und SocketCAN.
+Der Raspberry Pi 5 (Debian Trixie, aarch64) uebernimmt Lokalisierung und Kartierung, Navigation sowie Bedien- und Leitstandsebene. ROS 2 Jazzy laeuft containerisiert (`ros:jazzy-ros-base`), da das Betriebssystem kein natives Paket bereitstellt. Der Container nutzt den Host-Network-Modus fuer DDS-Multicast und laeuft mit `privileged: true` fuer den Zugriff auf serielle Geraete, Audio-Hardware und SocketCAN.
 
 ### 2.4 Stromversorgung und Batteriemanagement
 
@@ -292,7 +292,7 @@ Dieser CAN-Pfad bildet die Rueckfallebene fuer den Fall, dass der Pi 5, der Dock
 
 ### 5.1 Docker-Container und Laufzeitumgebung
 
-ROS 2 Humble laeuft auf dem Raspberry Pi 5 in einem Docker-Container auf Basis des Images `ros:humble-ros-base` (Ubuntu 22.04, arm64). Debian Trixie auf dem Host stellt kein natives ROS2-Paket bereit (Trixie ist in REP-2000 nicht als unterstuetzte Plattform fuer ROS 2 Humble gelistet), weshalb die Containerisierung zwingend erforderlich ist. Der Container arbeitet im Host-Network-Modus (`network_mode: host`), um DDS-Multicast ohne Netzwerkbruecke zu ermoeglichen. Der privilegierte Modus gewaehrleistet den Zugriff auf serielle Geraete, Audio-Hardware und SocketCAN.
+ROS 2 Jazzy laeuft auf dem Raspberry Pi 5 in einem Docker-Container auf Basis des Images `ros:jazzy-ros-base` (Ubuntu 24.04, arm64; bis 20.12.2026 ROS 2 Humble auf Ubuntu 22.04). Debian Trixie auf dem Host stellt kein natives ROS2-Paket bereit (Trixie ist in REP-2000 nicht als unterstuetzte Plattform fuer ROS 2 Jazzy gelistet), weshalb die Containerisierung zwingend erforderlich ist. Der Container arbeitet im Host-Network-Modus (`network_mode: host`), um DDS-Multicast ohne Netzwerkbruecke zu ermoeglichen. Der privilegierte Modus gewaehrleistet den Zugriff auf serielle Geraete, Audio-Hardware und SocketCAN.
 
 Die Container-Konfiguration in `docker-compose.yml` bindet die seriellen Geraete (`/dev/amr_drive`, `/dev/amr_sensor`, `/dev/ttyUSB0`) sowie das Audio-Device (`/dev/snd`) als Devices ein. Das Quellverzeichnis `ros2_ws/src` mit dem ROS2-Paket `my_bot` wird als Volume im Lese-Schreib-Modus gemountet, die Skripte doppelt (`/amr_scripts` und `/scripts`), damit Symlinks in beiden Kontexten aufgeloest werden. Referenzaufnahmen (rosbag2) liegen ausserhalb des Repos unter `~/amr_bags` und erscheinen im Container unter `/amr_bags`. Benannte Volumes (`ros2_build`, `ros2_install`) cachen die Build-Artefakte.
 

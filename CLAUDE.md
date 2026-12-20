@@ -88,7 +88,7 @@ Normierte Begriffe in allen Dokumenten konsistent verwenden:
 ## Architektur (Big Picture)
 
 ```
-[Drive-Node ESP32-S3] --micro-ROS/UART 921600--> [Raspberry Pi 5 (Docker: ROS2 Humble)]
+[Drive-Node ESP32-S3] --micro-ROS/UART 921600--> [Raspberry Pi 5 (Docker: ROS 2 Jazzy)]
   Antrieb, PID, Odometrie, LED                     Nav2, SLAM Toolbox, micro-ROS Agents
 
 [Sensor-Node ESP32-S3] --micro-ROS/UART 921600--> [Pi 5] --WebSocket/MJPEG--> [Dashboard (React)]
@@ -132,7 +132,7 @@ Beispiel: `./run.sh ros2 launch my_bot full_stack.launch.py use_nav:=false use_d
 
 - Die MCU-Firmware besteht aus zwei getrennten PlatformIO-Projekten
 - Drive-Knoten und Sensor-Knoten werden getrennt gebaut, geflasht und betrieben
-- ROS2 Humble laeuft auf dem Pi 5 im Docker-Container
+- ROS 2 Jazzy laeuft auf dem Pi 5 im Docker-Container (einzige Distribution seit 20.12.2026; Humble entfernt, letzter Humble-Stand Commit `b45ada5`)
 - Die serielle Kommunikation erfolgt ueber getrennte Pfade pro Knoten
 - Dashboard, Kamera, Vision (AI-Toggle), Audio und ReSpeaker sind optionale Teilsysteme
 - Cliff-Safety-Node multiplext /cmd_vel: blockiert bei Cliff ODER Ultraschall < 100 mm (nur Vorwaertsfahrt; Rueckwaerts und Drehung bleiben erlaubt)
@@ -206,7 +206,7 @@ docker compose build                        # Image bauen (~15-20 Min)
 
 Nach ESP32-Flash muessen Symlinks aktualisiert werden — naechster `./run.sh`-Aufruf erledigt das automatisch.
 
-**Docker Named Volumes:** Build-Artefakte (`ros2_build`, `ros2_install`, `ros2_log`) sind persistente Docker Volumes. Colcon-Rebuilds sind dadurch ueber Container-Neustarts hinweg gecached.
+**Docker Named Volumes:** Build-Artefakte (`jazzy_build`, `jazzy_install`, `jazzy_log`) sind persistente Docker Volumes. Colcon-Rebuilds sind dadurch ueber Container-Neustarts hinweg gecached.
 
 ### Dashboard (React + Vite + TypeScript + Tailwind)
 
@@ -309,7 +309,7 @@ Ein Wartungsskript fuer das Host-System gibt es nicht mehr (`rover_wartung.sh` e
 
 ## Code-Style-Kurzreferenz
 
-- **Python**: Zeilenlaenge 100, Python 3.10, Double Quotes, isort-Import-Sortierung (ruff.toml)
+- **Python**: Zeilenlaenge 100, Python 3.12, Double Quotes, isort-Import-Sortierung (ruff.toml)
 - **C++**: Zeilenlaenge 100, 4 Spaces, LLVM-basiert, Braces Attach, C++17 (.clang-format)
 - **C++ Benennung** (.clang-tidy): `CamelCase` Klassen, `camelBack` Methoden/Funktionen, `lower_case` Variablen/Parameter
 - **TypeScript**: ESLint Flat Config (neues Format, kein `.eslintrc`), React Hooks Plugin (dashboard/eslint.config.js). React 19, TypeScript 5.9, Vite 7, Tailwind CSS 4
@@ -345,9 +345,9 @@ Detaillierte CLAUDE.md fuer Teilbereiche: `amr/CLAUDE.md`, `amr/mcu_firmware/CLA
 
 ## Python-Versionen
 
-- **Container (ROS2 Humble):** Python 3.10 — alle ROS2-Nodes und Skripte in `amr/scripts/`
+- **Container (ROS 2 Jazzy, Ubuntu 24.04):** Python 3.12 — alle ROS2-Nodes und Skripte in `amr/scripts/`. Pip-Pakete liegen in der venv `/opt/amr_venv` (`--system-site-packages`, PEP 668); `numpy<2` bleibt als Constraint (cv_bridge)
 - **Host (Pi 5):** Python 3.13 — nur `host_hailo_runner.py` (Hailo SDK erfordert Host-Python)
-- **Syntax-Einschraenkung:** ROS2-Code muss Python-3.10-kompatibel bleiben — kein `match/case`, kein `X | Y` Type-Union, kein `ExceptionGroup`. `ruff.toml` und `mypy.ini` erzwingen `target-version = py310`
+- **Syntax-Einschraenkung:** ROS2-Code muss Python-3.12-kompatibel bleiben (keine Sprachmittel ab 3.13). `ruff.toml` und `mypy.ini` erzwingen `target-version = py312`
 
 ## Umgebungsvariablen
 
@@ -369,8 +369,9 @@ Alle Werte kommen aus der Host-Umgebung oder aus `amr/docker/.env` (gitignored) 
 - **Mypy Moderate Mode**: `disallow_untyped_defs = false` — bestehender Code hat wenig Type-Hints. ROS2-Pakete sind in `mypy.ini` als `ignore_missing_imports` konfiguriert
 - **ruff-Ausschluesse**: `amr/pi5/ros2_ws/src/my_bot/my_bot/` (Symlink-Verzeichnis), `dashboard/`, `build/`, `install/` sind in `ruff.toml` ausgeschlossen. Mehrere Skripte haben Per-File-Ignores
 - **Host-Hailo-Runner**: `host_hailo_runner.py` MUSS auf dem Host laufen (nicht im Container) — sendet UDP an `127.0.0.1:5005`. Ohne laufenden Runner haengt `hailo_udp_receiver_node` wartend
-- **Docker Micro-ROS Fallback**: Das apt-Paket `ros-humble-micro-ros-agent` gibt es weder fuer arm64 noch fuer x86_64 (geprueft am 09.10.2026); das Dockerfile baut den Agenten deshalb aus Source nach `/opt/microros_ws` (iMac x86_64: ca. 100 s)
-- **Docker numpy<2 Pin**: cv_bridge (apt) ist gegen NumPy 1.x ABI kompiliert. Ohne `numpy<2` Pin crasht cv_bridge mit `_ARRAY_API`-Fehler. `openwakeword==0.6.0` ist fixiert (neuere Versionen aendern Modell-API)
+- **Docker Micro-ROS aus Source**: Ein apt-Paket `ros-jazzy-micro-ros-agent` gibt es nicht (wie schon unter Humble); das Dockerfile baut den Agenten aus dem Zweig `jazzy` nach `/opt/microros_ws` und legt die Commits in `/opt/microros_ws/*_commit.txt` ab
+- **Jazzy-Besonderheiten**: `rplidar_ros` 2.1.0 hat nur das Programm `rplidar_composition` und keinen Parameter `scan_frequency`; Nav2 startet ueber die eigene `launch/nav2_navigation.launch.py` ohne `collision_monitor`, `docking_server` und `route_server` (E-J4), der `velocity_smoother` publiziert direkt auf `/nav_cmd_vel` bzw. `/cmd_vel`. Firmware und Agent muessen dieselbe Distribution haben (`board_microros_distro = jazzy`); ein Mischbetrieb mit Humble-Firmware ist unzulaessig: `sensor_msgs/Range` hat unter Jazzy das Feld `variance`, `/range/front` einer Humble-Firmware ist nicht lesbar und der Ultraschall-Stopp faellt aus. SLAM Toolbox 2.8 ist ein Lifecycle-Knoten, `full_stack.launch.py` konfiguriert und aktiviert ihn. Referenzaufnahmen aus der Humble-Zeit mit `/range/front` kann `bag_check` unter Jazzy nicht lesen
+- **Docker numpy<2 Pin**: cv_bridge (apt) ist gegen NumPy 1.x ABI kompiliert. Ohne `numpy<2` (pip-Constraint der venv) crasht cv_bridge mit `_ARRAY_API`-Fehler. `openwakeword==0.6.0` ist fixiert (neuere Versionen aendern Modell-API) und wird mit `--no-deps` installiert, weil `tflite-runtime` kein cp312-aarch64-Wheel hat
 - **Gemini-Quota (Free-Tier)**: Die Kontingente (RPM, RPD) haengen vom Modell ab. Standard des `gemini_semantic_node` ist `gemini-2.5-flash`, `GEMINI_VISION_MODEL` (Host-Umgebung oder `amr/docker/.env`) waehlt ein anderes. Bei 8s-Intervall (~450 Req/h) kann das Tageslimit nach wenigen Stunden erreicht sein. Symptom: `429 RESOURCE_EXHAUSTED` in Logs, Dashboard zeigt dauerhaft "Warte auf Vision-Pipeline...". Quota-Status pruefen unter https://aistudio.google.com/
 - **Vision-Pipeline stille Fehler**: `gemini_semantic_node` scheitert still wenn `/camera/image_raw` fehlt (v4l2_camera_node abgestuerzt) oder Gemini-Quota erschoepft. Warn-Log fuer fehlendes Kamerabild seit 03.04.2026 eingebaut (gedrosselt 10s)
 - **Referenzaufnahmen nur im dev-Container abspielen**: Bags in `~/amr_bags/` enthalten `/cmd_vel`, `/nav_cmd_vel` und `/dashboard_cmd_vel`. Im Pi-Container `amr_ros2` (Host-Netz, Domain 0) erreicht eine Wiedergabe den Fahrkern. Abspielen nur mit `amr/docker/docker-compose.dev.yml` (isoliert, Domain 42, localhost only; auf dem Pi `up -d --no-build`, nie `build`). Aufnahme und Pruefung: `amr/scripts/record_reference_bags.sh`, `bag_check` (`docs/ros2/referenz-bags.md`)

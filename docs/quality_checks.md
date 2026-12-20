@@ -44,7 +44,7 @@ pre-commit install
 
 ## Ruff-Konfiguration (ruff.toml)
 
-- **Zielversion:** Python 3.10 (Container-Skripte). Host-Only-Skripte wie `host_hailo_runner.py` laufen unter Python 3.13 (Debian Trixie).
+- **Zielversion:** Python 3.12 (Container-Skripte, ROS 2 Jazzy; bis 20.12.2026 Python 3.10 unter Humble). Host-Only-Skripte wie `host_hailo_runner.py` laufen unter Python 3.13 (Debian Trixie).
 - **Zeilenlaenge:** 100
 - **Regelsets:** E/W (pycodestyle), F (Pyflakes), I (isort), UP (pyupgrade), B (bugbear), C4 (comprehensions), SIM (simplify), C90 (McCabe)
 - **McCabe max-complexity:** 15
@@ -55,7 +55,7 @@ pre-commit install
 
 ## mypy-Konfiguration (mypy.ini)
 
-- **Python-Version:** 3.10
+- **Python-Version:** 3.12
 - **Gepruefte Dateien:** `amr/scripts/`, `scripts/`, `odom_to_tf.py`
 - **Modus:** Moderat (< 10% Type-Hints vorhanden)
   - `disallow_untyped_defs = false`

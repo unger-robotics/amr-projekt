@@ -81,9 +81,9 @@ else
 fi
 
 # 5. ROS2 Docker-Image neu bauen
-echo "--- [5/6] ROS2 Docker-Image (amr-ros2-humble) ---"
+echo "--- [5/6] ROS2 Docker-Image (amr-ros2-jazzy) ---"
 if [ -d "${PROJECT_DIR}/amr/docker" ]; then
-    CURRENT_IMAGE=$(docker images amr-ros2-humble:latest --format '{{.CreatedSince}}' 2>/dev/null)
+    CURRENT_IMAGE=$(docker images amr-ros2-jazzy:latest --format '{{.CreatedSince}}' 2>/dev/null)
     if [ -n "${CURRENT_IMAGE}" ]; then
         echo "Aktuelles Image erstellt: ${CURRENT_IMAGE}"
     else
@@ -112,6 +112,6 @@ echo "esptool:     $(esptool version 2>&1 | grep -oP 'v\S+' | head -1 || echo 'n
 echo "PlatformIO:  $(pio --version 2>&1 | grep -oP '[0-9]+\.[0-9]+\.[0-9]+' || echo 'nicht installiert')"
 echo "espressif32: $(pio pkg list -d "${PROJECT_DIR}/amr/mcu_firmware/drive_node" 2>/dev/null | grep espressif32 | awk '{print $2}')"
 echo "Docker:      $(docker --version 2>/dev/null | grep -oP '[0-9]+\.[0-9]+\.[0-9]+')"
-echo "ROS2-Image:  $(docker images amr-ros2-humble:latest --format '{{.CreatedSince}}' 2>/dev/null || echo 'nicht vorhanden')"
+echo "ROS2-Image:  $(docker images amr-ros2-jazzy:latest --format '{{.CreatedSince}}' 2>/dev/null || echo 'nicht vorhanden')"
 
 echo "=== Aktualisierungslauf beendet ==="

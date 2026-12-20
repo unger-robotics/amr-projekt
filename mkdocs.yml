@@ -7,7 +7,7 @@
 site_name: "AMR-Plattform – Autonomer Mobiler Roboter"
 site_url: "https://unger-robotics.github.io/amr-projekt/"
 site_description: >-
-  Offene Robotik-Plattform mit ROS 2 Humble, ESP32-S3 micro-ROS und
+  Offene Robotik-Plattform mit ROS 2 Jazzy, ESP32-S3 micro-ROS und
   Raspberry Pi 5. Projektarbeit nach VDI 2206. Lernplattform fuer
   autonomes Fahren im Kfz-Massstab.
 site_author: "Jan Unger"

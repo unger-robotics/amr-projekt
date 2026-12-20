@@ -465,7 +465,7 @@ class SlamValidationNode(Node):
 def run_live_mode(duration, output_dir):
     """Fuehrt die Live-Validierung aus."""
     if not ROS2_AVAILABLE:
-        print("FEHLER: ROS2 (rclpy) nicht verfuegbar. Bitte ROS2 Humble sourcing durchfuehren.")
+        print("FEHLER: ROS2 (rclpy) nicht verfuegbar. Bitte ROS 2 Jazzy sourcing durchfuehren.")
         sys.exit(1)
 
     rclpy.init()
@@ -517,7 +517,7 @@ def run_bag_mode(bag_path, output_dir):
     # TODO: Rosbag-Modus nicht implementiert – TF-Replay fuer SLAM-Posen fehlt.
     """Liest eine rosbag2-Aufzeichnung und berechnet ATE."""
     if not ROSBAG_AVAILABLE:
-        print("FEHLER: rosbag2_py nicht verfuegbar. Bitte ROS2 Humble sourcing durchfuehren.")
+        print("FEHLER: rosbag2_py nicht verfuegbar. Bitte ROS 2 Jazzy sourcing durchfuehren.")
         sys.exit(1)
 
     if not ROS2_AVAILABLE:

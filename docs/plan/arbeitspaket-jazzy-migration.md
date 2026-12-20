@@ -6,10 +6,10 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Arbeitspaket (Planung), Wartung nach docs/update_strategy.md, Schicht 3 (Docker/ROS 2) und Schicht 4 (Toolchain) |
-| Version | 1.2 (Entscheidungen E-J1 bis E-J5 getroffen, J0 erledigt) |
+| Version | 1.3 (Umstellung ohne Parallelbetrieb, Entscheidung E-J6) |
 | Datum | 2026-12-20 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Status | J0 erledigt (Abschnitt 4.1); nichts gebaut, nichts installiert, nichts geflasht |
+| Status | J0 erledigt (Abschnitt 4.1); Repository am 20.12.2026 vollstaendig auf Jazzy umgestellt, Humble entfernt (Abschnitt 4.2); Flashen und Hardwareschritte J4/J5 offen |
 | Einordnung | docs/plan/phasenplan-v2.md, Abschnitt 2.5 (Wartungspaket ausserhalb der Makrozyklen, vor K3) |
 | Ausgangsstand | Image `amr-ros2-humble:latest` vom 19.12.2026 (Ubuntu 22.04, Python 3.10, Nav2 1.1.20), Firmware beider Knoten mit `board_microros_distro = humble`, `espressif32@6.13.0`, `micro_ros_platformio#cfee17f` |
 | Quellen | Abschnitt 8; alle Abrufe am 2026-12-20. Aussagen ohne Quellenangabe sind Befunde aus dem Repository oder als *(Vorschlag)* gekennzeichnet |
@@ -77,6 +77,7 @@ Befund aus der Tabelle: Vier Pakete verlangen in ihrer neuesten Version Python >
 | N7 | Kette Controller -> `velocity_smoother` -> `/cmd_vel` | Jazzy: zusaetzlich `collision_monitor` am Ende der Kette | `SetRemap /cmd_vel -> /nav_cmd_vel` in `full_stack.launch.py` muss auf den letzten Ausgang der Kette wirken; Topic-Graph im Probelauf mit `ros2 topic info -v` belegen | [Q9] |
 | N8 | `use_interpolation` (RPP) | Jazzy: Parameter entfaellt, immer aktiv | nur entfernen, falls gesetzt | [Q8] Iron to Jazzy |
 | N9 | `velocity_smoother` publiziert `cmd_vel_smoothed`; Humble-`navigation_launch.py` leitet es auf `cmd_vel` um | Jazzy: Umleitung entfaellt, `collision_monitor` macht aus `cmd_vel_smoothed` das `cmd_vel`; `behavior_server` sendet ueber `cmd_vel_nav` durch den Smoother | ohne `collision_monitor` (E-J4) `cmd_vel_smoothed` in der eigenen Launch-Datei direkt auf das Ziel-Topic umleiten, sonst erreicht kein Fahrbefehl `/nav_cmd_vel` | [Q9] (J0) |
+| N10 | `full_stack.launch.py` startet `async_slam_toolbox_node` als `Node` | SLAM Toolbox 2.8 (Jazzy): Lifecycle-Knoten, ohne Uebergaenge `unconfigured` | `LifecycleNode` mit `ChangeState` CONFIGURE und ACTIVATE (Befund J1, 2026-12-20) | `slam_toolbox/launch/online_async_launch.py` 2.8.5 |
 
 `use_composition` bleibt in `navigation_launch.py` auch unter Jazzy standardmaessig `False` [Q9]; die Einbindung ueber `IncludeLaunchDescription` aendert sich dadurch nicht.
 
@@ -127,7 +128,7 @@ Quelle: Release-Tags im Repository `ros2-gbp/rplidar_ros-release`, `CMakeLists.t
 
 ## 4 Vorgehen
 
-Grundsatz: Humble bleibt bis zur Abnahme der Betriebsstand. Jazzy laeuft parallel mit eigenem Image, eigener Compose-Datei und eigenen Volumes. Es laeuft immer nur ein Container (gleiche Geraete, Host-Netz, Domain 0).
+Grundsatz (bis 20.12.2026, durch E-J6 ersetzt, Abschnitt 4.2): Humble bleibt bis zur Abnahme der Betriebsstand. Jazzy laeuft parallel mit eigenem Image, eigener Compose-Datei und eigenen Volumes. Es laeuft immer nur ein Container (gleiche Geraete, Host-Netz, Domain 0).
 
 | Schritt | Inhalt | Ort | Hardware | Freigabe |
 | --- | --- | --- | --- | --- |
@@ -175,6 +176,43 @@ Pruefpunkte fuer J1 (aus J0):
 5. Isolation des dev-Containers mit `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` nachweisen (RJ8).
 6. Noch fest auf Humble bzw. `amr_ros2`: `amr/scripts/record_reference_bags.sh`, `amr/scripts/hardware_info/project.py`; bis J6 anpassen.
 
+### 4.2 Umstellung ohne Parallelbetrieb (2026-12-20, E-J6)
+
+Entscheidung Jan am 20.12.2026: nur noch Jazzy. Der Parallelbetrieb aus Abschnitt 4 entfaellt; die Jazzy-Dateien aus J0 ersetzen die Humble-Dateien, statt neben ihnen zu stehen. Letzter Humble-Stand im Git-Verlauf: Commit `b45ada5`. Die Schritte J1 bis J3 (ohne Hardware) laufen weiter als Nachweis; J4 und J5 bleiben freigabepflichtig, sind aber keine Voraussetzung mehr fuer den Wechsel im Repository, sondern fuer den Betrieb.
+
+| Vorher (J0, parallel) | Nachher (nur Jazzy) |
+| --- | --- |
+| `Dockerfile` (Humble), `Dockerfile.jazzy` | `Dockerfile` = Jazzy |
+| `docker-compose.yml` (Humble), `docker-compose.jazzy.yml` | `docker-compose.yml`: Image `amr-ros2-jazzy:latest`, Container weiter `amr_ros2`, Volumes `jazzy_build`, `jazzy_install`, `jazzy_log` (die Humble-Volumes `ros2_*` enthalten Python-3.10-Artefakte) |
+| `docker-compose.dev.yml` (Humble), `docker-compose.dev-jazzy.yml` | `docker-compose.dev.yml`: Projekt `amr-dev`, Container `amr_ros2_dev`, `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, Volumes `dev_jazzy_*` |
+| `stack_env.sh`, `AMR_STACK` in `run.sh` und `verify.sh` | entfernt; `run.sh` und `verify.sh` fest auf Jazzy |
+| `nav2_params.yaml` (Humble), `nav2_params_jazzy.yaml` | `nav2_params.yaml` = Jazzy-Fassung (N1–N5, `enable_stamped_cmd_vel: false`) |
+| `nav2_jazzy.launch.py` | umbenannt in `nav2_navigation.launch.py` |
+| Weiche `ROS_DISTRO` in `full_stack.launch.py` | entfernt; immer `rplidar_composition` und `nav2_navigation.launch.py` |
+| `platformio.ini`: Umgebungen `*_jazzy` als Patch auf dem Pi | `board_microros_distro = jazzy` direkt in `drive_node` und `sensor_node`; keine Zusatzumgebungen, Patch `wp-j-j0-platformio.patch` entfaellt |
+| `ruff.toml` `py310`, `mypy.ini` 3.10 | `py312` bzw. 3.12; ruff-Korrekturen UP041 (`asyncio.TimeoutError` -> `TimeoutError`) und UP017 (`datetime.UTC`) |
+| CI `can-dbc-check.yml` Python 3.11 | Python 3.12 |
+
+Ergebnisse J1–J3 am 2026-12-20 (Pi, ohne Hardware; Image-Bau und Pruefungen in einer Kopie des Arbeitsstands unter `~/jazzy-umstellung/`, Protokolle unter `~/wartung-2026-12/jazzy-*`):
+
+| Pruefung | Ergebnis |
+| --- | --- |
+| Image | `amr-ros2-jazzy:latest` = `4d362f8bcb0a`, 6,0 GB, Bau ca. 13 min; micro-ROS-Agent `81c801d`, micro_ros_msgs `b1ef852` |
+| `verify.sh` | 14 PASS, 2 WARN, 0 FAIL (wie Humble); `my_bot` 31 Programme |
+| J1-1 Parameter | `progress_checker_plugins: ['progress_checker']`, `nav2_navfn_planner::NavfnPlanner`, `behavior_plugins: [spin, backup, drive_on_heading, wait]`, `enable_stamped_cmd_vel: false` in `controller_server`, `behavior_server`, `velocity_smoother`; BT-XML aus `$(find-pkg-share)` aufgeloest; `plugin_lib_names` leer |
+| Nav2-Hochlauf | alle sieben Lifecycle-Knoten `active` (statische TF-Kette `map`–`odom`–`base_link`–`laser`); Hinweis `bt_navigator`: "Error_code parameters were not set", Standardwerte, kein Fehler |
+| J1-2 Topic-Graph | `/nav_cmd_vel`: genau ein Publisher `velocity_smoother`, Typ `geometry_msgs/msg/Twist`; kein `/cmd_vel` und kein `/cmd_vel_smoothed` aus Nav2 (N9 wirksam) |
+| SLAM Toolbox | **neuer Bruch N10:** 2.8.5 ist ein Lifecycle-Knoten und bleibt als einfacher `Node` `unconfigured`; `full_stack.launch.py` startet ihn jetzt als `LifecycleNode` mit Konfigurieren und Aktivieren (wie `online_async_launch.py`); danach `active` |
+| J1-3 Python | Python 3.12.3 aus `/opt/amr_venv`; NumPy 1.26.4 aus dem System; cv_bridge Hin- und Rueckwandlung; die Startskripte (`#!/usr/bin/python3`) sehen die venv-Pakete; google-genai 3.12.0: `Client`, `GenerateContentConfig`, `ThinkingConfig`, `Part.from_bytes` wie im Code genutzt vorhanden (kein API-Aufruf, RJ5 offen) |
+| J1-4 openwakeword | `hey_jarvis_v0.1` laedt mit `inference_framework="onnx"` ohne `tflite-runtime`, Vorhersage auf Stille 0,0; `pip check` meldet nur die fehlende `tflite-runtime` |
+| J1-5 Isolation | dev-Container mit `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`: Topic innen sichtbar, aus einem Container im Host-Netz mit Domain 42 nicht (RJ8 erledigt) |
+| RJ6 Aufnahmen | `ros2 bag info` und `ros2 bag play` der Humble-Probeaufnahmen gehen; `bag_check` bricht ab: `sensor_msgs/Range` hat unter Jazzy das Feld `variance` (Fast-CDR-Fehler). Uebrige Nachrichten der Knoten unveraendert (Vergleich der `.msg`-Dateien von `sensor_msgs`, `nav_msgs`, `geometry_msgs`, `std_msgs`; bei `BatteryState` nur neue Konstanten) |
+| Firmware J2 | beide Knoten bauen mit `jazzy` (Werte in `docs/update_strategy.md`, Schicht 4); Range-Nachricht mit `variance` (globale Variable, 0 = unbekannt) |
+
+Folge aus RJ6 fuer die Sicherheit: Mit Humble-Firmware und Jazzy-Agent ist `/range/front` nicht lesbar, der Ultraschall-Stopp der Sicherheitslogik fiele aus. Den Stack erst nach dem Flashen beider Knoten mit der Jazzy-Firmware starten (J4).
+
+Rueckweg nach E-J6: Git-Stand `b45ada5` auschecken, Image `amr-ros2-humble:latest` (`0cac5ef5bf59`, bleibt auf dem Pi) mit der damaligen `docker-compose.yml` starten und die Humble-Firmware flashen (freigabepflichtig).
+
 ## 5 Aufwand, Risiken, Abbruchkriterien
 
 ### 5.1 Aufwand *(Vorschlag)*
@@ -220,6 +258,7 @@ Pruefpunkte fuer J1 (aus J0):
 | E-J3 | Python-Pakete im Container | (a) `pip --break-system-packages`; (b) venv mit `--system-site-packages` | offen; (a) ist naeher am heutigen Dockerfile | (b) venv mit `--system-site-packages` (Abschnitt 3.5) |
 | E-J4 | `collision_monitor` und `docking_server` aus `navigation_launch.py` | (a) konfigurieren; (b) eigene Launch-Datei ohne diese Knoten | (b) fuer WP-J; (a) als vierter Stopp-Pfad ist eine Architekturentscheidung ausserhalb von WP-J | (b) eigene Launch-Datei; gilt auch fuer `route_server` |
 | E-J5 | Middleware | (a) Fast DDS wie heute; (b) Cyclone DDS | (a): nur eine geaenderte Groesse | (a) Fast DDS |
+| E-J6 | Parallelbetrieb bis J6 | (a) beibehalten; (b) sofort nur Jazzy | – | (b) nur noch Jazzy, Umstellung des Repositorys am 2026-12-20 (Abschnitt 4.2) |
 
 Folge aus E-J2 fuer die Messreihe P-CAN2: Teil A lief mit Kernel 6.12.62, Image vom 03.04.2026 und Firmware vom 03.04.2026. Vor Teil B wechseln Kernel (19.12.2026), Image (19.12.2026), Firmware-Build (micro-ROS-Bibliothek, Quelltext unveraendert) und mit WP-J die Plattform. Damit Teil B den Controllertausch allein bewertet, laeuft Profil A1 als Brueckenmessung auf dem MCP2515 nach dem Flashen der Humble-Firmware vom 19.12.2026 und erneut nach WP-J (`validation/P-CAN2/P-CAN2-B.md`).
 

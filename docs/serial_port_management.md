@@ -99,4 +99,4 @@ micro_ros_agent serial --dev /dev/amr_drive -b 921600
 micro_ros_agent serial --dev /dev/amr_sensor -b 921600
 ```
 
-Agent-Workspace: `source /opt/microros_ws/install/setup.bash` (nicht `/opt/ros/humble/`).
+Agent-Workspace: `source /opt/microros_ws/install/setup.bash` (nicht `/opt/ros/jazzy/`).

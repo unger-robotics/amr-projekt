@@ -44,7 +44,7 @@ Der erste Build laedt und kompiliert die micro-ROS-Libraries (~15 Min). Folgebui
 
 | Library | Version | Verwendung |
 |---|---|---|
-| micro-ROS (GitHub) | Humble | Serial Transport, ROS2 Client |
+| micro-ROS (GitHub) | Jazzy | Serial Transport, ROS2 Client |
 | Adafruit BusIO | ^1.14.1 | I2C-Abstraktion (transitive Abhaengigkeit) |
 | Adafruit INA260 | ^1.5.0 | Transitive Abh. — eigener Header-Only-Treiber `ina260.hpp` |
 | Adafruit MPU6050 | ^2.2.6 | Transitive Abh. — eigener Header-Only-Treiber `mpu6050.hpp` |

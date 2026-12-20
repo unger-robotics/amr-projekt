@@ -347,13 +347,13 @@ Die A/B-Kanaele sind bewusst getauscht, damit die Drehrichtung korrekt ist:
 - Upload: 921600 Baud
 - Upload-Port: `/dev/ttyACM0` (USB-CDC)
 - micro-ROS Transport: `serial`
-- ROS-Distribution: `humble`
+- ROS-Distribution: `jazzy` (bis 20.12.2026 `humble`)
 
 **Regel:** Wenn du Raeder, Getriebe oder Encoder-Setup aenderst -> diese Parameter neu kalibrieren. PID-Gains und Beschleunigungsrampe erfordern nach Hardware-Aenderungen ebenfalls eine Neuabstimmung.
 
 ---
 
-## 12) Software-Stack (verifiziert 2026-12-19)
+## 12) Software-Stack (verifiziert 2026-12-19, ROS-Container 2026-12-20)
 
 Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18, dem PlatformIO-Abgleich und dem Neubau des ROS-Images (`docs/update_strategy.md`, Schicht 1, 3 und 4). Image-Daten in 12.2 am 20.12.2026 aus dem neuen Image abgefragt; Entwicklungswerkzeuge in 12.1 und 12.4 sowie Hook-Versionen am 20.12.2026 nachgetragen. Vorheriger Stand: `hardware_info_20260215_180556.md`.
 
@@ -378,26 +378,28 @@ Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-qu
 | PlatformIO Core | 6.2.0 | im penv (`~/.platformio/penv`), `~/.local/bin/pio` verweist dorthin; Platform `espressif32` 6.13.0 |
 | Entwicklungswerkzeuge | pre-commit 4.5.1 (Benutzerinstallation `~/.local`), pytest 9.1.1 (`.venv`), clang-format 19.1.7 (Debian), git 2.47.3, tmux 3.5a, mkcert 1.4.4 | Commits auf dem Pi laufen durch denselben Hook wie auf dem Mac; ruff, mypy und clang-format kommen dabei aus den Hook-Umgebungen in den Versionen von `.pre-commit-config.yaml`, nicht aus dem System |
 
-### 12.2 ROS-2-Container (`amr-ros2-humble:latest`)
+### 12.2 ROS-2-Container (`amr-ros2-jazzy:latest`)
+
+Seit 20.12.2026 nur noch Jazzy (Arbeitspaket WP-J, Abschnitt 4.2). Das Humble-Image `amr-ros2-humble:latest` (`0cac5ef5bf59`, Ubuntu 22.04, Python 3.10, Nav2 1.1.20) bleibt als Rueckweg auf dem Pi.
 
 | Komponente | Version | Hinweis |
 |---|---|---|
-| Image | gebaut am 19.12.2026, 4,4 GB, Id `0cac5ef5bf59` | Basis `ros:humble-ros-base@sha256:c9216ad3…`; Sicherung `backup-20261219` (Stand 03.04.2026) |
-| Betriebssystem / Python | Ubuntu 22.04.5 / 3.10.12 | ROS-Code muss Python-3.10-kompatibel bleiben |
-| ROS 2 | Humble (`ros-base` 0.10.0) | Supportende Mai 2027 |
-| Nav2 / SLAM Toolbox | 1.1.20 / 2.6.10 | |
-| rplidar_ros / v4l2_camera / cv_bridge | 2.1.4 / 0.6.2 / 3.2.1 | |
-| Middleware | Fast DDS (`rmw_fastrtps_cpp` 6.2.11) | |
-| micro-ROS Agent | aus Source, Zweig `humble` | `/opt/microros_ws` |
-| NumPy / OpenCV | 1.26.4 / 4.5.4 | NumPy < 2 wegen cv_bridge |
-| Sprachschnittstelle und Vision | google-genai 2.33.0, faster-whisper 1.2.1, openwakeword 0.6.0, onnxruntime 1.23.2, gTTS 2.5.4 | openwakeword fixiert; die neuesten Versionen von google-genai (3.x) und onnxruntime verlangen Python >= 3.11 |
-| CAN / WebSocket | python-can 4.6.1 / websockets 16.1.1 | |
+| Image | gebaut am 20.12.2026, 6,0 GB, Id `4d362f8bcb0a` | Basis `ros:jazzy-ros-base@sha256:72ddfbf0…`; Paketliste `~/wartung-2026-12/jazzy-image-dpkg.txt` und `-pip.txt` auf dem Pi |
+| Betriebssystem / Python | Ubuntu 24.04.5 / 3.12.3 | pip-Pakete in der venv `/opt/amr_venv` (`--system-site-packages`) |
+| ROS 2 | Jazzy (`ros-base` 0.11.0) | Supportende Mai 2029 |
+| Nav2 / SLAM Toolbox | 1.3.14 / 2.8.5 | Nav2 ueber `nav2_navigation.launch.py` ohne `collision_monitor`, `docking_server`, `route_server`; SLAM Toolbox ist ein Lifecycle-Knoten (Konfigurieren und Aktivieren im Launch) |
+| rplidar_ros / v4l2_camera / cv_bridge | 2.1.0 / 0.7.3 / 4.1.0 | rplidar nur als `rplidar_composition`, ohne `scan_frequency` |
+| Middleware | Fast DDS (`rmw_fastrtps_cpp` 8.4.5) | |
+| micro-ROS Agent | aus Source, Zweig `jazzy` (Agent `81c801d`, micro_ros_msgs `b1ef852`) | `/opt/microros_ws` |
+| NumPy / OpenCV | 1.26.4 / 4.6.0 | NumPy < 2 wegen cv_bridge (pip-Constraint); OpenCV ohne `ArucoDetector`, `aruco_docking` nutzt die Funktions-API |
+| Sprachschnittstelle und Vision | google-genai 3.12.0, faster-whisper 1.2.1, openwakeword 0.6.0, onnxruntime 1.32.0, gTTS 2.5.4 | openwakeword mit `--no-deps` (ohne `tflite-runtime`, `pip check` meldet das erwartungsgemaess); Wake-Word-Modell `hey_jarvis_v0.1` laedt mit ONNX |
+| CAN / WebSocket | python-can 4.7.0 / websockets 17.4 | |
 
 ### 12.3 Firmware und Benutzeroberflaeche
 
 | Komponente | Version | Hinweis |
 |---|---|---|
-| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS humble ueber UART mit `micro_ros_platformio#cfee17f` |
+| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS ueber UART mit `micro_ros_platformio#cfee17f`; geflasht ist der Humble-Build vom 19.12.2026, der Jazzy-Build vom 20.12.2026 ist gebaut, aber nicht geflasht |
 | Sensor-Node (`config_sensors.h`) | 3.0.0 | wie Drive-Node |
 | React / Vite | 19.2.4 / 7.3.1 | installierter Stand auf dem Pi |
 | TypeScript / Tailwind CSS / ESLint | 5.9 / 4.2 / 9.39 | laut `dashboard/package.json` |
@@ -418,7 +420,7 @@ Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-qu
 - PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Die mit diesem Stand gebaute Firmware ist seit 20.12.2026 auf beiden Knoten geflasht (Versionen in 12.3 unveraendert); die Stackpruefung ohne Fahrbewegung zeigt dieselben Topics und Raten wie mit der alten Firmware.
 - Das ROS-Image vom 19.12.2026 ist passiv und mit Stack ohne Fahrbewegung geprueft. Ohne Roboter geprueft (20.12.2026): Nav2 mit einer Referenzaufnahme im dev-Container (alle Lifecycle-Knoten aktiv), ArUco-Erkennung mit einem synthetischen Marker, Build der Benutzeroberflaeche, Aufrufsignaturen von google-genai 2.33. Es stehen aus: Brueckenmessung A1-B1, Fahrversuche gegen Kapitel 6 und ein echter Aufruf der Gemini-API (Schicht 3).
 - Werkzeugversionen: Der pre-commit-Hook legt ruff 0.9.10, mypy 2.4.1 und clang-format 23.1.8 fest und gilt auf Mac und Pi gleich. Ein direkter Aufruf ausserhalb des Hooks nutzt die lokale Installation (Pi: clang-format 19.1.7, ruff 0.15.6 im Benutzer-Python); massgeblich ist der Hook. pre-commit selbst: Pi 4.5.1, Mac 4.7.0.
-- ROS 2 Humble erreicht im Mai 2027 das Supportende; der Wechsel nach Jazzy ist als Wartungspaket WP-J geplant (`docs/plan/arbeitspaket-jazzy-migration.md`).
+- Seit 20.12.2026 ist das Repository nur noch auf Jazzy ausgelegt (WP-J). Bis zum Flashen der Jazzy-Firmware passen Container und Knoten nicht zusammen: `sensor_msgs/Range` hat unter Jazzy das zusaetzliche Feld `variance`, `/range/front` einer Humble-Firmware ist fuer den Jazzy-Agenten nicht lesbar (Ultraschall-Stopp der Sicherheitslogik faellt aus). Stack erst nach dem Flashen beider Knoten starten.
 
 ---
 

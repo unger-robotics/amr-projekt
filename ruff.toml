@@ -1,7 +1,7 @@
 # Ruff-Konfiguration fuer amr-projekt
 # Python-Linting + Formatierung (ersetzt Flake8, Black, isort)
 
-target-version = "py310"
+target-version = "py312"
 line-length = 100
 
 # Symlink-Verzeichnis + Nicht-Code ausschliessen

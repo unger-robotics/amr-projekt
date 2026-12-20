@@ -4,7 +4,7 @@ Nav2-Launch fuer ROS 2 Jazzy ohne collision_monitor, docking_server und route_se
 
 Arbeitspaket WP-J, Entscheidung E-J4: navigation_launch.py aus nav2_bringup 1.3.x
 startet zusaetzlich collision_monitor, docking_server und route_server. Diese
-Datei startet dieselben Knoten wie unter Humble:
+Datei startet dieselben Knoten wie bis Dezember 2026 unter Humble:
 
   controller_server, smoother_server, planner_server, behavior_server,
   bt_navigator, waypoint_follower, velocity_smoother, lifecycle_manager
@@ -23,8 +23,8 @@ auf /cmd_vel. Damit gibt es genau einen Publisher fuer Fahrbefehle aus Nav2.
 Aufbau nach nav2_bringup/launch/navigation_launch.py (Nav2 1.3.14, Apache-2.0),
 ohne Namespace- und Composition-Varianten.
 
-Verwendung (aus full_stack.launch.py, nur bei ROS_DISTRO=jazzy):
-  ros2 launch my_bot nav2_jazzy.launch.py params_file:=<...> cmd_vel_topic:=/nav_cmd_vel
+Verwendung (eingebunden von full_stack.launch.py):
+  ros2 launch my_bot nav2_navigation.launch.py params_file:=<...> cmd_vel_topic:=/nav_cmd_vel
 """
 
 from launch import LaunchDescription
@@ -107,7 +107,7 @@ def generate_launch_description():
             DeclareLaunchArgument("use_sim_time", default_value="False"),
             DeclareLaunchArgument("autostart", default_value="True"),
             DeclareLaunchArgument(
-                "params_file", description="Nav2-Parameterdatei (nav2_params_jazzy.yaml)"
+                "params_file", description="Nav2-Parameterdatei (nav2_params.yaml)"
             ),
             DeclareLaunchArgument(
                 "cmd_vel_topic",

@@ -3,10 +3,10 @@
 [![Release](https://img.shields.io/github/v/release/unger-robotics/amr-projekt)](https://github.com/unger-robotics/amr-projekt/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-online-00E5FF)](https://unger-robotics.github.io/amr-projekt/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](amr/LICENSE)
-[![ROS 2](https://img.shields.io/badge/ROS_2-Humble-blue)](https://docs.ros.org/en/humble/)
+[![ROS 2](https://img.shields.io/badge/ROS_2-Jazzy-blue)](https://docs.ros.org/en/jazzy/)
 [![Platform](https://img.shields.io/badge/platform-Raspberry_Pi_5-c51a4a)](https://www.raspberrypi.com/products/raspberry-pi-5/)
 
-Projektarbeit nach VDI 2206: Ein Autonomer Mobiler Roboter (AMR / Autonomous Mobile Robot) mit Differentialantrieb als skaliertes Modell eines autonomen Fahrzeugs (Kfz). Zwei ESP32-S3 Mikrocontroller steuern unter FreeRTOS die Echtzeit-Regelung und kommunizieren via micro-ROS mit einem Raspberry Pi 5, der ROS 2 Humble fuer Navigation, SLAM und Sensorfusion ausfuehrt. Die Dreischicht-Architektur bildet die Subsysteme eines modernen Kfz nach — vom Motorsteuergeraet ueber Sensorfusion bis zur ADAS-Objekterkennung.
+Projektarbeit nach VDI 2206: Ein Autonomer Mobiler Roboter (AMR / Autonomous Mobile Robot) mit Differentialantrieb als skaliertes Modell eines autonomen Fahrzeugs (Kfz). Zwei ESP32-S3 Mikrocontroller steuern unter FreeRTOS die Echtzeit-Regelung und kommunizieren via micro-ROS mit einem Raspberry Pi 5, der ROS 2 Jazzy fuer Navigation, SLAM und Sensorfusion ausfuehrt. Die Dreischicht-Architektur bildet die Subsysteme eines modernen Kfz nach — vom Motorsteuergeraet ueber Sensorfusion bis zur ADAS-Objekterkennung.
 
 ![AMR Draufsicht](hardware/media/amr-draufsicht_web.png)
 
@@ -38,7 +38,7 @@ Ebene A – Fahrkern                               Kfz: Antriebsstrang + Fahrwer
 ```
                         ┌─────────────────────────────────────────────────┐
                         │       Raspberry Pi 5 — ADAS-Zentralrechner     │
-                        │   ROS 2 Humble · Nav2 · SLAM Toolbox           │
+                        │   ROS 2 Jazzy · Nav2 · SLAM Toolbox            │
                         │   micro-ROS Agents · Dashboard Bridge          │
                         │   Vision · Audio · CAN Bridge                  │
                         └────────┬──────────────────┬────────────────────┘
@@ -264,7 +264,7 @@ cd amr/docker/
 
 ### Entwicklung ohne Roboter
 
-`amr/docker/docker-compose.dev.yml` startet dasselbe Image ohne Geraete und ohne API-Schluessel, im Bridge-Netz mit `ROS_DOMAIN_ID=42` und `ROS_LOCALHOST_ONLY=1`. Der Container dient dem Paketbau und der Wiedergabe von Referenzaufnahmen auf einem Entwicklungsrechner (arm64 oder x86_64). Auf dem Pi wird er nur mit `up -d --no-build` gestartet. Bedienung: `amr/docker/README.md`, Abschnitt "Entwicklung ohne Roboter".
+`amr/docker/docker-compose.dev.yml` startet dasselbe Image ohne Geraete und ohne API-Schluessel, im Bridge-Netz mit `ROS_DOMAIN_ID=42` und `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`. Der Container dient dem Paketbau und der Wiedergabe von Referenzaufnahmen auf einem Entwicklungsrechner (arm64 oder x86_64). Auf dem Pi wird er nur mit `up -d --no-build` gestartet. Bedienung: `amr/docker/README.md`, Abschnitt "Entwicklung ohne Roboter".
 
 ## Launch-Argumente
 
@@ -319,7 +319,7 @@ Detaillierte Entwicklerdokumentation in `CLAUDE.md` (Root), `amr/CLAUDE.md`, `am
 
 ```bash
 # Python
-ruff check amr/                    # Lint (Zeilenlaenge 100, Python 3.10)
+ruff check amr/                    # Lint (Zeilenlaenge 100, Python 3.12)
 ruff format --check amr/           # Format
 mypy --config-file mypy.ini        # Type-Check
 

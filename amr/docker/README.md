@@ -1,6 +1,6 @@
-# ROS2 Humble Docker-Setup fuer AMR auf Raspberry Pi 5
+# ROS 2 Jazzy Docker-Setup fuer AMR auf Raspberry Pi 5
 
-Docker-basierte ROS2 Humble Umgebung fuer den Autonomen Mobilen Roboter (Differentialantrieb, SLAM, Nav2, micro-ROS). Erforderlich, weil der Pi 5 auf Debian Trixie laeuft und ROS2 Humble nur unter Ubuntu 22.04 unterstuetzt wird.
+Docker-basierte ROS 2 Jazzy Umgebung fuer den Autonomen Mobilen Roboter (Differentialantrieb, SLAM, Nav2, micro-ROS). Erforderlich, weil der Pi 5 auf Debian Trixie laeuft und ROS 2 Jazzy nur unter Ubuntu 24.04 unterstuetzt wird. Bis zum 20.12.2026 lief ROS 2 Humble (Ubuntu 22.04); die Umstellung beschreibt `docs/plan/arbeitspaket-jazzy-migration.md`, der letzte Humble-Stand ist Commit `b45ada5`.
 
 ## Voraussetzungen
 
@@ -46,7 +46,7 @@ docker compose build
 
 ## Container-Architektur
 
-**Basis-Image:** `ros:humble-ros-base` (Ubuntu 22.04, arm64 multi-arch). `osrf/ros:humble-desktop` ist nicht fuer arm64 verfuegbar -- stattdessen werden RViz2, Nav2, SLAM Toolbox und micro-ROS Agent einzeln installiert. Der micro-ROS Agent wird aus Source gebaut, da es fuer Humble kein apt-Paket `ros-humble-micro-ros-agent` gibt, weder fuer arm64 noch fuer x86_64 (geprueft am 2026-10-09). Python-Abhaengigkeiten: `numpy<2` (ABI-Kompatibilitaet mit cv_bridge), `openwakeword==0.6.0` (fixierte Version), `faster-whisper` (lokales STT, Offline-Fallback), `google-genai` (Gemini Audio-STT, Cloud-primaer). openwakeword-Modelle (`hey_jarvis`) werden im Build heruntergeladen, mit Fallback im Entrypoint.
+**Basis-Image:** `ros:jazzy-ros-base` (Ubuntu 24.04, Python 3.12, amd64 und arm64), im Dockerfile per Digest festgelegt. RViz2, Nav2, SLAM Toolbox, rplidar_ros, cv_bridge und v4l2_camera kommen als `ros-jazzy-*`-Pakete. Der micro-ROS Agent wird aus Source gebaut (Zweig `jazzy` von micro-ROS-Agent und micro_ros_msgs, Commits in `/opt/microros_ws/*_commit.txt`), da es kein apt-Paket `ros-jazzy-micro-ros-agent` gibt. Python-Abhaengigkeiten liegen in der venv `/opt/amr_venv` mit `--system-site-packages` (Ubuntu 24.04 sperrt `pip install` ins System-Python, PEP 668): `numpy<2` als Constraint (cv_bridge nutzt das System-NumPy 1.26), `openwakeword==0.6.0` ohne Abhaengigkeitsaufloesung (`tflite-runtime` hat kein cp312-aarch64-Wheel), `faster-whisper` (lokales STT, Offline-Fallback), `google-genai` (Gemini Audio-STT, Cloud-primaer). openwakeword-Modelle (`hey_jarvis`) werden im Build heruntergeladen, mit Fallback im Entrypoint.
 
 **Netzwerk:** `network_mode: host` -- noetig fuer ROS2 DDS Multicast Discovery. Alle ROS2-Topics sind direkt auf dem Host sichtbar.
 
@@ -79,7 +79,7 @@ docker compose build
 | `OPENWEATHER_API_KEY` | Host-Env | Standort/Wetter in Sprachsteuerung (optional) |
 | `AMR_LOCATION` | Host-Env oder `.env` | Standort fuer Standort- und Wetter-Abfragen (Default: leer, dann IP-Geolocation; nur in `.env` setzen, nie im Repository) |
 
-**Entrypoint:** `entrypoint.sh` sourced automatisch alle Workspaces (ROS2 Humble, micro-ROS Agent, Projekt-Workspace) und erstellt bei Bedarf eine ALSA-Konfiguration fuer den MAX98357A-Verstaerker. Kein manuelles `source setup.bash` noetig.
+**Entrypoint:** `entrypoint.sh` sourced automatisch alle Workspaces (ROS 2 Jazzy, micro-ROS Agent, Projekt-Workspace) und erstellt bei Bedarf eine ALSA-Konfiguration fuer den MAX98357A-Verstaerker. Kein manuelles `source setup.bash` noetig.
 
 ## Hilfs-Skripte
 
@@ -100,7 +100,7 @@ docker compose build
 
 `docker-compose.dev.yml` startet dasselbe Image ohne Roboter, etwa auf dem Mac (arm64) oder dem iMac (x86_64). Der Container dient dem Paketbau und der Wiedergabe von Referenzaufnahmen (rosbag2, K7-V). Er bindet keine Geraete ein und laeuft ohne `privileged`, ohne Audio-, Kamera-, X11- und Zertifikat-Mounts und ohne API-Schluessel.
 
-**Isolation (sicherheitsrelevant):** Referenzaufnahmen enthalten Fahrbefehle (`/cmd_vel`, `/nav_cmd_vel`, `/dashboard_cmd_vel`). Der Container laeuft deshalb im Bridge-Netz statt mit `network_mode: host`, dazu mit `ROS_DOMAIN_ID=42` und `ROS_LOCALHOST_ONLY=1`. Eine Wiedergabe erreicht so keinen ROS-2-Teilnehmer ausserhalb des Containers.
+**Isolation (sicherheitsrelevant):** Referenzaufnahmen enthalten Fahrbefehle (`/cmd_vel`, `/nav_cmd_vel`, `/dashboard_cmd_vel`). Der Container laeuft deshalb im Bridge-Netz statt mit `network_mode: host`, dazu mit `ROS_DOMAIN_ID=42` und `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` (ersetzt das seit Iron abgekuendigte `ROS_LOCALHOST_ONLY=1`). Eine Wiedergabe erreicht so keinen ROS-2-Teilnehmer ausserhalb des Containers.
 
 **Aufnahmen nur im dev-Container abspielen, auch auf dem Pi.** Der Pi-Container `amr_ros2` laeuft im Host-Netz mit `ROS_DOMAIN_ID=0`. Ein dort abgespieltes `/cmd_vel` erreicht den Fahrkern. `/nav_cmd_vel` und `/dashboard_cmd_vel` leiten `velocity_smoother` bzw. `cliff_safety_node` im laufenden Stack auf `/cmd_vel` weiter; ein Umbenennen von `/cmd_vel` allein reicht deshalb nicht. Ein abgespieltes `/tf` stoert zudem SLAM und Nav2. Der Container `amr_ros2_dev` kann neben `amr_ros2` laufen; `run.sh` beachtet ihn nicht.
 
@@ -109,7 +109,7 @@ docker compose build
 | `ros2_ws/src`                    | `/ros2_ws/src`               | rw    | ROS2-Pakete (Quellcode)                        |
 | `amr/scripts`                    | `/amr_scripts`, `/scripts`   | ro    | Symlink-Aufloesung fuer `my_bot/my_bot/`       |
 | `~/amr_bags`                     | `/amr_bags`                  | ro    | Referenzaufnahmen                              |
-| Volumes `dev_build/install/log`  | `/ros2_ws/build,install,log` | rw    | Eigener Build-Cache, getrennt vom Pi-Container |
+| Volumes `dev_jazzy_build/install/log` | `/ros2_ws/build,install,log` | rw    | Eigener Build-Cache, getrennt vom Pi-Container |
 
 **Einrichtung** (einmalig):
 
@@ -121,7 +121,7 @@ docker compose -f docker-compose.dev.yml build   # nur Mac/iMac; braucht Interne
 
 Per SSH scheitert der Bau auf macOS am Schluesselbund: Docker Desktop fragt Zugangsdaten ueber `credsStore: desktop` ab ("keychain cannot be accessed because the current session does not allow user interaction"). Im Terminal am Mac selbst bauen oder fuer den Lauf eine Docker-Konfiguration ohne Schluesselbund verwenden (Bericht K7-V Phase 1-4, Anhang B.2).
 
-Auf dem Pi existiert das Image bereits. Dort mit dieser Datei **nicht** bauen, sonst ersetzt ein Neubau das Produktiv-Image `amr-ros2-humble:latest`; stattdessen immer `up -d --no-build` verwenden.
+Auf dem Pi existiert das Image bereits. Dort mit dieser Datei **nicht** bauen, sonst ersetzt ein Neubau das Produktiv-Image `amr-ros2-jazzy:latest`; stattdessen immer `up -d --no-build` verwenden.
 
 **Start, Shell und Paketbau:**
 

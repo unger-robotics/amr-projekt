@@ -1,8 +1,8 @@
 # =============================================================================
-# Docker Compose fuer ROS2 Humble auf Raspberry Pi 5
+# Docker Compose fuer ROS 2 Jazzy auf Raspberry Pi 5
 #
 # Verwendung:
-#   docker compose build          # Image bauen (~15-20 Min auf Pi 5)
+#   docker compose build          # Image amr-ros2-jazzy bauen (~20 Min auf Pi 5)
 #   docker compose run --rm amr   # Interaktive Shell
 #   docker compose run --rm amr ros2 launch my_bot full_stack.launch.py
 #
@@ -14,7 +14,8 @@ services:
     build:
       context: ../..
       dockerfile: amr/docker/Dockerfile
-    image: amr-ros2-humble:latest
+    image: amr-ros2-jazzy:latest
+    # Containername wie unter Humble: Skripte und Doku erkennen ihn daran
     container_name: amr_ros2
 
     # Host-Netzwerk fuer ROS2 DDS Multicast Discovery
@@ -70,10 +71,11 @@ services:
       # sonst legt Docker es mit Eigentuemer root an.
       - ${HOME}/amr_bags:/amr_bags:rw
 
-      # Persistenter Build-Cache (colcon build/install/log)
-      - ros2_build:/ros2_ws/build
-      - ros2_install:/ros2_ws/install
-      - ros2_log:/ros2_ws/log
+      # Persistenter Build-Cache (colcon build/install/log). Eigene Namen fuer
+      # Jazzy: die Humble-Volumes (ros2_*) enthalten Python-3.10-Artefakte
+      - jazzy_build:/ros2_ws/build
+      - jazzy_install:/ros2_ws/install
+      - jazzy_log:/ros2_ws/log
 
     environment:
       - DISPLAY=${DISPLAY:-:0}
@@ -96,6 +98,6 @@ services:
     tty: true
 
 volumes:
-  ros2_build:
-  ros2_install:
-  ros2_log:
+  jazzy_build:
+  jazzy_install:
+  jazzy_log:
