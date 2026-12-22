@@ -135,6 +135,7 @@ RUN python3 -c "from openwakeword.utils import download_models; download_models(
 WORKDIR /ros2_ws
 
 COPY amr/docker/entrypoint.sh /entrypoint.sh
+COPY amr/docker/stop_guard.py /stop_guard.py
 RUN chmod +x /entrypoint.sh
 
 ENTRYPOINT ["/entrypoint.sh"]

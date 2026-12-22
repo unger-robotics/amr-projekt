@@ -81,6 +81,8 @@ docker compose build
 
 **Entrypoint:** `entrypoint.sh` sourced automatisch alle Workspaces (ROS 2 Jazzy, micro-ROS Agent, Projekt-Workspace) und erstellt bei Bedarf eine ALSA-Konfiguration fuer den MAX98357A-Verstaerker. Kein manuelles `source setup.bash` noetig.
 
+**Beenden:** Als PID 1 startet `entrypoint.sh` den Waechter `stop_guard.py`. Bei `docker stop` und `docker compose down` sendet er allen Prozessen im Container SIGINT (wie Strg+C), wartet auf ihr Ende und beendet die micro-ROS-Agenten zuletzt, damit der finale Nullbefehl den Fahrkern erreicht. `docker kill` und `docker rm -f` umgehen den Waechter. `init: true` in der Compose-Datei wuerde ihn abschalten, weil `entrypoint.sh` dann nicht mehr PID 1 ist.
+
 ## Hilfs-Skripte
 
 **run.sh** -- Convenience-Wrapper fuer `docker compose up -d` + `docker compose exec`. Beliebige Befehle via `./run.sh <befehl>` ausfuehrbar (z.B. `./run.sh ros2 topic list`). Bei jedem Aufruf:

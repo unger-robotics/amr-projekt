@@ -60,6 +60,11 @@ services:
       # TLS-Zertifikate fuer Dashboard HTTPS/WSS (mkcert)
       - ../../dashboard:/dashboard:ro
 
+      # Waechter fuer docker stop. Als Mount, damit er zusammen mit stop_grace_period gilt, auch
+      # wenn das Image aelter ist als diese Datei
+      - ./entrypoint.sh:/entrypoint.sh:ro
+      - ./stop_guard.py:/stop_guard.py:ro
+
       # ALSA softvol-Konfiguration (Software-Lautstaerke fuer MAX98357A)
       - ./asound.conf:/etc/asound.conf:ro
 
@@ -92,6 +97,11 @@ services:
       # Standort nur in .env oder Host-Umgebung setzen (oeffentliches Repository);
       # leer: IP-Geolocation in dashboard_bridge.py
       - AMR_LOCATION=${AMR_LOCATION:-}
+
+    # Zeit fuer das geordnete Beenden durch stop_guard.py (hoechstens rund 16 s). Ohne Angabe gilt
+    # die Vorgabe von Docker, je nach Version nur wenige Sekunden. Nur zusammen mit dem Waechter
+    # verwenden: Ohne ihn faehrt der Antrieb bei docker stop die ganze Frist weiter.
+    stop_grace_period: 20s
 
     # Container bleibt interaktiv
     stdin_open: true

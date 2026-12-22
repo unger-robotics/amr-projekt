@@ -52,4 +52,9 @@ if [ -n "$OWW_DIR" ] && [ ! -f "$OWW_MODEL_DIR/hey_jarvis_v0.1.onnx" ]; then
         echo ">>> WARNUNG: openwakeword-Modelle konnten nicht geladen werden"
 fi
 
+# Als PID 1 (docker run, compose up) den Waechter vorschalten: Er beendet den Stack bei docker stop
+# wie mit Strg+C. Aufrufe per docker exec (run.sh) laufen direkt.
+if [ "$$" -eq 1 ]; then
+    exec python3 -I /stop_guard.py "$@"
+fi
 exec "$@"
