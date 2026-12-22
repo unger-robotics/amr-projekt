@@ -470,9 +470,14 @@ Ein Wartungs- und Diagnoseskript fuer das Host-System gibt es nicht mehr (`rover
 
 ### 9.5 System herunterfahren
 
+1. ROS2-Launch in seinem Terminal mit `Ctrl+C` beenden und warten, bis die Eingabeaufforderung wieder erscheint.
+2. Erst danach die Container stoppen und entfernen:
+
 ```bash
 docker stop $(docker ps -q) && docker rm $(docker ps -aq)
 ```
+
+`docker stop` nicht bei laufendem Stack verwenden: Den finalen Stopp-Befehl an den Fahrkern sendet der Stack nur beim Beenden mit `Ctrl+C`.
 
 ---
 
@@ -552,7 +557,7 @@ Faellt die Rate dauerhaft unter 25 Hz, muessen die Publikationsraten der anderen
 
 ### 10.7 Port-Konflikte bei Neustart
 
-Moegliche Ursache: Alte Container oder Prozesse belegen Netzwerk-Ports oder serielle Schnittstellen.
+Moegliche Ursache: Alte Container oder Prozesse belegen Netzwerk-Ports oder serielle Schnittstellen. Laeuft noch ein Stack, ihn zuerst mit `Ctrl+C` beenden (siehe Abschnitt 9.5).
 
 ```bash
 fuser -k 8082/tcp 9090/tcp 5173/tcp 5174/tcp
@@ -592,4 +597,4 @@ Erfolgsindikatoren im Launch-Log: `micro_ros_agent_drive: session established` u
 | Gesamt-Verifikation | `./verify.sh` |
 | Firmware Drive flashen | `cd amr/mcu_firmware/drive_node && pio run -e drive_node -t upload` |
 | Firmware Sensor flashen | `cd amr/mcu_firmware/sensor_node && pio run -e sensor_node -t upload` |
-| System herunterfahren | `docker stop $(docker ps -q) && docker rm $(docker ps -aq)` |
+| System herunterfahren | Zuerst ROS2-Launch mit `Ctrl+C` beenden, dann `docker stop $(docker ps -q) && docker rm $(docker ps -aq)` |

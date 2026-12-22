@@ -283,13 +283,15 @@ Erwartete Kerndaten:
 ### System herunterfahren
 
 1. Host-Runner und Benutzeroberflaeche mit `Ctrl+C` beenden.
-2. ROS2-Launch in Terminal 1 mit `Ctrl+C` beenden.
-3. Container und Ports bereinigen:
+2. ROS2-Launch in Terminal 1 mit `Ctrl+C` beenden und warten, bis die Eingabeaufforderung wieder erscheint.
+3. Erst danach Container und Ports bereinigen:
 
 ```bash
 docker stop $(docker ps -q) && docker rm $(docker ps -aq)
 fuser -k 8082/tcp 9090/tcp 5173/tcp
 ```
+
+`docker stop` nicht bei laufendem Stack verwenden: Den finalen Stopp-Befehl an den Fahrkern sendet der Stack nur beim Beenden mit `Ctrl+C`.
 
 ## CAN-Bus (SocketCAN)
 
