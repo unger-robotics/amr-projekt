@@ -149,8 +149,9 @@ class CliffSafetyNode(Node):
         """Finaler Null-Twist beim Herunterfahren, solange der Kontext noch gueltig ist."""
         if not self.context.ok():
             return
-        self.get_logger().info("Shutdown: Sende finalen Stopp-Befehl.")
+        # Erst stoppen, dann melden: Die Logausgabe kann auf den Datentraeger warten.
         self._cmd_vel_pub.publish(Twist())
+        self.get_logger().info("Shutdown: Finaler Stopp-Befehl gesendet.")
         # Ohne das Warten geht der Nullbefehl vereinzelt verloren, weil der Knoten den Publisher
         # gleich danach abbaut. Fehler beim Warten duerfen das Beenden nicht aufhalten.
         try:

@@ -2367,9 +2367,11 @@ def main(args=None):
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
-        node.get_logger().info("Beende DashboardBridge...")
+        pass
     finally:
+        # Erst stoppen, dann melden: Die Logausgabe kann auf den Datentraeger warten.
         node.publish_final_stop()
+        node.get_logger().info("Beende DashboardBridge...")
         node.destroy_node()
         rclpy.try_shutdown()
 
