@@ -2334,6 +2334,17 @@ class DashboardBridge(Node):
 # =========================================================================
 # Entry Point
 # =========================================================================
+def _interrupt_once(_signum, _frame):
+    """Beendet den Knoten beim ersten Signal und ignoriert alle weiteren.
+
+    Strg+C im Terminal und SIGINT von ros2 launch kommen beide an. Das zweite
+    darf den finalen Stopp und das Aufraeumen nicht unterbrechen.
+    """
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    raise KeyboardInterrupt
+
+
 def main(args=None):
     # Eigene Signalbehandlung: Mit den Handlern von rclpy wird der Kontext bei
     # SIGINT/SIGTERM schon vor dem finally-Block geschlossen, und der
@@ -2341,8 +2352,8 @@ def main(args=None):
     # SIGINT ausdruecklich setzen: Als Hintergrundprozess einer Shell erbt der
     # Knoten sonst SIGINT als ignoriert.
     rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
-    signal.signal(signal.SIGINT, signal.default_int_handler)
-    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    signal.signal(signal.SIGINT, _interrupt_once)
+    signal.signal(signal.SIGTERM, _interrupt_once)
     node = DashboardBridge()
     try:
         rclpy.spin(node)
