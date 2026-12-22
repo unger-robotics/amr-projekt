@@ -1192,6 +1192,7 @@ class DashboardBridge(Node):
 
         # --- Shared State (geschuetzt durch Lock) ---
         self.lock = threading.Lock()
+        self.shutting_down = False  # gesetzt durch publish_final_stop()
         self.latest_odom = None
         self.latest_imu = None
         self.latest_scan = None
@@ -1704,13 +1705,23 @@ class DashboardBridge(Node):
         twist = Twist()
         twist.linear.x = clamp(float(linear_x), MAX_LINEAR)
         twist.angular.z = clamp(float(angular_z), MAX_ANGULAR)
-        self.pub_cmd_vel.publish(twist)
+        # Pruefen und Senden unter einer Sperre: Der WebSocket-Thread laeuft beim Beenden weiter und
+        # darf nach dem finalen Stopp keinen Fahrbefehl mehr senden.
         with self.lock:
+            if self.shutting_down:
+                return
+            self.pub_cmd_vel.publish(twist)
             self.last_cmd_time = time.time()
 
     def publish_stop(self):
         """Publiziert Twist(0,0,0) auf /cmd_vel."""
         self.pub_cmd_vel.publish(Twist())
+
+    def publish_final_stop(self):
+        """Finaler Stopp beim Beenden: sperrt zuerst alle weiteren Fahrbefehle."""
+        with self.lock:
+            self.shutting_down = True
+        self.publish_stop()
 
     def publish_servo_cmd(self, pan, tilt):
         """Publiziert Servo-Kommando auf /servo_cmd (Point: x=pan, y=tilt, z=0)."""
@@ -2338,7 +2349,7 @@ def main(args=None):
     except KeyboardInterrupt:
         node.get_logger().info("Beende DashboardBridge...")
     finally:
-        node.publish_stop()
+        node.publish_final_stop()
         node.destroy_node()
         rclpy.try_shutdown()
 
