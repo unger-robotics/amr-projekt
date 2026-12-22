@@ -7,6 +7,14 @@
 
 set -e
 
+# Als PID 1 (docker run, compose up) zuerst den Waechter starten: Er beendet den Stack bei docker stop
+# wie mit Strg+C und ruft dieses Skript als Kind erneut auf. Vor dem Laden der Umgebung, denn bis
+# dahin ginge ein SIGTERM verloren. Es bleibt nur der Start von Python selbst (unter 0,3 s), in dem
+# noch kein Stack laeuft. Aufrufe per docker exec (run.sh) laufen direkt.
+if [ "$$" -eq 1 ]; then
+    exec python3 -I -S /stop_guard.py "$0" "$@"
+fi
+
 # ROS-2-Basis
 source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
 
@@ -52,9 +60,4 @@ if [ -n "$OWW_DIR" ] && [ ! -f "$OWW_MODEL_DIR/hey_jarvis_v0.1.onnx" ]; then
         echo ">>> WARNUNG: openwakeword-Modelle konnten nicht geladen werden"
 fi
 
-# Als PID 1 (docker run, compose up) den Waechter vorschalten: Er beendet den Stack bei docker stop
-# wie mit Strg+C. Aufrufe per docker exec (run.sh) laufen direkt.
-if [ "$$" -eq 1 ]; then
-    exec python3 -I /stop_guard.py "$@"
-fi
 exec "$@"
