@@ -41,6 +41,7 @@ from geometry_msgs.msg import Point, PoseStamped, Twist
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.action import ActionClient
+from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
@@ -71,6 +72,7 @@ MJPEG_PORT = 8082
 TELEMETRY_HZ = 10.0
 SCAN_BROADCAST_HZ = 2.0
 DEADMAN_TIMEOUT_S = 0.3
+FINAL_STOP_ACK_S = 0.5  # hoechste Wartezeit auf die Bestaetigung des finalen Stopps
 MAX_LINEAR = 0.4  # m/s
 MAX_ANGULAR = 1.0  # rad/s
 JPEG_QUALITY = 70
@@ -1722,6 +1724,13 @@ class DashboardBridge(Node):
         with self.lock:
             self.shutting_down = True
         self.publish_stop()
+        # Ohne das Warten geht der Nullbefehl vereinzelt verloren, weil der Knoten den Publisher
+        # gleich danach abbaut. Fehler beim Warten duerfen das Beenden nicht aufhalten.
+        try:
+            if not self.pub_cmd_vel.wait_for_all_acked(Duration(seconds=FINAL_STOP_ACK_S)):
+                self.get_logger().warning("Finaler Stopp nicht von allen Empfaengern bestaetigt.")
+        except Exception as e:
+            self.get_logger().warning(f"Bestaetigung des finalen Stopps nicht pruefbar: {e}")
 
     def publish_servo_cmd(self, pan, tilt):
         """Publiziert Servo-Kommando auf /servo_cmd (Point: x=pan, y=tilt, z=0)."""

@@ -16,12 +16,16 @@ import signal
 
 import rclpy
 from geometry_msgs.msg import Twist
+from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Range
 from std_msgs.msg import Bool, String
+
+# Hoechste Wartezeit auf die Bestaetigung des finalen Stopps
+FINAL_STOP_ACK_S = 0.5
 
 
 class CliffSafetyNode(Node):
@@ -147,6 +151,13 @@ class CliffSafetyNode(Node):
             return
         self.get_logger().info("Shutdown: Sende finalen Stopp-Befehl.")
         self._cmd_vel_pub.publish(Twist())
+        # Ohne das Warten geht der Nullbefehl vereinzelt verloren, weil der Knoten den Publisher
+        # gleich danach abbaut. Fehler beim Warten duerfen das Beenden nicht aufhalten.
+        try:
+            if not self._cmd_vel_pub.wait_for_all_acked(Duration(seconds=FINAL_STOP_ACK_S)):
+                self.get_logger().warning("Finaler Stopp nicht von allen Empfaengern bestaetigt.")
+        except Exception as e:
+            self.get_logger().warning(f"Bestaetigung des finalen Stopps nicht pruefbar: {e}")
 
 
 def _raise_keyboard_interrupt(_signum, _frame):
