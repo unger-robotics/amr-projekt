@@ -291,7 +291,7 @@ docker stop $(docker ps -q) && docker rm $(docker ps -aq)
 fuser -k 8082/tcp 9090/tcp 5173/tcp
 ```
 
-`docker stop` nicht bei laufendem Stack verwenden: Den finalen Stopp-Befehl an den Fahrkern sendet der Stack nur beim Beenden mit `Ctrl+C`.
+Laeuft der Stack noch, beendet ihn auch `docker stop` geordnet: Ein Waechter im Container sendet den Knoten dasselbe Signal wie `Ctrl+C`, und der finale Stopp-Befehl erreicht den Fahrkern. Geprueft am 24.12.2026 aufgebockt bei 0,1 m/s, je drei Laeufe mit und ohne SLAM und Navigation: Motoren nach hoechstens 156 ms aus. `docker kill` und `docker rm -f` nicht bei laufendem Stack verwenden, sie umgehen den Waechter. `docker stop` ist kein Notstopp.
 
 ## CAN-Bus (SocketCAN)
 
