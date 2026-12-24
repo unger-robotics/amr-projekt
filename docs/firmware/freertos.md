@@ -47,6 +47,21 @@ und prüft das Abschaltbit an Kanal 0 und 1. Den Roboter für die 500 Gyroproben
 etwa fünf Sekunden ruhig halten. Eine Stellbewegung erfolgt frühestens nach
 Batteriefreigabe. Die Servo-Rampe arbeitet standardmäßig mit 2° je 20 ms.
 
+## Was passiert bei CAN-Ausfall oder fehlendem Agenten?
+
+Der Code dazu liegt in `amr/mcu_firmware/common/node_health.hpp` und gilt, wo nicht
+anders genannt, auf beiden Knoten.
+
+| Fall | Reaktion |
+|---|---|
+| CAN-Controller im Zustand bus-off | Wiederanlauf im 10-ms-Takt anfordern, bei anhaltender Störung höchstens alle 100 ms. Der Antrieb bleibt ab 200 ms ohne `0x120` gesperrt und verlangt danach einen neuen Fahrbefehl. Der Sensor-Knoten sendet Kante und Batteriesperre sofort neu, einen eventuell verlorenen Stopp mindestens einmal |
+| micro-ROS-Agent antwortet nicht | Jede Sendung wartet bis zu 1 s. Der Sensor-Knoten legt nach jeder blockierten Sendung 2 ms Pause ein, sonst löst nach 5 s der Task-Watchdog von Core 0 aus |
+| Neustart eines Knotens | Bits 6 und 7 der Heartbeat-Flags nennen den Grund: 0 normal, 1 Absturz, 2 Watchdog, 3 Unterspannung des Chips. Der Wert bleibt bis zum nächsten Neustart stehen |
+
+**Störquelle.** GPIO43 ist CAN-TX und zugleich `U0TXD`. Nach einem Reset gibt das
+Boot-ROM dort seine Startmeldung aus und kann damit den Bus stören. Der
+Wiederanlauf behebt die Folge, nicht die Ursache.
+
 ## Wann dürfen Motoren und Servos laufen?
 
 1. Beim Start sind die Ausgänge gesperrt. Die Messung gilt nur bei einer neuen

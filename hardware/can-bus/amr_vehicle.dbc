@@ -83,6 +83,7 @@ BO_ 496 SENSOR_HEARTBEAT: 8 SENSOR_ECU
  SG_ sensor_pca9685_ok : 2|1@1+ (1,0) [0|1] ""  PI_VCU
  SG_ sensor_bat_shutdown_flag : 3|1@1+ (1,0) [0|1] ""  PI_VCU
  SG_ sensor_core1_ok : 4|1@1+ (1,0) [0|1] ""  PI_VCU
+ SG_ sensor_reset_cause : 6|2@1+ (1,0) [0|3] ""  PI_VCU
  SG_ sensor_uptime_mod256 : 8|8@1+ (1,0) [0|255] "s"  PI_VCU
  SG_ sensor_i2c_err : 16|16@1+ (1,0) [0|65535] ""  PI_VCU
  SG_ sensor_servo_err : 32|16@1+ (1,0) [0|65535] ""  PI_VCU
@@ -123,6 +124,7 @@ BO_ 752 DRIVE_HEARTBEAT: 2 DRIVE_ECU
  SG_ drive_bat_shutdown : 3|1@1+ (1,0) [0|1] ""  PI_VCU
  SG_ drive_core1_ok : 4|1@1+ (1,0) [0|1] ""  PI_VCU
  SG_ drive_failsafe_active : 5|1@1+ (1,0) [0|1] ""  PI_VCU
+ SG_ drive_reset_cause : 6|2@1+ (1,0) [0|3] ""  PI_VCU
  SG_ drive_uptime_mod256 : 8|8@1+ (1,0) [0|255] "s"  PI_VCU
 
 BO_ 768 RADAR_LIST_HEADER: 4 RADAR_ECU
@@ -273,6 +275,8 @@ CM_ BO_ 768 "Radar-Platzhalter: Kopf der Objektliste. Layout in Spike S-B zu bes
 CM_ BO_ 1008 "Radar-Platzhalter: Lebenszeichen. Layout in Spike S-B zu bestaetigen.";
 CM_ BO_ 1024 "P-01, P-02, P-03 und P-04 in einem Rahmen. Bleibt ohne gueltiges Kommando die Zeitueberwachung von 300 ms im Modus CAN_PRIMARY unerfuellt, geht der Fahrkern in FAILSAFE mit v gleich null und omega gleich null; ein selbsttaetiger Quellenwechsel findet nicht statt. Im Modus CAN_SHADOW werden E2E-Fehler nur gezaehlt. Die Begrenzungen nach NFA-05, NFA-06 und NFA-07 wirken im Steuergeraet, nicht im Wertebereich dieses Signals.";
 CM_ BO_ 1040 "P-07 Servosollwert mit E2E-Absicherung. Nachfolger von VCU_SERVO_COMMAND_LEGACY; die Umstellung erfolgt in K5, bis dahin ist diese Nachricht spezifiziert und ohne Wirkung.";
+CM_ SG_ 496 sensor_reset_cause "Grund des letzten Neustarts, unveraendert bis zum naechsten. NORMAL umfasst Einschalten, Reset ueber USB oder Software und unbekannte Gruende.";
+CM_ SG_ 752 drive_reset_cause "Grund des letzten Neustarts, unveraendert bis zum naechsten. NORMAL umfasst Einschalten, Reset ueber USB oder Software und unbekannte Gruende.";
 CM_ SG_ 320 battery_power "Saettigt bei 65,535 W (S-06).";
 CM_ SG_ 1024 motor_limit_percent "P-04 Begrenzung der Stellgroesse in Prozent; ersetzt den heutigen Weg ueber hardware_cmd.";
 CM_ SG_ 1024 drive_cmd_crc8 "CRC-8 nach SAE J1850 ueber Byte 0 bis 6 zuzueglich der Data-ID 0x00 (unteres Byte der Kennung 0x400).";
@@ -375,6 +379,8 @@ VAL_ 288 cliff_detected 0 "NO_CLIFF" 1 "CLIFF" ;
 VAL_ 321 battery_shutdown 0 "OK" 1 "SHUTDOWN" ;
 VAL_ 352 estop_source 0 "NONE" 1 "DASHBOARD" 2 "VOICE" 3 "SAFETY_NODE" 4 "NAVIGATION" 5 "WATCHDOG" ;
 VAL_ 368 vcu_state 0 "SERIAL_REFERENCE" 1 "CAN_SHADOW" 2 "CAN_PRIMARY" 3 "SERVICE" 4 "FAILSAFE" ;
+VAL_ 496 sensor_reset_cause 0 "NORMAL" 1 "PANIC" 2 "WATCHDOG" 3 "BROWNOUT" ;
+VAL_ 752 drive_reset_cause 0 "NORMAL" 1 "PANIC" 2 "WATCHDOG" 3 "BROWNOUT" ;
 VAL_ 560 path_active_source 0 "NONE" 1 "SERIAL_REFERENCE" 2 "CAN" ;
 VAL_ 560 path_operating_mode 0 "SERIAL_REFERENCE" 1 "CAN_SHADOW" 2 "CAN_PRIMARY" 3 "SERVICE" 4 "FAILSAFE" ;
 VAL_ 1024 operating_mode 0 "SERIAL_REFERENCE" 1 "CAN_SHADOW" 2 "CAN_PRIMARY" 3 "SERVICE" 4 "FAILSAFE" ;

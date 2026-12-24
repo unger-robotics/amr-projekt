@@ -134,7 +134,7 @@ Antriebs-Daten werden zusaetzlich via CAN 2.0B (1 Mbit/s, SN65HVD230) gesendet. 
 | `0x201` | 8 B | Odom Heading+Speed: theta, v [2x float32 LE] | 20 Hz |
 | `0x210` | 8 B | Encoder: left, right [2x float32 LE, rad/s] | 10 Hz |
 | `0x220` | 4 B | Motor-PWM: left, right [2x int16 LE, -255..+255] | 10 Hz |
-| `0x2F0` | 2 B | Heartbeat: Flags [uint8] + Uptime [uint8 s%256] | 1 Hz |
+| `0x2F0` | 2 B | Heartbeat: Flags [uint8, Bit 6-7: Neustartgrund] + Uptime [uint8 s%256] | 1 Hz |
 
 ### Empfangen (Sensor-Node --> Drive-Node, Notstopp-Redundanzpfad)
 

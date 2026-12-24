@@ -229,7 +229,7 @@ CAN-RX laeuft in Core 1 (`sensorTask`), schreibt in `shared.cmd` (identisch zu m
 
 | Byte | Inhalt | Beschreibung |
 |---|---|---|
-| 0 | Flags [uint8] | Bit 0: IMU OK, Bit 1: INA260 OK, Bit 2: PCA9685 OK, Bit 3: Bat-Shutdown, Bit 4: Core1 OK |
+| 0 | Flags [uint8] | Bit 0: IMU OK, Bit 1: INA260 OK, Bit 2: PCA9685 OK, Bit 3: Bat-Shutdown, Bit 4: Core1 OK, Bit 6-7: Neustartgrund (0 normal, 1 Absturz, 2 Watchdog, 3 Brownout) |
 | 1 | Uptime [uint8] | Sekunden mod 256 |
 | 2-3 | i2c_errors [uint16 LE] | Sensor-Initialisierungs- und Lesefehler, maximal 65535 |
 | 4-5 | servo_contention [uint16 LE] | Fehler bei Initialisierung, Stellauftrag oder Abschaltung |

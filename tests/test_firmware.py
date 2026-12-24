@@ -1,4 +1,4 @@
-"""Echte Firmware-Header mit nachgebildetem I2C-Bus und virtueller Uhr testen."""
+"""Echte Firmware-Header mit nachgebildetem I2C- und CAN-Controller und virtueller Uhr testen."""
 
 import subprocess
 from pathlib import Path
@@ -21,6 +21,8 @@ def test_firmware(node, tmp_path):
             "-Werror",
             "-I",
             str(HERE),
+            "-I",
+            str(MCU / "common"),
             "-I",
             str(MCU / node / "include"),
             str(HERE / f"{node}.cpp"),

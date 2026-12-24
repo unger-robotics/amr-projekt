@@ -188,6 +188,10 @@ void sensorTask(void *) {
         uint32_t now = millis();
         bool stop = data.power.stop(now);
         if (can_ok) {
+            if (can.recover(now)) {
+                edge.lost();
+                shutdown.lost();
+            }
             edge.publish(now, cliff, amr::timing::cliff_publish_period_ms,
                          [](bool flag) { return can.sendCliff(flag); });
             shutdown.publish(now, stop, amr::can::heartbeat_period_ms,
@@ -421,6 +425,11 @@ void setup() {
     msg_range.max_range = amr::sensor::us_max_range_m;
 }
 
+// Alle Sendungen aus loop() laufen hierueber, sonst greift bei fehlendem Agenten der Watchdog.
+template <class Msg> rcl_ret_t publish(rcl_publisher_t &pub, const Msg &msg) {
+    return amr::health::yieldIfBlocked([&] { return rcl_publish(&pub, &msg, NULL); });
+}
+
 // Core 0 kommuniziert ausschliesslich ueber RAM.
 void loop() {
     // Inter-Core Watchdog: Core 1 Heartbeat pruefen
@@ -462,7 +471,7 @@ void loop() {
     const auto now = millis();
     shutdown.publish(now, power.stop(now), amr::timing::battery_publish_period_ms, [](bool active) {
         msg_bat_shutdown.data = active;
-        return rcl_publish(&pub_battery_shutdown, &msg_bat_shutdown, NULL) == RCL_RET_OK;
+        return publish(pub_battery_shutdown, msg_bat_shutdown) == RCL_RET_OK;
     });
     // --- 1. Cliff publizieren (20 Hz) ---
     static unsigned long last_pub_cliff = 0;
@@ -472,7 +481,7 @@ void loop() {
             last_pub_cliff = millis();
 
         msg_cliff.data = sample.cliff;
-        rcl_ret_t rc = rcl_publish(&pub_cliff, &msg_cliff, NULL);
+        rcl_ret_t rc = publish(pub_cliff, msg_cliff);
         if (rc != RCL_RET_OK) {
             digitalWrite(amr::hal::pin_led_internal, LOW);
         }
@@ -493,7 +502,7 @@ void loop() {
         msg_range.header.stamp.nanosec = (uint32_t)(t % 1000000000LL);
         msg_range.range = dist;
 
-        rcl_ret_t rc = rcl_publish(&pub_range, &msg_range, NULL);
+        rcl_ret_t rc = publish(pub_range, msg_range);
         if (rc != RCL_RET_OK) {
             digitalWrite(amr::hal::pin_led_internal, LOW);
         }
@@ -533,7 +542,7 @@ void loop() {
             msg_imu.linear_acceleration_covariance[0] = 0.1;
             msg_imu.linear_acceleration_covariance[4] = 0.1;
             msg_imu.linear_acceleration_covariance[8] = 0.1;
-            rcl_ret_t imu_rc = rcl_publish(&pub_imu, &msg_imu, NULL);
+            rcl_ret_t imu_rc = publish(pub_imu, msg_imu);
             if (imu_rc != RCL_RET_OK) {
                 digitalWrite(amr::hal::pin_led_internal, LOW);
             }
@@ -559,7 +568,7 @@ void loop() {
         msg_bat.power_supply_technology =
             sensor_msgs__msg__BatteryState__POWER_SUPPLY_TECHNOLOGY_LION;
         msg_bat.present = true;
-        rcl_ret_t bat_rc = rcl_publish(&pub_battery, &msg_bat, NULL);
+        rcl_ret_t bat_rc = publish(pub_battery, msg_bat);
         if (bat_rc != RCL_RET_OK) {
             digitalWrite(amr::hal::pin_led_internal, LOW);
         }

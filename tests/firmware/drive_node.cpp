@@ -1,8 +1,56 @@
 #include "drive_safety.hpp"
+#include "health_checks.hpp"
 #include <cassert>
 
 using namespace amr;
+
+// Fall vom 24.12.2026: bus-off waehrend der Fahrt. Sperren, wieder anlaufen, aber erst mit
+// einem neuen Fahrbefehl weiterfahren.
+static void bus_off_while_driving() {
+    drivers::TwaiCan can;
+    control::DriveSafety guard;
+    control::DriveInput cmd;
+    assert(can.init());
+    uint32_t restarted = 0;
+    auto cycle = [&](uint32_t now, bool new_command) {
+        if (can.recover(now))
+            restarted = now;
+        if (Twai.state == TWAI_STATE_RUNNING && now % 50 == 0) {
+            guard.receive(can::id_cliff_rx, 1, 0, now);
+            guard.receive(can::id_battery_shutdown_rx, 1, 0, now);
+        }
+        cmd.stamp = now;
+        cmd.sequence += new_command;
+        return guard.inhibit(cmd, now);
+    };
+    for (uint32_t t = 0; t <= 1000; t += 10)
+        cycle(t, true);
+    assert(!cycle(1010, true));
+    Twai.state = TWAI_STATE_BUS_OFF;
+    for (uint32_t t = 1020; t < 1500; t += 10) // Stoerung haelt den Wiederanlauf auf
+        assert(cycle(t, true) == (t >= 1000 + timing::cliff_timeout_ms));
+    Twai.state = TWAI_STATE_STOPPED;
+    assert(cycle(1500, false) && restarted == 1500);
+    for (uint32_t t = 1510; t < 1700; t += 10)
+        assert(cycle(t, false)); // alter Befehl bleibt gesperrt
+    assert(!cycle(1700, true));
+}
+
+static void heartbeat() {
+    drivers::TwaiCan can;
+    assert(can.init());
+    mock_reset_reason = ESP_RST_BROWNOUT;
+    can.sendHeartbeat(true, true, false, false, true, true);
+    const auto &msg = Twai.queue.back();
+    assert(msg.identifier == 0x2F0 && msg.data_length_code == 2 && msg.data[0] == (0x33 | 0xC0));
+}
+
 int main() {
+    check_bus_recovery();
+    check_yield();
+    check_reset_cause();
+    bus_off_while_driving();
+    heartbeat();
     static_assert(timing::base_period_ms == 10 && timing::control_loop_period_ms == 20);
     control::DriveInput cmd;
     control::DriveSafety guard;

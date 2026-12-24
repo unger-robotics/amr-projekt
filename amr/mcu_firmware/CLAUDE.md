@@ -15,7 +15,7 @@ Die Firmware ist in zwei isolierte PlatformIO-Projekte aufgeteilt, da micro-ROS 
 | **Drive-Node** (#1) | `drive_node/` | `/dev/amr_drive` | Antrieb, PID, Odometrie, LED | 50 Hz |
 | **Sensor-Node** (#2) | `sensor_node/` | `/dev/amr_sensor` | Ultraschall, Cliff, IMU (MPU6050), Batterie (INA260), Servo (PCA9685) | 50 Hz (IMU), 10/20 Hz (Sonar/Cliff), 2 Hz (Bat) |
 
-Beide Knoten nutzen dasselbe Dual-Core-Pattern: Core 0 = micro-ROS Executor (Publisher/Subscriber), Core 1 = Echtzeit-Datenerfassung + CAN-Bus-Sends (FreeRTOS Task, Mutex-geschuetzt). CAN-Sends laufen in Core 1, damit sie unabhaengig vom micro-ROS Agent funktionieren (`setup()` blockiert bis Agent verbunden). Inter-Core-Watchdog in beiden Knoten (Core 0 prueft `core1_heartbeat`).
+Beide Knoten nutzen dasselbe Dual-Core-Pattern: Core 0 = micro-ROS Executor (Publisher/Subscriber), Core 1 = Echtzeit-Datenerfassung + CAN-Bus-Sends (FreeRTOS Task, Mutex-geschuetzt). CAN-Sends laufen in Core 1, damit sie unabhaengig vom micro-ROS Agent funktionieren (`setup()` blockiert bis Agent verbunden). Inter-Core-Watchdog in beiden Knoten (Core 0 prueft `core1_heartbeat`). `common/node_health.hpp` (beide Knoten): CAN-Wiederanlauf nach bus-off, Pause bei blockierten Sendungen, Neustartgrund.
 
 **I2C-Aufteilung Sensor-Node**: Lese-Operationen (MPU6050 IMU, INA260 Batterie) auf Core 1 (`sensorTask`), Schreib-Operationen (PCA9685 Servo) auf Core 0 (`loop()`, 10 Hz Polling mit 3x Retry). Beide ueber `i2c_mutex`. PCA9685 muss VOR IMU/INA260 initialisiert werden (benoetigt sauberen I2C-Bus, `delay(2000)` vor `Wire.begin()`). GPIO-Sensoren (Ultraschall-ISR, Cliff) erst NACH I2C-Init.
 
@@ -124,7 +124,7 @@ Sensor- und Antriebs-Daten werden zusaetzlich via CAN 2.0B (1 Mbit/s, SN65HVD230
 | `0x201` | Odom Heading+Speed [2x float32] | 20 Hz |
 | `0x210` | Encoder L/R [2x float32 rad/s] | 10 Hz |
 | `0x220` | Motor-PWM L/R [2x int16] | 10 Hz |
-| `0x2F0` | Heartbeat [2 B] | 1 Hz |
+| `0x2F0` | Heartbeat [2 B: Flags, Uptime; Flags Bit 6-7 Neustartgrund] | 1 Hz |
 
 **Sensor-Node (0x110-0x1F0):**
 
@@ -136,7 +136,7 @@ Sensor- und Antriebs-Daten werden zusaetzlich via CAN 2.0B (1 Mbit/s, SN65HVD230
 | `0x131` | IMU Heading [float32 rad] | 50 Hz (gemessen: 50,0 Hz) |
 | `0x140` | Batterie V/I/P [6 B] | 2 Hz (gemessen: 2,0 Hz) |
 | `0x141` | Battery Shutdown [1 B] | Event |
-| `0x1F0` | Heartbeat [8 B: Flags, Uptime, I2C/Servo-Diagnostik] | 1 Hz |
+| `0x1F0` | Heartbeat [8 B: Flags, Uptime, I2C/Servo-Diagnostik; Flags Bit 6-7 Neustartgrund] | 1 Hz |
 
 **Pi 5 --> Sensor-Node (Empfang, 0x150):**
 

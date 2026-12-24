@@ -87,6 +87,8 @@ void controlTask(void *p) {
     amr::control::DriveSafety safety;
     while (true) {
         if (can_ok) {
+            // Bis zum Wiederanlauf fehlt 0x120: DriveSafety sperrt nach cliff_timeout_ms.
+            can.recover(millis());
             twai_message_t msg{};
             for (int count = 0; count < 16 && can.receiveMessage(msg); ++count) {
                 if (!msg.extd && !msg.rtr)

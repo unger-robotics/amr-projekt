@@ -15,6 +15,7 @@
 #include <cstring>
 #include <driver/twai.h>
 #include "config_sensors.h"
+#include "node_health.hpp"
 
 namespace amr::drivers {
 
@@ -119,7 +120,8 @@ class TwaiCan {
     }
 
     /** Heartbeat: Status-Flags + Uptime + I2C/Servo-Diagnostik, 8 Bytes
-     *  [0] flags  [1] uptime_s  [2-3] i2c_err  [4-5] servo_err  [6-7] servo_ok */
+     *  [0] flags, Bit6-7 Neustartgrund  [1] uptime_s  [2-3] i2c_err  [4-5] servo_err
+     *  [6-7] servo_ok */
     void sendHeartbeat(bool imu_ok, bool ina260_ok, bool pca9685_ok, bool bat_shutdown,
                        bool core1_ok, uint32_t i2c_err = 0, uint32_t servo_err = 0,
                        uint32_t servo_ok = 0) {
@@ -137,7 +139,8 @@ class TwaiCan {
             flags |= (1 << 3);
         if (core1_ok)
             flags |= (1 << 4);
-        msg.data[0] = flags;
+        static const uint8_t reset_bits = amr::health::resetCauseBits(esp_reset_reason());
+        msg.data[0] = flags | reset_bits;
         msg.data[1] = (uint8_t)((millis() / 1000) & 0xFF);
         // Diagnostik-Zaehler (saturiert bei 65535)
         uint16_t i2c_e = (i2c_err > 0xFFFF) ? 0xFFFF : (uint16_t)i2c_err;
@@ -156,8 +159,12 @@ class TwaiCan {
         return twai_receive(&rx_msg, pdMS_TO_TICKS(0)) == ESP_OK;
     }
 
+    /** Nach bus-off wieder anlaufen, je Taskzyklus aufrufen. true: gerade neu gestartet. */
+    bool recover(uint32_t now) { return initialized_ && recovery_.poll(now); }
+
   private:
     bool initialized_ = false;
+    amr::health::BusRecovery recovery_;
 
     bool transmit(twai_message_t &msg) {
         return initialized_ &&

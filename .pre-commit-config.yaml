@@ -30,7 +30,8 @@ repos:
       - id: clang-format
         files: >-
           (?x)^(amr/mcu_firmware/drive_node/(src|include)/.*\.(cpp|hpp)
-          |amr/mcu_firmware/sensor_node/(src|include)/.*\.(cpp|hpp))$
+          |amr/mcu_firmware/sensor_node/(src|include)/.*\.(cpp|hpp)
+          |amr/mcu_firmware/common/[^/]*\.hpp)$
         args: [--style=file, --dry-run, --Werror]
 
   # ESLint: Dashboard TypeScript

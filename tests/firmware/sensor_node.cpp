@@ -1,3 +1,4 @@
+#include "health_checks.hpp"
 #include "sensor_bus.hpp"
 #include "stop_event.hpp"
 #include <cassert>
@@ -197,7 +198,51 @@ static void events() {
     e.publish(1030, false, 1000, send);
     assert(calls == 5);
 }
+// bus-off verwirft die TX-Queue: Ein dort wartender Stopp muss nach dem Neustart erneut raus.
+static void stop_survives_bus_off() {
+    drivers::TwaiCan can;
+    Event edge;
+    assert(can.init());
+    auto cycle = [&](uint32_t now, bool cliff) {
+        if (can.recover(now))
+            edge.lost();
+        edge.publish(now, cliff, timing::cliff_publish_period_ms,
+                     [&](bool flag) { return can.sendCliff(flag); });
+    };
+    cycle(0, false);
+    Twai.queue.clear(); // auf dem Bus uebertragen
+    cycle(10, true);
+    assert(Twai.queue.size() == 1 && Twai.queue[0].data[0] == 1);
+    Twai.state = TWAI_STATE_BUS_OFF; // bevor der Stopp auf den Bus kam
+    cycle(20, false);
+    assert(Twai.state == TWAI_STATE_RECOVERING && Twai.queue.empty());
+    Twai.state = TWAI_STATE_STOPPED;
+    cycle(30, false);
+    assert(Twai.queue.size() == 1 && Twai.queue[0].data[0] == 1); // Stopp nachgeholt
+    cycle(40, false);
+    assert(Twai.queue.size() == 2 && Twai.queue[1].data[0] == 0); // danach aktueller Zustand
+    // Ohne wartenden Stopp geht nach dem Neustart sofort der aktuelle Zustand hinaus.
+    Twai.state = TWAI_STATE_STOPPED;
+    cycle(50, false);
+    assert(Twai.queue.size() == 1 && Twai.queue[0].data[0] == 0);
+}
+
+static void heartbeat() {
+    drivers::TwaiCan can;
+    assert(can.init());
+    mock_reset_reason = ESP_RST_TASK_WDT;
+    can.sendHeartbeat(true, true, true, false, true, 1, 2, 3);
+    const auto &msg = Twai.queue.back();
+    assert(msg.identifier == 0x1F0 && msg.data_length_code == 8 && msg.data[0] == 0x97);
+    assert(msg.data[2] == 1 && msg.data[4] == 2 && msg.data[6] == 3);
+}
+
 int main() {
+    check_bus_recovery();
+    check_yield();
+    check_reset_cause();
+    stop_survives_bus_off();
+    heartbeat();
     protection();
     test_drivers();
     integrated();

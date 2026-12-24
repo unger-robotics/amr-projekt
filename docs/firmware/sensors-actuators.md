@@ -63,7 +63,7 @@ Hardware: SN65HVD230 CAN-Transceiver auf beiden Knoten + MCP2515/SocketCAN auf P
 | 0x201 | Odom Heading + Speed (yaw, v_linear) | 20 Hz | 8 |
 | 0x210 | Rad-Geschwindigkeit (L, R als float32 rad/s) | 10 Hz | 8 |
 | 0x220 | Motor-PWM (L, R als int16) | 10 Hz | 4 |
-| 0x2F0 | Heartbeat (flags + uptime_mod256) | 1 Hz | 2 |
+| 0x2F0 | Heartbeat (flags mit Neustartgrund in Bit 6-7, uptime_mod256) | 1 Hz | 2 |
 
 ### Sensor-Knoten CAN-Frames (0x110–0x1F0)
 
@@ -75,4 +75,4 @@ Hardware: SN65HVD230 CAN-Transceiver auf beiden Knoten + MCP2515/SocketCAN auf P
 | 0x131 | IMU Heading (float32) | 50 Hz | 4 |
 | 0x140 | Batterie V/I/P (uint16 mV + int16 mA + uint16 mW) | 2 Hz | 6 |
 | 0x141 | Battery Shutdown (uint8: 0=OK, 1=Shutdown) | 1 Hz + Änderung | 1 |
-| 0x1F0 | Heartbeat (Flags, Uptime, I2C/Servo-Diagnostik) | 1 Hz | 8 |
+| 0x1F0 | Heartbeat (Flags mit Neustartgrund in Bit 6-7, Uptime, I2C/Servo-Diagnostik) | 1 Hz | 8 |

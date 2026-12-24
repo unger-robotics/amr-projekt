@@ -17,5 +17,11 @@ struct Event {
             pending_stop = false;
         }
     }
+    // Der CAN-Neustart verwirft die TX-Queue: letzten Zustand sofort neu senden,
+    // einen vielleicht verlorenen Stopp mindestens einmal wiederholen.
+    void lost() {
+        pending_stop |= sent && value;
+        sent = false;
+    }
 };
 } // namespace amr::sensors
