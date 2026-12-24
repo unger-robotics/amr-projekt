@@ -152,7 +152,8 @@ Alle Parameter in C++-Namespaces mit `inline constexpr` und `static_assert` Comp
 
 | Parameter | Namespace | Wert | Beschreibung |
 |---|---|---|---|
-| `pack_charge_max_v` | `amr::battery` | 12.60 V | 3S Ladeschlussspannung |
+| `pack_charge_max_v` | `amr::battery` | 12.60 V | 3S Ladeschlussspannung, SOC 100 % |
+| `measurement_max_v` | `amr::battery` | 13.0 V | Hoechster gueltiger Messwert, darueber Sperre (kein Ueberladeschutz) |
 | `threshold_motor_shutdown_v` | `amr::battery` | 9.5 V | Motoren + Servos aus |
 | `soc_empty_v` | `amr::battery` | 7.5 V | SOC 0 % (nur Rechengroesse, keine Abschaltung) |
 | `threshold_hysteresis_v` | `amr::battery` | 0.3 V | Wiedereinschalt-Hysterese |

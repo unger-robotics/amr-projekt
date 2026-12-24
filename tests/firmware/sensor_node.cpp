@@ -18,7 +18,14 @@ static void protection() {
     assert(!sample(450, 10));
     assert(!p.stop(599) && p.stop(600));
     assert(sample(601, 11));
-    for (auto invalid : {0.0f, NAN, INFINITY, 12.61f, 81.92f})
+    // Voller Akku mit Messabweichung (INA260 bis ca. 20 mV) darf nicht sperren.
+    Power full;
+    for (uint32_t t : {0, 50, 100})
+        full.update(t, true, 12.62f, 0, 0);
+    assert(!full.stop(100));
+    full.update(150, true, 13.0f, 0, 0);
+    assert(!full.stop(150));
+    for (auto invalid : {0.0f, NAN, INFINITY, 13.01f, 81.92f})
         assert(sample(650, invalid));
     uint32_t wrap = UINT32_MAX - 75;
     assert(sample(wrap, 11) && sample(wrap + 50, 11) && !sample(wrap + 100, 11));
@@ -49,8 +56,14 @@ static void test_drivers() {
         assert(!ina.read(v, i, p));
         Wire.nack = -1;
     }
-    Wire.convert(65535);
-    assert(!ina.read(v, i, p) && v == 11);
+    for (uint16_t counts : {10401, 65535}) { // 13,00125 V und Vollausschlag
+        Wire.convert(counts);
+        assert(!ina.read(v, i, p) && v == 11);
+    }
+    for (uint16_t counts : {10081, 10400}) { // 12,60125 V und genau 13,0 V
+        Wire.convert(counts);
+        assert(ina.read(v, i, p) && v == counts * 1.25f / 1000);
+    }
     drivers::MPU6050 gyro;
     assert(gyro.init() && Wire.mpu[0x19] == 9 && Wire.mpu[0x1a] == 4);
     Wire.short_reg = 0x6843;

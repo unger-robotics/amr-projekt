@@ -39,7 +39,7 @@ class INA260 {
             !read16(0x02, v) || !read16(0x01, i) || !read16(0x03, p))
             return false;
         float volts = v * ina260::voltage_lsb_mv / 1000.0f;
-        if (!(volts > 0 && volts <= battery::pack_charge_max_v))
+        if (!(volts > 0 && volts <= battery::measurement_max_v))
             return false;
         voltage = volts;
         current = static_cast<int16_t>(i) * ina260::current_lsb_ma / 1000.0f;

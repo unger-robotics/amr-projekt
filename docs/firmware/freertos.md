@@ -50,7 +50,10 @@ Batteriefreigabe. Die Servo-Rampe arbeitet standardmäßig mit 2° je 20 ms.
 ## Wann dürfen Motoren und Servos laufen?
 
 1. Beim Start sind die Ausgänge gesperrt. Die Messung gilt nur bei einer neuen
-   INA260-Wandlung mit mehr als 0 V und höchstens 12,60 V als gültig.
+   INA260-Wandlung mit mehr als 0 V und höchstens 13,0 V als gültig. Der Abstand
+   zur Ladeschlussspannung von 12,60 V verhindert, dass die Messabweichung des
+   INA260 (bis etwa 20 mV) einen vollen Akku sperrt. Die Grenze ist kein
+   Überladeschutz.
 2. Unter 9,5 V, bei einem ungültigen Messsatz oder ab 150 ms Messalter greift
    die Sperre. `/battery` und CAN `0x140` erhalten nur frische Werte.
 3. Der Sensor-Knoten fordert die Abschaltung der Servo-PWM an. Er übermittelt

@@ -19,7 +19,7 @@ struct Power {
             inhibit = true;
             good = 0;
         }
-        valid = ok && v > 0 && v <= battery::pack_charge_max_v;
+        valid = ok && v > 0 && v <= battery::measurement_max_v;
         if (!valid) {
             inhibit = true;
             good = 0;

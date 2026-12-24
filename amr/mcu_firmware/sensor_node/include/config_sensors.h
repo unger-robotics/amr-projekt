@@ -83,7 +83,10 @@ namespace amr::battery {
 inline constexpr float threshold_motor_shutdown_v = 9.5f; // Motoren und Servos aus
 inline constexpr float soc_empty_v = 7.5f;                // SOC 0 %, keine Abschaltung
 inline constexpr float threshold_hysteresis_v = 0.3f;
-inline constexpr float pack_charge_max_v = 12.60f;
+inline constexpr float pack_charge_max_v = 12.60f; // SOC 100 %, Ladeschlussspannung
+// Plausibilitaet der Messung, kein Ueberladeschutz. Abstand zur Ladeschlussspannung noetig:
+// Der INA260 weicht bei 12,6 V bis ca. 20 mV ab, ein voller Akku darf nicht sperren.
+inline constexpr float measurement_max_v = 13.0f;
 inline constexpr float capacity_design_ah = 3.35f;
 inline constexpr float fuse_rating_a = 10.0f; // KFZ-Flachsicherung 10 A
 
@@ -249,6 +252,8 @@ static_assert(amr::imu::complementary_alpha > 0.0f && amr::imu::complementary_al
 static_assert(amr::imu::calibration_samples > 0, "Kalibrierproben > 0");
 
 // --- Batterie ---
+static_assert(amr::battery::measurement_max_v > amr::battery::pack_charge_max_v,
+              "Messgrenze > Charge-Max");
 static_assert(amr::battery::pack_charge_max_v > amr::battery::threshold_motor_shutdown_v,
               "Charge-Max > Motor-Shutdown");
 static_assert(amr::battery::threshold_motor_shutdown_v > amr::battery::soc_empty_v,

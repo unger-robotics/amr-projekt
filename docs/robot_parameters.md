@@ -105,6 +105,7 @@ Akkupack: Samsung INR18650-35E 3S1P (NCA, 11.1 V / 3.35 Ah).
 | Motor-Abschaltung | < 9.5 V |
 | Hysterese | 0,3 V, Freigabe nach drei frischen Messungen über 9,8 V |
 | Voll geladen | 12.60 V |
+| Hoechster gueltiger Messwert, darueber Sperre | 13.0 V |
 | Rechenwert für 0 % Ladezustand, keine Abschaltung | 7.5 V |
 | Nennkapazitaet | 3.35 Ah |
 
