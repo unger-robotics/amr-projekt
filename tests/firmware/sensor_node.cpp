@@ -143,6 +143,27 @@ static void integrated() {
     assert(bus.hasServo() && s.servo_ok && !Wire.off() && s.servo_writes > good);
 }
 
+// Die Batteriemessung im selben Task darf den 20-ms-Servotakt nicht strecken.
+static void servo_rate() {
+    Wire = MockWire{};
+    SensorBus bus;
+    bus.init();
+    Wire.sample_ms = 1;
+    uint32_t start = clock_ms;
+    auto run = [&](int from, int to) {
+        for (int n = from; n <= to; ++n) {
+            clock_ms = start + 10 * n;
+            if (n % 5 == 0)
+                Wire.convert();
+            bus.tick({}, 0);
+        }
+    };
+    run(1, 100);
+    Wire.pairs = 0;
+    run(101, 200);
+    assert(Wire.pairs == 50);
+}
+
 static void missing_monitor() {
     Wire = MockWire{};
     Wire.ina[0xff] = 0xffff;
@@ -180,6 +201,7 @@ int main() {
     protection();
     test_drivers();
     integrated();
+    servo_rate();
     missing_monitor();
     events();
 }

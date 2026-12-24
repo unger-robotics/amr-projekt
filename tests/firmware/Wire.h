@@ -24,6 +24,7 @@ struct MockWire {
     bool stuck = false, mismatch = false;
     int address = 0, reg = 0, index = 0, size = 0;
     int pairs = 0, off_attempts = 0, reads = 0, samples = 0, pulses = 0;
+    uint32_t sample_ms = 0; // Uhr laeuft waehrend der INA260-Abfrage weiter
     std::vector<uint8_t> tx;
     uint8_t rx[16]{};
 
@@ -78,8 +79,10 @@ struct MockWire {
         pulses += 9 * (3 + count); // Adresse W, Register, Adresse R, Daten
         if (key() == 0x683b)
             ++reads;
-        if (key() == 0x4006)
+        if (key() == 0x4006) {
             ++samples;
+            clock_ms += sample_ms;
+        }
         if (address == 0x40) {
             rx[0] = ina[reg] >> 8;
             rx[1] = ina[reg] & 255;

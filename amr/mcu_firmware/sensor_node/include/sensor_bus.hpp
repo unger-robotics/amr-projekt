@@ -83,7 +83,10 @@ class SensorBus {
         }
         if (now - last_servo < timing::servo_period_ms)
             return;
-        last_servo = now;
+        // Festes Raster: now liegt nach einer Batteriemessung bis 1 ms spaeter.
+        last_servo += timing::servo_period_ms;
+        if (now - last_servo >= timing::servo_period_ms)
+            last_servo = now;
         float next_pan = pan + std::clamp(cmd.pan - pan, -cmd.step, cmd.step);
         float next_tilt = tilt + std::clamp(cmd.tilt - tilt, -cmd.step, cmd.step);
         off_confirmed = false;
