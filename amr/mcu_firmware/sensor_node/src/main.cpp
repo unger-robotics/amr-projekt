@@ -248,6 +248,10 @@ void sensorTask(void *) {
  * Bei Init-Fehler: Endlosschleife mit schnellem Blinken.
  */
 void setup() {
+    // USB-Empfangspuffer vor begin() vergroessern (Vorgabe 256 Byte, Ueberlauf verwirft still).
+    // /odom (724 Byte) kam sonst nicht an und blockierte den gemeinsamen Empfangsstrom samt
+    // /servo_cmd. 2048 Byte = Eingangspuffer von micro-ROS (MTU 512 x 4).
+    Serial.setRxBufferSize(2048);
     Serial.begin(921600);
     Serial.setTxTimeoutMs(50);
     // micro-ROS Transport wird NACH I2C-Init gesetzt (Serial-Transport kann I2C stoeren)

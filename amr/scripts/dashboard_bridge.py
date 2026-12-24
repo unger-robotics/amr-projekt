@@ -41,6 +41,7 @@ from geometry_msgs.msg import Point, PoseStamped, Twist
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.action import ActionClient
+from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
@@ -71,6 +72,7 @@ MJPEG_PORT = 8082
 TELEMETRY_HZ = 10.0
 SCAN_BROADCAST_HZ = 2.0
 DEADMAN_TIMEOUT_S = 0.3
+FINAL_STOP_ACK_S = 0.5  # hoechste Wartezeit auf die Bestaetigung des finalen Stopps
 MAX_LINEAR = 0.4  # m/s
 MAX_ANGULAR = 1.0  # rad/s
 JPEG_QUALITY = 70
@@ -1192,6 +1194,7 @@ class DashboardBridge(Node):
 
         # --- Shared State (geschuetzt durch Lock) ---
         self.lock = threading.Lock()
+        self.shutting_down = False  # gesetzt durch publish_final_stop()
         self.latest_odom = None
         self.latest_imu = None
         self.latest_scan = None
@@ -1704,13 +1707,30 @@ class DashboardBridge(Node):
         twist = Twist()
         twist.linear.x = clamp(float(linear_x), MAX_LINEAR)
         twist.angular.z = clamp(float(angular_z), MAX_ANGULAR)
-        self.pub_cmd_vel.publish(twist)
+        # Pruefen und Senden unter einer Sperre: Der WebSocket-Thread laeuft beim Beenden weiter und
+        # darf nach dem finalen Stopp keinen Fahrbefehl mehr senden.
         with self.lock:
+            if self.shutting_down:
+                return
+            self.pub_cmd_vel.publish(twist)
             self.last_cmd_time = time.time()
 
     def publish_stop(self):
         """Publiziert Twist(0,0,0) auf /cmd_vel."""
         self.pub_cmd_vel.publish(Twist())
+
+    def publish_final_stop(self):
+        """Finaler Stopp beim Beenden: sperrt zuerst alle weiteren Fahrbefehle."""
+        with self.lock:
+            self.shutting_down = True
+        self.publish_stop()
+        # Ohne das Warten geht der Nullbefehl vereinzelt verloren, weil der Knoten den Publisher
+        # gleich danach abbaut. Fehler beim Warten duerfen das Beenden nicht aufhalten.
+        try:
+            if not self.pub_cmd_vel.wait_for_all_acked(Duration(seconds=FINAL_STOP_ACK_S)):
+                self.get_logger().warning("Finaler Stopp nicht von allen Empfaengern bestaetigt.")
+        except Exception as e:
+            self.get_logger().warning(f"Bestaetigung des finalen Stopps nicht pruefbar: {e}")
 
     def publish_servo_cmd(self, pan, tilt):
         """Publiziert Servo-Kommando auf /servo_cmd (Point: x=pan, y=tilt, z=0)."""
@@ -2323,6 +2343,17 @@ class DashboardBridge(Node):
 # =========================================================================
 # Entry Point
 # =========================================================================
+def _interrupt_once(_signum, _frame):
+    """Beendet den Knoten beim ersten Signal und ignoriert alle weiteren.
+
+    Strg+C im Terminal und SIGINT von ros2 launch kommen beide an. Das zweite
+    darf den finalen Stopp und das Aufraeumen nicht unterbrechen.
+    """
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    raise KeyboardInterrupt
+
+
 def main(args=None):
     # Eigene Signalbehandlung: Mit den Handlern von rclpy wird der Kontext bei
     # SIGINT/SIGTERM schon vor dem finally-Block geschlossen, und der
@@ -2330,15 +2361,17 @@ def main(args=None):
     # SIGINT ausdruecklich setzen: Als Hintergrundprozess einer Shell erbt der
     # Knoten sonst SIGINT als ignoriert.
     rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
-    signal.signal(signal.SIGINT, signal.default_int_handler)
-    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    signal.signal(signal.SIGINT, _interrupt_once)
+    signal.signal(signal.SIGTERM, _interrupt_once)
     node = DashboardBridge()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
-        node.get_logger().info("Beende DashboardBridge...")
+        pass
     finally:
-        node.publish_stop()
+        # Erst stoppen, dann melden: Die Logausgabe kann auf den Datentraeger warten.
+        node.publish_final_stop()
+        node.get_logger().info("Beende DashboardBridge...")
         node.destroy_node()
         rclpy.try_shutdown()
 

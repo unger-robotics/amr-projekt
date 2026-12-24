@@ -20,6 +20,8 @@ Verwendung:
   ros2 launch my_bot full_stack.launch.py use_slam:=False  # Nur Navigation mit bestehender Karte
 """
 
+import signal
+
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -29,13 +31,15 @@ from launch.actions import (
     RegisterEventHandler,
 )
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit, OnProcessStart, OnShutdown
 from launch.events import matches_action
+from launch.events.process import SignalProcess
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import LifecycleNode, Node
 from launch_ros.event_handlers import OnStateTransition
 from launch_ros.events.lifecycle import ChangeState
-from launch_ros.substitutions import FindPackageShare
+from launch_ros.substitutions import ExecutableInPackage, FindPackageShare
 from lifecycle_msgs.msg import Transition
 
 
@@ -190,15 +194,21 @@ def generate_launch_description():
         ],
     )
 
+    # Die Agenten ignorieren SIGINT (trap vor exec, die PID bleibt gleich). Strg+C trifft sonst alle
+    # Prozesse der Gruppe gleichzeitig, die Agenten enden ohne eigene Signalbehandlung sofort, und der
+    # finale Nullbefehl der Sicherheitslogik bzw. der Dashboard-Bridge erreicht den Fahrkern nicht mehr.
+    # Beendet werden sie per SIGTERM, siehe Abschnitt 9a.
+    # Aufruf ohne ros2 run: Dessen Python-Prozess gibt SIGTERM nicht an den Agenten weiter, der Agent
+    # liefe verwaist weiter.
+    agent_ignores_sigint = ["sh", "-c", 'trap "" INT; exec "$@"', "micro_ros_agent"]
+
     # --- 1a. micro-ROS Agent Drive (Serial Transport) ---
     # Verbindet Drive ESP32-S3 ueber UART/USB-CDC mit dem ROS2-Graphen.
     # Publiziert /odom. Subscribt /cmd_vel, /hardware_cmd (x=Motor-Limit, z=LED-PWM).
     micro_ros_agent_drive = ExecuteProcess(
         cmd=[
-            "ros2",
-            "run",
-            "micro_ros_agent",
-            "micro_ros_agent",
+            *agent_ignores_sigint,
+            ExecutableInPackage(package="micro_ros_agent", executable="micro_ros_agent"),
             "serial",
             "--dev",
             LaunchConfiguration("drive_serial_port"),
@@ -214,10 +224,8 @@ def generate_launch_description():
     # Publiziert /range/front, /cliff, /imu, /battery. Subscribt /servo_cmd, /hardware_cmd (y=Servo-Speed).
     micro_ros_agent_sensor = ExecuteProcess(
         cmd=[
-            "ros2",
-            "run",
-            "micro_ros_agent",
-            "micro_ros_agent",
+            *agent_ignores_sigint,
+            ExecutableInPackage(package="micro_ros_agent", executable="micro_ros_agent"),
             "serial",
             "--dev",
             LaunchConfiguration("sensor_serial_port"),
@@ -482,6 +490,72 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration("use_cliff_safety")),
     )
 
+    # --- 9a. Reihenfolge beim Beenden: Agenten erst nach dem letzten Sender des Nullbefehls ---
+    # Den finalen Nullbefehl auf /cmd_vel sendet die Sicherheitslogik oder, ohne sie, die
+    # Dashboard-Bridge; die Bedingungen der Knoten schliessen sich gegenseitig aus. Beim Herunterfahren
+    # erhalten die Agenten SIGTERM, sobald dieser Knoten beendet ist, ohne ihn sofort. Endet er im
+    # Betrieb, bleiben die Agenten unberuehrt. Rueckfall: launch eskaliert je Agent nach
+    # sigterm_timeout (5 s) selbst zu SIGTERM, nach weiteren 5 s zu SIGKILL.
+    agents = [micro_ros_agent_drive, micro_ros_agent_sensor]
+    stop_senders = [cliff_safety_node, dashboard_node_without_remap]
+    stop_order = {"shutdown": False, "senders": [], "agents": []}
+
+    def terminate(running):
+        return [
+            EmitEvent(
+                event=SignalProcess(
+                    signal_number=signal.SIGTERM, process_matcher=matches_action(agent)
+                )
+            )
+            for agent in running
+        ]
+
+    def on_agent_start(event, context):
+        stop_order["agents"].append(event.action)
+        if stop_order["shutdown"] and not stop_order["senders"]:
+            return terminate([event.action])
+        return None
+
+    def on_agent_exit(event, context):
+        if event.action in stop_order["agents"]:
+            stop_order["agents"].remove(event.action)
+
+    def on_sender_start(event, context):
+        stop_order["senders"].append(event.action)
+
+    def on_sender_exit(event, context):
+        if event.action in stop_order["senders"]:
+            stop_order["senders"].remove(event.action)
+        if stop_order["shutdown"] and not stop_order["senders"]:
+            return terminate(list(stop_order["agents"]))
+        return None
+
+    def on_shutdown(event, context):
+        stop_order["shutdown"] = True
+        if not stop_order["senders"]:
+            return terminate(list(stop_order["agents"]))
+        return None
+
+    agent_stop_order = [
+        *[
+            RegisterEventHandler(OnProcessStart(target_action=a, on_start=on_agent_start))
+            for a in agents
+        ],
+        *[
+            RegisterEventHandler(OnProcessExit(target_action=a, on_exit=on_agent_exit))
+            for a in agents
+        ],
+        *[
+            RegisterEventHandler(OnProcessStart(target_action=s, on_start=on_sender_start))
+            for s in stop_senders
+        ],
+        *[
+            RegisterEventHandler(OnProcessExit(target_action=s, on_exit=on_sender_exit))
+            for s in stop_senders
+        ],
+        RegisterEventHandler(OnShutdown(on_shutdown=on_shutdown)),
+    ]
+
     # --- 10. Audio-Feedback (MAX98357A I2S-Verstaerker, optional) ---
     audio_feedback_node = Node(
         package="my_bot",
@@ -566,6 +640,7 @@ def generate_launch_description():
             # Nodes / Prozesse
             rplidar_node,
             laser_tf,
+            *agent_stop_order,
             micro_ros_agent_drive,
             micro_ros_agent_sensor,
             odom_to_tf_node,

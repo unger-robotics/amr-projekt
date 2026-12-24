@@ -470,9 +470,14 @@ Ein Wartungs- und Diagnoseskript fuer das Host-System gibt es nicht mehr (`rover
 
 ### 9.5 System herunterfahren
 
+1. ROS2-Launch in seinem Terminal mit `Ctrl+C` beenden und warten, bis die Eingabeaufforderung wieder erscheint.
+2. Erst danach die Container stoppen und entfernen:
+
 ```bash
 docker stop $(docker ps -q) && docker rm $(docker ps -aq)
 ```
+
+Laeuft der Stack noch, beendet ihn auch `docker stop` geordnet: Ein Waechter im Container sendet den Knoten dasselbe Signal wie `Ctrl+C`, und der finale Stopp-Befehl erreicht den Fahrkern. Geprueft am 24.12.2026 aufgebockt bei 0,1 m/s, je drei Laeufe mit und ohne SLAM und Navigation: Motoren nach hoechstens 156 ms aus. `docker kill` und `docker rm -f` nicht bei laufendem Stack verwenden, sie umgehen den Waechter. `docker stop` ist kein Notstopp.
 
 ---
 
@@ -552,7 +557,7 @@ Faellt die Rate dauerhaft unter 25 Hz, muessen die Publikationsraten der anderen
 
 ### 10.7 Port-Konflikte bei Neustart
 
-Moegliche Ursache: Alte Container oder Prozesse belegen Netzwerk-Ports oder serielle Schnittstellen.
+Moegliche Ursache: Alte Container oder Prozesse belegen Netzwerk-Ports oder serielle Schnittstellen. Laeuft noch ein Stack, ihn zuerst mit `Ctrl+C` oder `docker stop amr_ros2` beenden (siehe Abschnitt 9.5).
 
 ```bash
 fuser -k 8082/tcp 9090/tcp 5173/tcp 5174/tcp
@@ -592,4 +597,4 @@ Erfolgsindikatoren im Launch-Log: `micro_ros_agent_drive: session established` u
 | Gesamt-Verifikation | `./verify.sh` |
 | Firmware Drive flashen | `cd amr/mcu_firmware/drive_node && pio run -e drive_node -t upload` |
 | Firmware Sensor flashen | `cd amr/mcu_firmware/sensor_node && pio run -e sensor_node -t upload` |
-| System herunterfahren | `docker stop $(docker ps -q) && docker rm $(docker ps -aq)` |
+| System herunterfahren | ROS2-Launch mit `Ctrl+C` beenden, dann `docker stop $(docker ps -q) && docker rm $(docker ps -aq)` |
