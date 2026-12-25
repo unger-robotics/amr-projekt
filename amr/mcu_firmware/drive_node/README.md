@@ -29,22 +29,22 @@ Der erste Build laedt und kompiliert die micro-ROS-Libraries (~15 Min). Folgebui
 
 ## Architektur
 
-Auf Core 0 verarbeitet `loop()` micro-ROS, veröffentlicht die Odometrie mit 20 Hz
+Auf Core 0 verarbeitet `loop()` micro-ROS, veroeffentlicht die Odometrie mit 20 Hz
 und steuert die LED. Auf Core 1 verarbeitet `controlTask` alle 10 ms die
-CAN-Nachrichten und prüft die Freigabe vor jeder Motoransteuerung. Bei einem
-Stopp werden beide Ausgänge auf null gesetzt, die Rampe und beide Regler
-zurückgesetzt. Das gilt auch zwischen zwei Reglerzyklen.
+CAN-Nachrichten und prueft die Freigabe vor jeder Motoransteuerung. Bei einem
+Stopp werden beide Ausgaenge auf null gesetzt, die Rampe und beide Regler
+zurueckgesetzt. Das gilt auch zwischen zwei Reglerzyklen.
 
-Jeden zweiten Takt (50 Hz) berechnet der Knoten aus den Encoderständen die
+Jeden zweiten Takt (50 Hz) berechnet der Knoten aus den Encoderstaenden die
 Radgeschwindigkeiten, regelt mit dem bisherigen Filter und integriert die
-Odometrie. Kurze kritische Abschnitte schützen die gemeinsamen RAM-Daten.
+Odometrie. Kurze kritische Abschnitte schuetzen die gemeinsamen RAM-Daten.
 Die [Zeitplanung](../../../docs/firmware/freertos.md) beschreibt beide Knoten.
 
 ### Module (Header-only, `include/`)
 
 | Datei | Namespace | Aufgabe |
 |---|---|---|
-| `drive_safety.hpp` | `amr::control` | Freigaben, Zeitüberwachung und PID-Teiler |
+| `drive_safety.hpp` | `amr::control` | Freigaben, Zeitueberwachung und PID-Teiler |
 | `config_drive.h` | `amr::*` | Zentrale Konfiguration: HAL-Pins, Kinematik, PID, PWM, Timing, CAN |
 | `robot_hal.hpp` | `amr::hardware` | GPIO-Init, Encoder-ISR (Quadratur A+B, IRAM_ATTR), PWM-Ansteuerung, Deadzone-Kompensation, LED-PWM (LEDC 10-bit) |
 | `pid_controller.hpp` | `amr::control` | PID-Regler mit Anti-Windup, D-Term Low-Pass-Filter (tau=0.02 s), Ausgangsbereich [-1.0, 1.0] |
@@ -56,9 +56,9 @@ Die [Zeitplanung](../../../docs/firmware/freertos.md) beschreibt beide Knoten.
 | Mechanismus | Beschreibung |
 |---|---|
 | **Failsafe-Timeout** | Motoren stoppen nach 500 ms ohne `/cmd_vel` |
-| **Batterie-Shutdown** | Mindestens eine Freigabe über `/battery_shutdown` oder CAN 0x141 jünger als 1 500 ms erforderlich. Jeder Stopp bleibt bis zur Freigabe auf demselben Pfad aktiv. Nach einem Stopp ist ein neuer Fahrbefehl nötig. |
+| **Batterie-Shutdown** | Mindestens eine Freigabe ueber `/battery_shutdown` oder CAN 0x141 juenger als 1 500 ms erforderlich. Jeder Stopp bleibt bis zur Freigabe auf demselben Pfad aktiv. Nach einem Stopp ist ein neuer Fahrbefehl noetig. |
 | **CAN-Notstopp** | Cliff (0x120) und Battery-Shutdown (0x141) via CAN als Hardware-Redundanzpfad |
-| **Inter-Core Watchdog** | Core 0 ueberwacht `shared.heartbeat`, Stopp nach mehr als 50 Schleifendurchläufen ohne Fortschritt |
+| **Inter-Core Watchdog** | Core 0 ueberwacht `shared.heartbeat`, Stopp nach mehr als 50 Schleifendurchlaeufen ohne Fortschritt |
 | **Beschleunigungsrampe** | Max. 5.0 rad/s^2, Hard-Stop-Bypass bei Ziel Null |
 | **Motor-Limit** | 0-100% Skalierung via `/hardware_cmd` (x-Feld) |
 | **PID-Stillstand** | PID-Reset bei Sollwert < 0.01 rad/s (verhindert Integral-Drift) |
@@ -141,7 +141,7 @@ Antriebs-Daten werden zusaetzlich via CAN 2.0B (1 Mbit/s, SN65HVD230) gesendet. 
 | CAN-ID | Laenge | Inhalt | Aktion |
 |---|---|---|---|
 | `0x120` | 1 B | Cliff-Status (0x01=Cliff) | Stopp bei Kante oder ab 200 ms Ausfall nach erstem Empfang |
-| `0x141` | 1 B | Battery-Shutdown (0x01=Shutdown) | Stopp bei Sperre, nur ein gültiges Nullbyte gibt diesen Pfad frei |
+| `0x141` | 1 B | Battery-Shutdown (0x01=Shutdown) | Stopp bei Sperre, nur ein gueltiges Nullbyte gibt diesen Pfad frei |
 
 ## Diagnose-Environment: `led_test`
 

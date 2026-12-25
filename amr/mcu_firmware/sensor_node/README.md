@@ -23,11 +23,11 @@ Pin-Belegung und alle Sensorparameter sind in `include/config_sensors.h` definie
 | Adresse | Geraet | Zugriff |
 |---|---|---|
 | `0x40` | INA260 (Batterie) | 20 Hz, nur neue Messungen |
-| `0x41` | PCA9685 (Servo-PWM) | 50 Hz bei Freigabe, Rücklesen beider Kanäle |
+| `0x41` | PCA9685 (Servo-PWM) | 50 Hz bei Freigabe, Ruecklesen beider Kanaele |
 | `0x68` | MPU6050 (IMU) | 100 Hz intern, 50 Hz Ausgabe |
 
 Nach der Initialisierung bedient nur `busTask` den I²C-Bus. Das konfigurierte
-Zeitlimit pro Transfer beträgt 3 ms.
+Zeitlimit pro Transfer betraegt 3 ms.
 
 ## Build & Flash
 
@@ -56,15 +56,15 @@ Die Adafruit-Libraries sind als PlatformIO-Abhaengigkeiten deklariert, die eigen
 
 ## Architektur
 
-Auf Core 1 laufen zwei Tasks im 10-ms-Raster. `sensorTask` prüft mit höherer
-Priorität Kante und Messalter, bedient Ultraschall und CAN. `busTask` übernimmt
+Auf Core 1 laufen zwei Tasks im 10-ms-Raster. `sensorTask` prueft mit hoeherer
+Prioritaet Kante und Messalter, bedient Ultraschall und CAN. `busTask` uebernimmt
 I²C und die lokale Abschaltlogik. Core 0 bearbeitet micro-ROS und die LED.
-Kurze kritische Abschnitte schützen die RAM-Kopien der Daten.
+Kurze kritische Abschnitte schuetzen die RAM-Kopien der Daten.
 
 ### Initialisierungs-Reihenfolge
 
 1. Nach 2 s USB-Stabilisierung den Bus mit 400 kHz starten.
-2. Beim PCA9685 alle Ausgänge sperren, Konfiguration und Kanäle prüfen.
+2. Beim PCA9685 alle Ausgaenge sperren, Konfiguration und Kanaele pruefen.
 3. MPU6050 einrichten und 500 Gyroproben im Stillstand erfassen.
 4. INA260 initialisieren. Bis zur Freigabe bleiben die Aktoren gesperrt.
 5. GPIO, Echo-Interrupt, CAN und die Tasks starten. Erst dann auf den Agenten warten.
@@ -73,7 +73,7 @@ Kurze kritische Abschnitte schützen die RAM-Kopien der Daten.
 
 `/servo_cmd` und CAN `0x150` aktualisieren die Sollwinkel im RAM.
 `/hardware_cmd` setzt die Schrittweite. Die Rampe bewegt sich erst nach
-einem bestätigten Schreibvorgang weiter. [Zeitplanung und Prüfungen](../../../docs/firmware/freertos.md)
+einem bestaetigten Schreibvorgang weiter. [Zeitplanung und Pruefungen](../../../docs/firmware/freertos.md)
 
 ### ISR-basierter Ultraschall (HC-SR04)
 
@@ -96,12 +96,12 @@ ISR-Variablen sind volatile Globals in `main.cpp` (nicht im Namespace — IRAM_A
 | `config_sensors.h` | `amr::*` | Zentrale Konfiguration: HAL-Pins, I2C, Timing, Sensorik, Batterie, Servo, CAN |
 | `range_sensor.hpp` | `amr::hardware` | HC-SR04 non-blocking Trigger/Echo mit ISR-Integration, `trigger()` + `tryRead()` |
 | `cliff_sensor.hpp` | `amr::hardware` | MH-B IR-Reflexionssensor, `isCliffDetected()` (HIGH = Abgrund) |
-| `mpu6050.hpp` | `amr::drivers` | MPU6050 I2C-Treiber: ±2g Accel, ±250 deg/s Gyro, Bias-Kalibrierung, zeitabhängiger Komplementärfilter |
-| `sensor_bus.hpp` | `amr::sensors` | Batterieüberwachung, Servo-Rampe, IMU, Fehlerbehandlung |
-| `i2c_bus.hpp` | `amr::i2c` | Transfer und Längenprüfung |
+| `mpu6050.hpp` | `amr::drivers` | MPU6050 I2C-Treiber: ±2g Accel, ±250 deg/s Gyro, Bias-Kalibrierung, zeitabhaengiger Komplementaerfilter |
+| `sensor_bus.hpp` | `amr::sensors` | Batterieueberwachung, Servo-Rampe, IMU, Fehlerbehandlung |
+| `i2c_bus.hpp` | `amr::i2c` | Transfer und Laengenpruefung |
 | `stop_event.hpp` | `amr::sensors` | Zustandswechsel und erneutes Senden |
 | `ina260.hpp` | `amr::drivers` | TI INA260 I2C-Leistungsmonitor: Spannung (1.25 mV LSB), Strom (1.25 mA LSB), Leistung (10 mW LSB), Unterspannungs-Alert |
-| `pca9685.hpp` | `amr::drivers` | NXP PCA9685 I2C-Servo-PWM: `writePair()` mit Rücklesen, `allOff()` mit Kanalprüfung |
+| `pca9685.hpp` | `amr::drivers` | NXP PCA9685 I2C-Servo-PWM: `writePair()` mit Ruecklesen, `allOff()` mit Kanalpruefung |
 | `twai_can.hpp` | `amr::drivers` | TWAI CAN-Bus: TX (Range, Cliff, IMU, Battery, Heartbeat) + RX (Servo 0x150) |
 
 ## ROS2-Topics
@@ -114,7 +114,7 @@ ISR-Variablen sind volatile Globals in `main.cpp` (nicht im Namespace — IRAM_A
 | `/cliff` | `std_msgs/Bool` | 20 Hz | Reliable | Cliff-Erkennung (true = Abgrund) |
 | `/imu` | `sensor_msgs/Imu` | 50 Hz | Reliable | Accel + Gyro + fusioniertes Heading, Frame: `base_link` |
 | `/battery` | `sensor_msgs/BatteryState` | 2 Hz | Reliable | Spannung, Strom, SOC (lineare Schaetzung), Frame: `base_link` |
-| `/battery_shutdown` | `std_msgs/Bool` | 2 Hz / Event | Reliable | true bei Sperre, false nach drei Messungen über 9,8 V |
+| `/battery_shutdown` | `std_msgs/Bool` | 2 Hz / Event | Reliable | true bei Sperre, false nach drei Messungen ueber 9,8 V |
 
 ### Subscriber
 
@@ -163,10 +163,10 @@ Alle Parameter in C++-Namespaces mit `inline constexpr` und `static_assert` Comp
 SOC-Schaetzung via linearer Interpolation zwischen `soc_empty_v` (0 %) und `pack_charge_max_v` (100 %).
 
 Bei weniger als 9,5 V, Messfehler oder ab 150 ms Messalter sperrt der Knoten
-die Servo-PWM und meldet den Stopp über CAN 0x141 sowie `/battery_shutdown`.
-Drei aufeinanderfolgende Messungen über 9,8 V sind zum Start und zur erneuten
-Freigabe nötig. Eine elektrische Trennung des Akkus erfolgt dabei nicht.
-Bei blockiertem I²C ist die PWM-Abschaltung unbestätigt.
+die Servo-PWM und meldet den Stopp ueber CAN 0x141 sowie `/battery_shutdown`.
+Drei aufeinanderfolgende Messungen ueber 9,8 V sind zum Start und zur erneuten
+Freigabe noetig. Eine elektrische Trennung des Akkus erfolgt dabei nicht.
+Bei blockiertem I²C ist die PWM-Abschaltung unbestaetigt.
 
 ### Servo (PCA9685 + 2 x MG996R)
 
@@ -187,9 +187,9 @@ Bei blockiertem I²C ist die PWM-Abschaltung unbestätigt.
 
 | Mechanismus | Beschreibung |
 |---|---|
-| **Inter-Core Watchdog** | Core 0 überwacht `shared.heartbeat` |
-| **Batterie** | Start gesperrt, Messfehler und Unterspannung lösen Stopp aus |
-| **Servoausgänge** | `allOff()` bis zur Bestätigung wiederholen, nach Stellfehler neu initialisieren |
+| **Inter-Core Watchdog** | Core 0 ueberwacht `shared.heartbeat` |
+| **Batterie** | Start gesperrt, Messfehler und Unterspannung loesen Stopp aus |
+| **Servoausgaenge** | `allOff()` bis zur Bestaetigung wiederholen, nach Stellfehler neu initialisieren |
 | **Servo-Diagnostik via CAN** | Heartbeat 0x1F0 meldet I2C-Fehler und Servo-Write-Erfolge (8 Bytes) |
 | **ISR-Timeout** | Ultraschall-Echo > 20 ms --> max_range + 0.01 m (ungueltig) |
 
@@ -210,11 +210,11 @@ Alle Sensor-Daten werden zusaetzlich via CAN 2.0B (1 Mbit/s, SN65HVD230) gesende
 | CAN-ID | Laenge | Inhalt | Soll-Rate | Messung vor Umbau |
 |---|---|---|---|---|
 | `0x110` | 4 B | HC-SR04 Distanz [float32 LE, m] | 10 Hz | 10,0 Hz |
-| `0x120` | 1 B | Cliff-Status (0x00=OK, 0x01=Cliff) | 20 Hz + Änderung | 20,0 Hz |
+| `0x120` | 1 B | Cliff-Status (0x00=OK, 0x01=Cliff) | 20 Hz + Aenderung | 20,0 Hz |
 | `0x130` | 8 B | IMU: ax,ay,az [int16 mg] + gz [int16 0.01 rad/s] | 50 Hz | 50,0 Hz |
 | `0x131` | 4 B | IMU Heading [float32 LE, rad] | 50 Hz | 50,0 Hz |
 | `0x140` | 6 B | Batterie: V [uint16 mV] + I [int16 mA] + P [uint16 mW] | 2 Hz | 2,0 Hz |
-| `0x141` | 1 B | Battery Shutdown (0x00=OK, 0x01=Shutdown) | 1 Hz + Änderung | Event |
+| `0x141` | 1 B | Battery Shutdown (0x00=OK, 0x01=Shutdown) | 1 Hz + Aenderung | Event |
 | `0x1F0` | 8 B | Heartbeat: Flags + Uptime + I2C/Servo-Diagnostik (s.u.) | 1 Hz | 1,0 Hz |
 
 ### Empfangen (Pi 5 --> Sensor-Node, Servo-Steuerung via CAN)
@@ -233,7 +233,7 @@ CAN-RX laeuft in Core 1 (`sensorTask`), schreibt in `shared.cmd` (identisch zu m
 | 1 | Uptime [uint8] | Sekunden mod 256 |
 | 2-3 | i2c_errors [uint16 LE] | Sensor-Initialisierungs- und Lesefehler, maximal 65535 |
 | 4-5 | servo_contention [uint16 LE] | Fehler bei Initialisierung, Stellauftrag oder Abschaltung |
-| 6-7 | servo_ok [uint16 LE] | Durch Rücklesen bestätigte Stellaufträge |
+| 6-7 | servo_ok [uint16 LE] | Durch Ruecklesen bestaetigte Stellauftraege |
 
 Gemessene Raten (CAN-Validierungstest, 31.03.2026, 30 s Aufnahme, 5604 Frames) treffen die Soll-Raten innerhalb 25 % Toleranz. Siehe `planung/messprotokoll_can.md`.
 
@@ -249,7 +249,7 @@ Interaktives Servo-Kalibrierungsprogramm (`src/servo_test.cpp`) ohne micro-ROS:
 | Zahl + Enter | Direkte Winkelposition (z.B. `92`) |
 | `c` | Aktuelle Neutralposition ausgeben |
 
-Eigenständiger PCA9685-Test ohne Akkuüberwachung und micro-ROS. Nur am separat versorgten Prüfstand verwenden. Rohwinkel ohne Offsets werden erst nach Rücklesen bestätigt. Bei Fehler wird die Kalibrierung abgebrochen und die PWM-Abschaltung wiederholt.
+Eigenstaendiger PCA9685-Test ohne Akkuueberwachung und micro-ROS. Nur am separat versorgten Pruefstand verwenden. Rohwinkel ohne Offsets werden erst nach Ruecklesen bestaetigt. Bei Fehler wird die Kalibrierung abgebrochen und die PWM-Abschaltung wiederholt.
 
 ## Hinweise
 
