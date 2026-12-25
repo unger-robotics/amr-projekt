@@ -19,7 +19,7 @@
 - **Rahmen.** Das V-Modell aus Winner, Kapitel 4, ordnet die Unterlagen: Die Anforderungsliste L1 steht oben, der Phasenplan in der Mitte, Quelltext und Mac-Labor unten. Auf gleicher Hoehe steht rechts der Test (Abschnitt 3).
 - **Funktionskette.** Neun der zwoelf Stufen aus Ziel Z2 des Phasenplans sind im Handbuch durch Abb. 20.1 belegt. Environment, Trajectory Control und Vehicle sind ueber andere Kapitel zugeordnet. Jede Stufe hat jetzt Kapitel, Seiten, Paket und Anforderungen (Abschnitt 4).
 - **Lernweg.** Gelesen wird in der Reihenfolge der naechsten Projektschritte, nicht in Buchreihenfolge (Abschnitt 5).
-- **Offen.** Neun Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, drei davon sind erledigt. Zwei der offenen brauchen eine Entscheidung: die doppelt belegten Kennungen (VZ-2) vor K3, die Radaranbindung (VZ-3) vor K7.
+- **Offen.** Neun Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, drei davon sind erledigt. Vor K3 zu entscheiden sind die doppelt belegten Kennungen (VZ-2). Die Radaranbindung (VZ-3) ist seit dem 2026-12-25 zurueckgestellt, weil keine Radar-Hardware vorhanden ist.
 
 ## 2 Unterlagen und ihre Aufgabe
 
@@ -144,7 +144,7 @@ Die Orientierung zum Winner-Handbuch ordnet ihre 46 Lernbloecke (LB) nach der Wi
 | 4 | Umstieg von Jazzy auf Lyrical, Referenz sichern | LB 35: Kap. 47 (S. 1289–1308), besonders 47.3.1 (S. 1297); LB 39: Kap. 07 (S. 131–152) | Etappe 10, Datenwege unter ROS 2 | Abnahmeschritte 1 und 3 des ARM64-Dokuments |
 | 5 | K3 bis K6: CAN wird Betriebspfad | LB 33: Kap. 39 (S. 1035–1076); LB 34: Kap. 45 (S. 1229–1251) | Etappe 09 | Bereinigte Kennungen (VZ-2, vor K3), Betriebsmodi nach L1 Abschnitt 13, Gates G1 bis G3 |
 | 6 | K7: Kettenskelett und Schnittstellen | LB 12: Kap. 20 (S. 477–510); LB 44: Kap. 46, Abschnitt 46.3.7.2 (S. 1283) | — | Schnittstellenliste je Stufe, Latenzbudget |
-| 7 | K7 und K10: Radar | LB 6 und 7: Kap. 15 (S. 287–355) | Vertiefung zu Kap. 15 | Radar-Simulator, Spike S-B, Entscheidung zu VZ-3 |
+| 7 | K7 und K10: Radar | LB 6 und 7: Kap. 15 (S. 287–355) | Vertiefung zu Kap. 15 | K7: Radar-Simulator nach SA-13, ohne Entscheidung zu VZ-3. Vor der Beschaffung des Radars, spaetestens vor S-B und K10: Entscheidung zu VZ-3, danach Spike S-B |
 | 8 | K8: Wahrnehmung und Umfeldmodell | LB 8: Kap. 16 (S. 357–377); LB 9 und 10: Kap. 17 und 18 (S. 379–444) | Etappe 08 liest Abschnitt 17.5 | Objektliste und Umfeldmodell (FA-18, FA-19, SA-14) |
 | 9 | K9: Praediktion, Verhalten, Trajektorie | LB 17: Kap. 29, Abschnitt 29.4.2 (S. 743–745); LB 36 und 37: Kap. 42 und 43 (S. 1145–1204) | — | FA-20, FA-21, FA-22, NFA-17, SIA-15 |
 
@@ -158,7 +158,7 @@ Die Kennung VZ gilt nur in diesem Dokument. Stand der Befunde: 2026-12-25.
 | --- | --- | --- | --- | --- |
 | VZ-1 | Annahme A4: Kapitelzuordnung der Funktionskette "nicht verifiziert" | Phasenplan, Abschnitte 2.2 und 9 | A4 mit Verweis auf Abschnitt 4 schliessen; die Zeile WINNER in Abschnitt 9 um Abb. 20.1 und Abb. 46.16 ergaenzen | erledigt 2026-12-25 (Phasenplan v2.4) |
 | VZ-2 | Kennungen sind doppelt belegt: Der Phasenplan vergibt in den Abschnitten 4 und 5 Kennungen als "(neu)", die L1 mit anderer Bedeutung fuehrt. Makrozyklus 1: FA-18 bis FA-21, SA-11 bis SA-13, SA-15, SIA-11 bis SIA-15, NFA-13 bis NFA-15, T-10, T-11, IT-11 und IT-12. Makrozyklus 2: FA-22, FA-23, SA-14, T-12, IT-13 und IT-14. Befund B-V8 nennt davon nur SA-14, FA-22 und T-12. FA-24 bis FA-29, IT-16 und IT-17 gibt es in L1 nicht. Betroffen ist damit schon K3 (FA-18, FA-19, SIA-11, NFA-15). Der Abgleich D-06 ist offen | Phasenplan, Abschnitte 4, 5, 6 und 8.2 | Vor K3 umbenennen. Bis dahin jede Kennung mit Quelle nennen | offen, vor K3 zu entscheiden |
-| VZ-3 | Radaranbindung widerspruechlich: L1 (SA-17, SA-18) und die Zielarchitektur binden den BGT60TR13C ueber SPI3 an den Pi 5, ebenso `planung/roadmap.md` und `planung/DoD-checkliste-phasen.md`. Der Phasenplan (D-02, entschieden am 2026-09-03) setzt eine Radar-ECU als dritten CAN-Knoten ein, die eine Objektliste sendet. Die CAN-Signaldatenbank enthaelt dafuer den Knoten RADAR_ECU mit 0x300 bis 0x308 und 0x3F0 | L1, `docs/architecture/zielarchitektur.md`, `planung/roadmap.md`, `planung/DoD-checkliste-phasen.md`, Phasenplan, `hardware/can-bus/amr_vehicle.dbc` | Vor K7 entscheiden. Die unterlegene Fassung nach dem Verfahren in L1 Abschnitt 11 aendern | offen, vor K7 zu entscheiden; im Phasenplan 8.2 aufgenommen (ID offen) |
+| VZ-3 | Radaranbindung widerspruechlich: L1 (SA-17, SA-18) und die Zielarchitektur binden den BGT60TR13C ueber SPI3 an den Pi 5, ebenso `planung/roadmap.md` und `planung/DoD-checkliste-phasen.md`. Der Phasenplan (D-02, entschieden am 2026-09-03) setzt eine Radar-ECU als dritten CAN-Knoten ein, die eine Objektliste sendet. Die CAN-Signaldatenbank enthaelt dafuer den Knoten RADAR_ECU mit 0x300 bis 0x308 und 0x3F0 | L1, `docs/architecture/zielarchitektur.md`, `planung/roadmap.md`, `planung/DoD-checkliste-phasen.md`, Phasenplan, `hardware/can-bus/amr_vehicle.dbc` | Vor der Beschaffung des Radars entscheiden, spaetestens vor S-B und K10. Bis dahin gilt nur der Simulationsmodus nach SA-13 (L1, OP-09); fuer K7 ist die Entscheidung keine Voraussetzung. Die unterlegene Fassung nach dem Verfahren in L1 Abschnitt 11 aendern | zurueckgestellt 2026-12-25, keine Radar-Hardware vorhanden; im Phasenplan 8.2 aufgenommen (ID offen) |
 | VZ-4 | FA-06 und FA-07 stehen auf "Erfuellt". Die Istwerte stammen vom 09.03.2026 (ROS 2 Humble, Firmware 4.0.0 und 3.0.0) und sind mit dem aktuellen Stand nicht wiederholt | L1; `docs/reference/hardware-software.md`, Abschnitt 3.2 | Das Abschlussprojekt des Weiterbildungsplans als Wiederholungsmessung fuehren (IT-03, IT-02) | offen, braucht die Freigabe der Fahrversuche |
 | VZ-5 | OP-06 nennt F07 "bleibt erfuellt". FA-17 steht seit v1.2 auf "Umgesetzt, Nachweis offen" | L1, Abschnitt 9 | OP-06 an den Status angleichen | erledigt 2026-12-25 (L1 v1.3) |
 | VZ-6 | Die Kreuztabelle nennt fuer NFA-03 und NFA-04 die Protokolle P3 und P2. Die Anforderungszeilen nennen den Dauerlauf vom 25.12.2026 | L1, Abschnitt 8.2 | Protokollspalte angleichen | erledigt 2026-12-25 (L1 v1.3) |
@@ -169,9 +169,10 @@ Die Kennung VZ gilt nur in diesem Dokument. Stand der Befunde: 2026-12-25.
 ## 7 Naechste Schritte
 
 1. Die doppelt belegten Kennungen (VZ-2, D-06) vor K3 bereinigen.
-2. Die Radaranbindung (VZ-3) vor K7 entscheiden.
-3. Winner LB 3 und LB 1 lesen (Abschnitt 5, Zeile 1). Das geht ohne Roboter.
-4. Die Messreihe zu FA-06 und FA-07 vorbereiten (VZ-4). Sie braucht die Freigabe der Fahrversuche J5. Davor steht laut To-do-Liste die Entscheidung zum Akkuschutz OP-13.
+2. Winner LB 3 und LB 1 lesen (Abschnitt 5, Zeile 1). Das geht ohne Roboter.
+3. Die Messreihe zu FA-06 und FA-07 vorbereiten (VZ-4). Sie braucht die Freigabe der Fahrversuche J5. Davor steht laut To-do-Liste die Entscheidung zum Akkuschutz OP-13.
+
+Zurueckgestellt am 2026-12-25: die Radaranbindung (VZ-3), bis das Radar beschafft wird, spaetestens bis vor S-B und K10.
 
 Erledigt am 2026-12-25: Dokument nach `docs/plan/` uebernommen, A4 im Phasenplan geschlossen (VZ-1), L1 an zwei Stellen angeglichen (VZ-5, VZ-6). Die Uebereinstimmung mit L1, Phasenplan und Repository prueft `tests/test_verzahnung.py`.
 

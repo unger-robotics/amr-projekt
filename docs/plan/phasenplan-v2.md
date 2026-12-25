@@ -86,6 +86,7 @@ Kein Paketinhalt, kein Schwellwert und keine Entscheidung geaendert.
 | 4 | Bezug auf L1 v1.0 | Bezug auf L1 v1.3 | Versionsstand nachgezogen |
 | 5 | MCU-Uhren "nur beim Boot synchronisiert" (Abschnitt 5, K7-V) | Abgleich alle 10 s | Firmware seit 2026-12-20; der eigene Test bleibt offen |
 | 6 | K3: Arbiter twist_mux unter "ROS 2 Humble" | twist_mux unter ROS 2 Jazzy | Seit 2026-12-20 nur noch Jazzy (WP-J); Abschnitt 9 nennt bereits Jazzy |
+| 7 | Kein Zeitpunkt fuer die Klaerung der Radaranbindung | Zurueckgestellt am 2026-12-25: Entscheidung vor der Beschaffung des Radars, spaetestens vor S-B und K10 (8.2, "ID offen") | Keine Radar-Hardware vorhanden. Bis dahin gilt nur der Simulationsmodus nach SA-13 (L1, OP-09); fuer K7 ist die Entscheidung keine Voraussetzung (VZ-3) |
 
 ## 2 Begriffe, Annahmen, Randbedingungen
 
@@ -523,7 +524,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | D-07 | Schnitt der Kommandoframes | (a) VCU_DRIVE_COMMAND + VCU_SENSOR_COMMAND wie hier; (b) zusaetzlich VCU_HARDWARE_COMMAND fuer LED-PWM und Motor-Limit (heute /hardware_cmd an beide Knoten) | K2 | DBC, SA-11, SA-15 |
 | D-08 | Debug-UART der Radar-ECU an die GPIO-UART des Pi 5 | (a) ja (9/11 Pins); (b) nein, Diagnose nur ueber 0x3F0 | S-B | K10 |
 | D-09 | Ursache BA-05 | (a) blockierender Callback (Gemini synchron); (b) Scheduling/CPU-Last; (c) Browser/WebSocket | Diagnoseleiter in K3 | NFA-15, Behebung in K3 |
-| ID offen | Anbindung des Radars BGT60TR13C: D-02 (8.1) und SA-17 (L1) widersprechen sich (`docs/plan/verzahnung-leitbuch-winner.md`, VZ-3) | (a) Radar-ECU als dritter CAN-Knoten nach D-02; (b) SPI3 am Pi 5 nach SA-17 | vor K7 | SA-17, SA-18, Zielarchitektur, DBC (RADAR_ECU), S-B, K7, K10 |
+| ID offen | Anbindung des Radars BGT60TR13C: D-02 (8.1) und SA-17 (L1) widersprechen sich (`docs/plan/verzahnung-leitbuch-winner.md`, VZ-3) | (a) Radar-ECU als dritter CAN-Knoten nach D-02; (b) SPI3 am Pi 5 nach SA-17 | vor der Beschaffung des Radars, spaetestens vor S-B und K10; zurueckgestellt am 2026-12-25 | SA-17, SA-18, Zielarchitektur, DBC (RADAR_ECU), S-B, K7, K10 |
 
 ## 9 Bezugsdokumente und Quellen
 
