@@ -49,13 +49,14 @@ Batteriefreigabe. Die Servo-Rampe arbeitet standardmäßig mit 2° je 20 ms.
 
 ## Was passiert bei CAN-Ausfall, USB-Verklemmung oder fehlendem Agenten?
 
-Der Code dazu liegt in `amr/mcu_firmware/common/` (`node_health.hpp`, `usb_transport.hpp`)
+Der Code dazu liegt in `amr/mcu_firmware/common/` (`node_health.hpp`, `usb_transport.hpp`, `xrce_heartbeat.hpp`)
 und gilt, wo nicht anders genannt, auf beiden Knoten.
 
 | Fall | Reaktion |
 |---|---|
 | CAN-Controller im Zustand bus-off | Wiederanlauf im 10-ms-Takt anfordern, bei anhaltender Störung höchstens alle 100 ms. Der Antrieb bleibt ab 200 ms ohne `0x120` gesperrt und verlangt danach einen neuen Fahrbefehl. Der Sensor-Knoten sendet Kante und Batteriesperre sofort neu, einen eventuell verlorenen Stopp mindestens einmal |
 | micro-ROS-Agent antwortet nicht | Jede Sendung wartet bis zu 1 s. Der Sensor-Knoten legt nach jeder blockierten Sendung 2 ms Pause ein, sonst löst nach 5 s der Task-Watchdog von Core 0 aus |
+| Nachricht oder Bestätigung geht verloren | Nach 100 ms fragt der Knoten beim Agenten nach und sendet die fehlende Nachricht erneut, auch wenn laufend andere Nachrichten eintreffen |
 | USB-Sendeweg verklemmt: Sendepuffer belegt, FIFO frei, Sende-Interrupt aus | Der Sendeweg für micro-ROS schaltet den Interrupt nach jeder Sendung wieder ein. Nimmt der Treiber trotz freier FIFO nicht alles an, folgen ein leeres USB-Paket, 2 ms Pause und bis zu zwei Wiederholungen. Holt der Host nichts ab (Agent beendet), wird nicht wiederholt |
 | Neustart eines Knotens | Bits 6 und 7 der Heartbeat-Flags nennen den Grund: 0 normal, 1 Absturz, 2 Watchdog, 3 Unterspannung des Chips. Der Wert bleibt bis zum nächsten Neustart stehen |
 
@@ -65,6 +66,14 @@ Interrupt wird im Puffer kein Platz frei, und jeder weitere Versuch scheitert. A
 24.12.2026 fiel dadurch `/odom` nach 485 s aus, während Regelung und CAN weiterliefen.
 `amr::usb::jams_cleared` zählt gelöste Verklemmungen; der Zähler steht nur im RAM und
 ist per JTAG lesbar.
+
+**Ursache der 1-s-Pausen.** Der Micro-XRCE-DDS-Client 2.4.2 verschiebt seine Rückfrage
+mit jeder empfangenen Nachricht um weitere 100 ms. Trifft `/odom` alle 50 ms ein, fragt
+der Sensor-Knoten nie nach. Am 25.12.2026 fehlten `/imu`, `/cliff` und `/range/front`
+dadurch mehrfach für 1,03 s, und ein Servobefehl ging verloren. Beides ist mit dem
+Quelltext der Bibliothek auf dem Mac nachgestellt. Warum die einzelne Nachricht verloren
+ging, ist offen. Die Linker-Option `--wrap` in `platformio.ini` leitet die Zeitberechnung
+nach `xrce_heartbeat.hpp` um. Fehlt sie, bricht der Build ab.
 
 **Störquelle.** GPIO43 ist CAN-TX und zugleich `U0TXD`. Nach einem Reset gibt das
 Boot-ROM dort seine Startmeldung aus und kann damit den Bus stören. Der

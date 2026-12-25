@@ -1,6 +1,7 @@
 #include "health_checks.hpp"
 #include "sensor_bus.hpp"
 #include "stop_event.hpp"
+#include "ros_checks.hpp"
 #include "usb_checks.hpp"
 #include <cassert>
 
@@ -243,6 +244,7 @@ int main() {
     check_yield();
     check_reset_cause();
     check_usb();
+    check_ros();
     stop_survives_bus_off();
     heartbeat();
     protection();

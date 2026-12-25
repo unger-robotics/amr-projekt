@@ -35,6 +35,7 @@
 #include "twai_can.hpp"
 #include "drive_safety.hpp"
 #include "usb_transport.hpp"
+#include "xrce_heartbeat.hpp"
 
 // --- Namespace-Aliase ---
 using amr::control::PidController;
@@ -311,6 +312,7 @@ void setup() {
     }
 
     amr::usb::begin(Serial);
+    amr::ros::linkHeartbeat();
 
     if (xTaskCreatePinnedToCore(controlTask, "Ctrl", 10000, nullptr, 3, nullptr, 1) != pdPASS)
         abort();
