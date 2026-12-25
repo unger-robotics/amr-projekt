@@ -432,7 +432,7 @@ Aktorik-Tests (Raeder drehen, Servos bewegen) nur nach ausdruecklicher Freigabe;
 
 ## 11) Firmware-relevante Hardware-Parameter (aus `config_drive.h`, `config_sensors.h` und `platformio.ini`)
 
-Diese Werte definieren indirekt Hardware-Annahmen (Tuning/Mechanik). Quelle: `config_drive.h` (v4.1.0) und `config_sensors.h` (v3.1.0); die vollstaendige Liste steht in `docs/robot_parameters.md`.
+Diese Werte definieren indirekt Hardware-Annahmen (Tuning/Mechanik). Quelle: `config_drive.h` (v4.2.0) und `config_sensors.h` (v3.2.0); die vollstaendige Liste steht in `docs/robot_parameters.md`.
 
 ### 11.1 Kinematik und Odometrie (`amr::kinematics`)
 
@@ -503,7 +503,7 @@ Diese Werte definieren indirekt Hardware-Annahmen (Tuning/Mechanik). Quelle: `co
 
 ---
 
-## 12) Software-Stack (verifiziert 2026-12-19, ROS-Container und Firmware 2026-12-20)
+## 12) Software-Stack (verifiziert 2026-12-19, ROS-Container 2026-12-20, Firmware 2026-12-25)
 
 Quelle: Abfrage auf dem Pi 5 und dem Entwicklungsrechner am 19.12.2026 (`dpkg-query`, `docker image inspect`, Abfrage im Container, `pio --version`, `package.json`), nach dem Kernel-Update auf 6.18, dem PlatformIO-Abgleich und dem Neubau des ROS-Images (`docs/update_strategy.md`, Schicht 1, 3 und 4). Image-Daten in 12.2 am 20.12.2026 aus dem neuen Image abgefragt; Entwicklungswerkzeuge in 12.1 und 12.4 sowie Hook-Versionen am 20.12.2026 nachgetragen. Vorheriger Stand: `hardware_info_20260215_180556.md`.
 
@@ -549,8 +549,8 @@ Seit 20.12.2026 nur noch Jazzy (Arbeitspaket WP-J, Abschnitt 4.2). Das Humble-Im
 
 | Komponente | Version | Hinweis |
 |---|---|---|
-| Drive-Node (`config_drive.h`) | 4.0.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS ueber UART mit `micro_ros_platformio#cfee17f`; seit 20.12.2026 ist der Jazzy-Build geflasht (`board_microros_distro = jazzy`, gebaut auf dem Pi, Arbeitspaket WP-J, Abschnitt 4.3), seit dem Abend desselben Tages mit periodischem Zeitabgleich (12.5) |
-| Sensor-Node (`config_sensors.h`) | 3.0.0 | wie Drive-Node |
+| Drive-Node (`config_drive.h`) | 4.2.0 | Arduino-Core 2.0.17 (GCC 8.4.0) auf `espressif32@6.13.0`, Board `seeed_xiao_esp32s3`, micro-ROS ueber UART mit `micro_ros_platformio#cfee17f`; seit 20.12.2026 Jazzy-Build (`board_microros_distro = jazzy`, Arbeitspaket WP-J, Abschnitt 4.3), seit 25.12.2026 ist die 100-Hz-Firmware geflasht (12.5) |
+| Sensor-Node (`config_sensors.h`) | 3.2.0 | wie Drive-Node |
 | React / Vite | 19.3.1 / 7.3.8 | installierter Stand auf dem Pi (Minor-Updates vom 20.12.2026, `npm audit` ohne Befund) |
 | TypeScript / Tailwind CSS / ESLint | 5.9.3 / 4.3.5 / 9.39.5 | installierter Stand auf dem Pi; Hauptversionen (Vite 8, ESLint 10, TypeScript 7) bewusst nicht eingespielt |
 
@@ -567,8 +567,8 @@ Seit 20.12.2026 nur noch Jazzy (Arbeitspaket WP-J, Abschnitt 4.2). Das Humble-Im
 
 ### 12.5 Relevante Abweichungen
 
-- PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Am 20.12.2026 wurde zunaechst der Humble-Build vom 19.12.2026 geflasht (Stackpruefung F2 ohne Nav2), am Abend desselben Tages der Jazzy-Build (J2/J4, Versionen wie in 12.3). Der Jazzy-Build vom Pi wich vom Mac-Build nur durch die eingebetteten Quellpfade ab (sha256 verschieden, 192 B bzw. 256 B kleiner).
-- **Geflashter Stand seit 25.12.2026:** 100-Hz-Firmware aus Pull Request #1 (`d8dfd09`, in `main` mit `85657f0`), Drive-Knoten 4.2.0 und Sensor-Knoten 3.2.0; Tabelle 12.3 zeigt den Stand vom 20.12.2026. Beide Knoten nur zusammen tauschen (`docs/firmware/freertos.md`). Auf dem Mac gebaut, nach dem Flashen `Hash of data verified`. Die Pruefsumme haengt vom Bauverzeichnis ab, ein Neubau ergibt deshalb andere Werte:
+- PlatformIO, Plattform und micro-ROS-Werkzeug sind seit 19.12.2026 auf Mac und Pi gleich und in `platformio.ini` festgelegt (Schicht 4). Am 20.12.2026 wurde zunaechst der Humble-Build vom 19.12.2026 geflasht (Stackpruefung F2 ohne Nav2), am Abend desselben Tages der Jazzy-Build (J2/J4, Drive-Knoten 4.0.0 und Sensor-Knoten 3.0.0). Der Jazzy-Build vom Pi wich vom Mac-Build nur durch die eingebetteten Quellpfade ab (sha256 verschieden, 192 B bzw. 256 B kleiner).
+- **Geflashter Stand seit 25.12.2026:** 100-Hz-Firmware aus Pull Request #1 (`d8dfd09`, in `main` mit `85657f0`), Drive-Knoten 4.2.0 und Sensor-Knoten 3.2.0. Beide Knoten nur zusammen tauschen (`docs/firmware/freertos.md`). Auf dem Mac gebaut, nach dem Flashen `Hash of data verified`. Die Pruefsumme haengt vom Bauverzeichnis ab, ein Neubau ergibt deshalb andere Werte:
 
   | Knoten | Groesse `firmware.bin` | sha256 |
   |---|---|---|
