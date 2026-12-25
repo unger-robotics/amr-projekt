@@ -8,7 +8,7 @@
 | Dokumenttyp | Verzahnungsdokument (Planung): ordnet Leitbuch, Anforderungsliste, Phasenplan, Entwicklungsumgebung und Weiterbildungsplan einander zu |
 | Version | 1.4 (Entwurf) |
 | Datum | 2026-12-25 |
-| Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
+| Autor | Jan (Entwurf erstellt mit KI-Assistent; Abschnitt 3 freigegeben am 2026-12-25, Freigabe des uebrigen Dokuments offen) |
 | Projektstand | `main` = `f67ccd8` (2026-12-25): ROS 2 Jazzy, Firmware 4.2.0 (Fahrkern) und 3.2.0 (Sensor- und Sicherheitsbasis) |
 | Bezug | `docs/anforderungsliste-L1.md` (v1.5), `docs/plan/phasenplan-v2.md` (v2.5), `docs/reference/hardware-software.md`, `planung/testanleitung_pr1_100hz.md`, `transfer/auftrag-k7v.md`. Ausserhalb des Repositorys: Weiterbildungsplan Ausgabe 6, ARM64-Dokument (Stand 25.12.2026), To-do-Liste Lyrical und ARM64 (Version 1.6), Orientierung zum Winner-Handbuch in der Fachbibliothek |
 | Abgrenzung | Neues Dokument. Der Lernplan `Verzahnung-Winner-AMR.md` mit den Transferpaketen, den `transfer/auftrag-k7v.md` und `docs/plan/bericht-k7v-phase0.md` zitieren, liegt nicht im Repository und lag bei der Erstellung nicht vor. Seine Kennungen (O6, A1/A3/A4, T1) werden hier weder verwendet noch neu vergeben |
@@ -79,7 +79,7 @@ Zuordnung der AMR-Unterlagen zu den Ebenen aus Abb. 4.1:
 | Komponentenentwurf ↔ Komponententest | Auslegungswerte in `config_drive.h` und `config_sensors.h`, Schnittstellen je Knoten | Testfaelle der Ebene R1 (T-01 bis T-13); Host-Tests der Firmware und der Sicherheitslogik (18 der 121 Host-Tests) |
 | Komponentenentwicklung | Firmware, ROS-2-Knoten, Benutzeroberflaeche | — |
 
-Die Ebenen R1 bis R3 stammen aus dem Testfall-Verzeichnis in L1, Abschnitt 8.1. Die Namen sind gegen das Buch verschoben: R3 heisst "System" und entspricht dem Abnahmetest, R2 heisst "Integration" und entspricht dem Systemtest. Eine eigene Ebene fuer den Integrationstest hat Abb. 4.1 nicht. Die Zuordnung der Unterlagen zu den Ebenen ist ein Vorschlag dieses Dokuments, in v1.4 gegen die Abschnitte 4.1 und 4.3 geprueft.
+Die Ebenen R1 bis R3 stammen aus dem Testfall-Verzeichnis in L1, Abschnitt 8.1. Die Namen sind gegen das Buch verschoben: R3 heisst "System" und entspricht dem Abnahmetest, R2 heisst "Integration" und entspricht dem Systemtest. Eine eigene Ebene fuer den Integrationstest hat Abb. 4.1 nicht. Die Zuordnung der Unterlagen zu den Ebenen stammt aus diesem Dokument, nicht aus dem Buch. Sie ist in v1.4 gegen die Abschnitte 4.1 und 4.3 geprueft und am 2026-12-25 von Jan freigegeben.
 
 Keiner Ebene zugeordnet sind:
 
@@ -147,7 +147,7 @@ Die Orientierung zum Winner-Handbuch ordnet ihre 46 Lernbloecke (LB) nach der Wi
 
 | Nr. | Anlass im Projekt | Winner: Lernblock, Kapitel, Seiten | Weiterbildungsplan | Ergebnis im Projekt |
 | --- | --- | --- | --- | --- |
-| 1 | Rahmen festlegen; geht sofort und ohne Roboter | LB 3: Kap. 04, Abschnitte 4.1 (S. 56–57) und 4.3 (S. 60–64); LB 1: Kap. 02 (S. 25–35) | — | Abschnitt 3 geprueft (v1.4, Freigabe offen); Einordnung des Einsatzszenarios in L1 v1.5 (VZ-13) |
+| 1 | Rahmen festlegen; geht sofort und ohne Roboter | LB 3: Kap. 04, Abschnitte 4.1 (S. 56–57) und 4.3 (S. 60–64); LB 1: Kap. 02 (S. 25–35) | — | Abschnitt 3 geprueft und freigegeben (v1.4, 2026-12-25); Einordnung des Einsatzszenarios in L1 v1.5 (VZ-13) |
 | 2 | Fahrgenauigkeit mit dem aktuellen Stand nachweisen (VZ-4); braucht die Freigabe der Fahrversuche J5 | LB 24: Kap. 34, Abschnitte 34.2 bis 34.5 (S. 889–907); LB 13 und 14: Kap. 21 (S. 511–566) | Etappen 06 und 10, Abschlussprojekt | Messprotokoll zu IT-03 und IT-02 mit Firmware 4.2.0 und 3.2.0 |
 | 3 | Stoppfunktionen: Nachweis offen bei SIA-03, SIA-12 und SIA-17 | LB 29: Kap. 06, Abschnitt 6.2 (S. 95–113); LB 5: Kap. 14 (liegt vor) | Etappen 05 und 09 | Stoppzeit je Pfad mit eigener Messstelle statt oberer Schranke |
 | 4 | Umstieg von Jazzy auf Lyrical, Referenz sichern | LB 35: Kap. 47 (S. 1289–1308), besonders 47.3.1 (S. 1297); LB 39: Kap. 07 (S. 131–152) | Etappe 10, Datenwege unter ROS 2 | Abnahmeschritte 1 und 3 des ARM64-Dokuments |
@@ -185,14 +185,14 @@ Die Kennung VZ gilt nur in diesem Dokument. Stand der Befunde: 2026-12-25.
 ## 7 Naechste Schritte
 
 1. Die doppelt belegten Kennungen (VZ-2, D-06) vor K3 bereinigen.
-2. Die Aenderungen aus v1.4 nach der eigenen Lektuere von Winner LB 3 und LB 1 freigeben oder verwerfen (Abschnitt 3, VZ-14 bis VZ-16). Das geht ohne Roboter.
+2. Ueber VZ-14 bis VZ-16 entscheiden: Geltungsbereich von NFA-18, Deadman in FA-13, Testebene von T-07 und T-08. Das geht ohne Roboter; nur der Nachweis der Werte braucht Messungen.
 3. Die Messreihe zu FA-06 und FA-07 vorbereiten (VZ-4). Sie braucht die Freigabe der Fahrversuche J5. Davor steht laut To-do-Liste die Entscheidung zum Akkuschutz OP-13.
 
 Zurueckgestellt am 2026-12-25: die Radaranbindung (VZ-3), bis das Radar beschafft wird, spaetestens bis vor S-B und K10.
 
 Erledigt am 2026-12-25: Dokument nach `docs/plan/` uebernommen, A4 im Phasenplan geschlossen (VZ-1), L1 an zwei Stellen angeglichen (VZ-5, VZ-6). Die Uebereinstimmung mit L1, Phasenplan und Repository prueft `tests/test_verzahnung.py`.
 
-Version 1.4 (2026-12-25): Zuordnung in Abschnitt 3 gegen Winner, Abschnitte 4.1 und 4.3, geprueft und geaendert; VZ-13 bis VZ-16 aufgenommen, VZ-13 mit L1 v1.5 erledigt.
+Version 1.4 (2026-12-25): Zuordnung in Abschnitt 3 gegen Winner, Abschnitte 4.1 und 4.3, geprueft und geaendert; VZ-13 bis VZ-16 aufgenommen, VZ-13 mit L1 v1.5 erledigt. Die Zuordnung in Abschnitt 3 ist freigegeben.
 
 ## 8 Bezugsdokumente und Quellen
 
@@ -214,4 +214,4 @@ Version 1.4 (2026-12-25): Zuordnung in Abschnitt 3 gegen Winner, Abschnitte 4.1 
 | WINNER-20 | Dietmayer, K.; Gies, F.; Nuss, D.; Reuter, S.; Schreiber, M.: Repraesentation fusionierter Umfelddaten. In: WINNER, S. 477–510 | Verarbeitungskette, Abb. 20.1 (S. 478) |
 | WINNER-46 | Eckstein, L.; Winner, H.: Testkonzepte fuer die Absicherung von automatisiertem Fahren. In: WINNER, S. 1253–1287 | Funktionale Dekomposition, Abb. 46.16 (S. 1283) |
 
-Nicht aus Quellen, sondern Vorschlag dieses Dokuments: die Regeln 2 und 3 in Abschnitt 2, die Zuordnung der Unterlagen zu den Ebenen des V-Modells (Abschnitt 3), die Kapitelzuordnung je Stufe (Abschnitt 4.2 und 4.3), die Lernreihenfolge (Abschnitt 5) und die Vorschlaege in Abschnitt 6.
+Nicht aus Quellen, sondern Vorschlag dieses Dokuments: die Regeln 2 und 3 in Abschnitt 2, die Zuordnung der Unterlagen zu den Ebenen des V-Modells (Abschnitt 3, freigegeben am 2026-12-25), die Kapitelzuordnung je Stufe (Abschnitt 4.2 und 4.3), die Lernreihenfolge (Abschnitt 5) und die Vorschlaege in Abschnitt 6.
