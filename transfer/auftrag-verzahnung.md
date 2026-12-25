@@ -3,7 +3,7 @@
 | Feld | Inhalt |
 | --- | --- |
 | Dokumenttyp | Claude-Code-Auftrag und Ablauf: Verzahnungsdokument uebernehmen, Phasenplan und Anforderungsliste L1 angleichen, Host-Test fuer die Verzahnung |
-| Version | 1.2 (1.1 nach der Umsetzung ergaenzt: Nachtrag in Abschnitt 6, VZ-2 vor K3, Regeln c und e wie umgesetzt. Der Auftragstext in Abschnitt 3 ist unveraendert) |
+| Version | 1.3 (1.2 um die Zurueckstellung von VZ-3 im Nachtrag, Abschnitt 6, ergaenzt; 1.2: Nachtrag nach der Umsetzung, VZ-2 vor K3, Regeln c und e wie umgesetzt. Der Auftragstext in Abschnitt 3 ist unveraendert) |
 | Datum | 2026-12-25 |
 | Ablageort | transfer/auftrag-verzahnung.md (wie auftrag-k7v.md) |
 | Ausfuehrung | Claude Code im Mac-Terminal, im Wurzelverzeichnis des Repositorys. Kein Zugriff auf den Pi, kein Roboter noetig |
@@ -295,6 +295,7 @@ Der Auftragstext in Abschnitt 3 steht so, wie er ausgefuehrt wurde. Nach dem Pha
 | Punkt | Auftragstext | Freigegeben und umgesetzt |
 | --- | --- | --- |
 | VZ-2 | Entscheidung vor K7 | Entscheidung vor K3: Der Phasenplan belegt auch in Makrozyklus 1 Kennungen anders als L1 |
+| VZ-3 | Entscheidung vor K7 | zurueckgestellt am 2026-12-25, keine Radar-Hardware; Entscheidung vor der Beschaffung, spaetestens vor S-B und K10 (d440303) |
 | Regel c | ueberspringen, wenn der Commit im Klon fehlt | nur in einem flachen Klon ueberspringen. Sonst gaelte ein erfundener Commit als "fehlt im Klon", und die Negativprobe schluege nie an |
 | Regel e | "Kap. N", "N.x", "Abb. N.x" | zusaetzlich "Kapitel N" |
 | CI | Pfadfilter nur als Vorschlag | L1, Phasenplan und Verzahnungsdokument in beiden Pfadfiltern, volle Historie (`fetch-depth: 0`) |
