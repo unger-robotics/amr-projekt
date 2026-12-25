@@ -64,8 +64,8 @@ ros2 launch my_bot full_stack.launch.py
 # Nur SLAM ohne Navigation
 ros2 launch my_bot full_stack.launch.py use_nav:=False
 
-# Navigation mit bestehender Karte (ohne SLAM)
-ros2 launch my_bot full_stack.launch.py use_slam:=False
+# Ohne SLAM (keine Karte, keine Zielanfahrt: Kartenserver und AMCL startet der Launch nicht)
+ros2 launch my_bot full_stack.launch.py use_slam:=False use_nav:=False
 
 # Headless (ohne RViz2)
 ros2 launch my_bot full_stack.launch.py use_rviz:=False

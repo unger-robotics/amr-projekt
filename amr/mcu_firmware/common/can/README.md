@@ -13,12 +13,9 @@ damit der Vergleich reproduzierbar ist.
 
 ## Verwendung in der Firmware
 
-Die beiden PlatformIO-Projekte `drive_node` und `sensor_node` nutzen diesen Code
-noch **nicht**. Ausbaupaket K2 liefert ausschliesslich die Spezifikation und den
-generierten Code; die Umstellung der Firmware auf die generierten Pack- und
-Unpack-Funktionen erfolgt fuer die Sensorbasis in K3 und fuer den Fahrkern in K4.
-Bis dahin bleiben `drive_node/include/twai_can.hpp` und
-`sensor_node/include/twai_can.hpp` unveraendert in Betrieb.
+Die beiden PlatformIO-Projekte `drive_node` (4.2.0) und `sensor_node` (3.2.0)
+nutzen diesen Code **nicht**. In Betrieb sind `drive_node/include/twai_can.hpp`
+und `sensor_node/include/twai_can.hpp`.
 
 Die generierten Funktionen bilden float32-Signale auf `float`-Strukturfelder ab
 und packen sie per `memcpy` in Little-Endian-Bytes. Das entspricht dem heutigen

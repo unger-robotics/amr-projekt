@@ -274,7 +274,7 @@ ros2 topic echo /vision/detections --once --no-daemon
 
 Erwartete Kerndaten:
 
-* `/odom` aktiv (~18 Hz)
+* `/odom` aktiv (~20 Hz)
 * `/scan` aktiv (~7-8 Hz)
 * `/map` aktiv
 * `/camera/image_raw` aktiv

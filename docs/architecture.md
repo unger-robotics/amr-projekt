@@ -6,7 +6,7 @@ description: >-
 
 # Architektur
 
-## Zielbild
+## Aufbau
 
 Der AMR besteht aus einem Raspberry Pi 5 als zentralem ROS2-Rechner und zwei ESP32-S3-Knoten fuer echtzeitnahe I/O- und Regelaufgaben. Die Architektur gliedert sich in drei Ebenen mit klarer Verantwortungstrennung.
 
@@ -16,10 +16,7 @@ Detaillierte Beschreibungen der einzelnen Architekturaspekte:
 - [Zwei-Ebenen-Architektur](architecture/two-tier.md) — Sicherheitsarchitektur (6 Ebenen), Dual-Core-Pattern, Watchdog
 - [Kommunikation](architecture/communication.md) — Dual-Path (micro-ROS/UART + CAN-Bus), CAN-Notstopp-Redundanzpfad
 
-Zielbild des laufenden Ausbaus (noch nicht umgesetzt, Stand K1):
-
-- [Zielarchitektur](architecture/zielarchitektur.md) — Kfz-nahe Steuergeraetearchitektur, zweistufige Regelung, Funktionskette automatisiertes Fahren, Funktionszuordnung
-- [Signalbedarf](architecture/signalbedarf.md) — fachlicher Signalbedarf als Eingangsgroesse fuer die CAN-Signaldatenbank
+Versionen und Testnachweise: [Hardware und Software](reference/hardware-software.md)
 
 ## Vollstaendiges Systemdiagramm
 
@@ -54,7 +51,7 @@ Zielbild des laufenden Ausbaus (noch nicht umgesetzt, Stand K1):
 │  │                                                                           │  │
 │  │  [dashboard_bridge]                                                       │  │
 │  │    WSS:9090 ◄──► ROS2 Topics                                             │  │
-│  │    MJPEG:8082 ← /image_raw                                               │  │
+│  │    MJPEG:8082 ← /camera/image_raw                                        │  │
 │  └───────────────────────────────────────────────────────────────────────────┘  │
 │                                                                                 │
 │  [Browser: Benutzeroberflaeche React/Vite]  HTTPS:5173                                    │
@@ -67,9 +64,9 @@ Zielbild des laufenden Ausbaus (noch nicht umgesetzt, Stand K1):
 │    Core 0: micro-ROS Executor         Core 0: micro-ROS Executor                │
 │      Sub: /cmd_vel, /hardware_cmd      Sub: /servo_cmd, /hardware_cmd           │
 │      Pub: /odom 20 Hz                   Pub: /range, /cliff, /imu, /battery     │
-│    Core 1: PID 50 Hz, Encoder,        Core 1: Sensorerfassung                   │
-│      CAN TX/RX                          (Cliff 20 Hz, US 10 Hz,                │
-│                                          IMU 50 Hz, Batt 2 Hz), CAN TX         │
+│    Core 1: Takt 100 Hz, PID 50 Hz,    Core 1: Takt 100 Hz, Ausgabe              │
+│      Encoder, CAN TX/RX                 (Cliff 20 Hz, US 10 Hz,                │
+│                                          IMU 50 Hz, Batt 2 Hz), CAN TX/RX      │
 │         │          ▲                       │          ▲                          │
 │         │ UART     │ UART                  │ UART     │ UART                    │
 │         │ 921600   │ 921600                │ 921600   │ 921600                  │
@@ -116,10 +113,10 @@ Der Container laeuft mit `network_mode: host` und `privileged: true`, um Zugriff
 Beispiel: Cliff-Erkennung bis Dashboard-Anzeige und Motorstopp:
 
 ```
-1. Sensor-Knoten Core 1 (sensorTask, 20 Hz)
+1. Sensor-Knoten Core 1 (sensorTask, 100 Hz)
    IR-Sensor → cliff_detected = true
         │
-        ├──► SharedData.cliff (Mutex) → Core 0 micro-ROS Pub /cliff
+        ├──► Kopie im RAM (Spinlock) → Core 0 micro-ROS Pub /cliff
         │                                      │
         │                                      ▼
         │                               micro-ROS Agent (UART 921600)
@@ -136,11 +133,11 @@ Beispiel: Cliff-Erkennung bis Dashboard-Anzeige und Motorstopp:
         │                                            aplay → MAX98357A
         │
         └──► CAN 0x120 (1 Byte: 0x01) ──► Drive-Knoten Core 1
-                                            can_cliff_stop = true
-                                            tv=0, tw=0 (< 20 ms)
+                                            Freigabepruefung sperrt
+                                            tv=0, tw=0
 ```
 
-Zwei parallele Pfade: ROS2 (ueber Pi 5, ~50 ms) und CAN (direkt MCU-zu-MCU, < 20 ms). Der CAN-Pfad ist die Rueckfallebene bei Ausfall von Pi 5 oder micro-ROS.
+Zwei parallele Pfade: ROS2 (ueber den Pi 5; dort gemessen 2,0 ms von `/cliff` bis Nullbefehl) und CAN (direkt MCU-zu-MCU, gemessen ≤ 48 ms bis Motor-PWM 0). Der CAN-Pfad ist die Rueckfallebene bei Ausfall von Pi 5 oder micro-ROS.
 
 ## Architekturregel
 
@@ -168,9 +165,7 @@ Der LiDAR ist 180° gedreht montiert — die TF-Transformation (`yaw=pi`) kompen
 | Vision-Pipeline | [Vision-Pipeline](vision_pipeline.md) |
 | Hardware und Schaltplan | `hardware/docs/hardware-setup.md` |
 | CAN-Bus Spezifikation | `hardware/can-bus/CAN-Bus.md` |
-| Zielarchitektur des Ausbaus | [Zielarchitektur](architecture/zielarchitektur.md) |
-| Signalbedarf fuer die CAN-Signaldatenbank | [Signalbedarf](architecture/signalbedarf.md) |
-| Referenzzustand vor dem Ausbau | `planung/baseline_k0_referenzwerte.md` |
+| Referenzwerte der Baseline | `planung/baseline_k0_referenzwerte.md` |
 | Serielle Ports und udev | [Serielle Schnittstellen](serial_port_management.md) |
 | Roboter-Parameter | [Roboter-Parameter](robot_parameters.md) |
 | Build und Deployment | [Build und Deployment](build_and_deploy.md) |

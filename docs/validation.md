@@ -39,7 +39,7 @@ ros2 run my_bot sensor_test
 
 8 Tests: US-Konnektivitaet (>= 7 Hz), statische Messung (< 5% Fehler, interaktiv), Bereichstest (min/max/fov), Wiederholgenauigkeit (Std < 15 mm), Cliff-Konnektivitaet (>= 15 Hz), Cliff-Boden (0 Fehlalarme), Cliff-Erkennung (interaktiv), Temperaturkorrektur (optional). Ergebnis: `sensor_results.json`.
 
-**Hinweis:** `/cliff` nutzt Best-Effort QoS. Cliff-Sensor (MH-B) erkennt dunkle/matte Oberflaechen schlecht — weisses Papier als Boden-Ersatz beim Test auf dem Tisch verwenden.
+**Hinweis:** Der Test abonniert `/cliff` mit Best-Effort-QoS; der Sensor-Knoten publiziert Reliable. Cliff-Sensor (MH-B) erkennt dunkle/matte Oberflaechen schlecht — weisses Papier als Boden-Ersatz beim Test auf dem Tisch verwenden.
 
 ## Validierungsskripte (Entry-Points aus setup.py)
 
@@ -68,7 +68,7 @@ cd ~/amr-projekt/amr/docker
 | `cliff_latency_test` | Cliff-Latenztest (Kanten-Stopp End-to-End) |
 | `can_validation_test` | CAN-Bus Frame-Raten und Plausibilitaet (Standalone) |
 | `serial_latency_logger` | Messung der seriellen Latenz (USB-CDC) |
-| `aruco_docking` | ArUco-Marker-basiertes Docking (Runtime-Node fuer Ladestation) |
+| `aruco_docking` | ArUco-Marker-basiertes Docking |
 | `validation_report` | Aggregiert JSON-Ergebnisse aller Validierungsskripte zu einem Gesamtbericht (Standalone-Skript, kein ROS2-Entry-Point) |
 
 ### Ergebnisformat
@@ -96,7 +96,7 @@ Testanleitung: `planung/testanleitung_phase3.md`, Messprotokoll: `planung/messpr
 
 ## Navigationstest (Phase 4)
 
-Test 4.1 ist zweistufig: Zuerst wird per Quadrat-Test eine Karte aufgebaut, dann wird die gespeicherte Karte fuer Nav2-Waypoint-Navigation verwendet.
+Test 4.1 ist zweistufig: Zuerst wird per Quadrat-Test eine Karte aufgebaut, dann faehrt Nav2 die Wegpunkte in dieser Karte an. SLAM bleibt dabei eingeschaltet.
 
 ### Quadrat-Test (Test 4.1, Schritt 1)
 
@@ -114,7 +114,7 @@ Ergebnis: Sensorfusion-Snapshots (Odom, IMU, Map-Pose) pro Segment. Export als `
 
 ### Nav2-Waypoint-Navigation (Test 4.1, Schritt 2)
 
-`amr/scripts/nav_test.py` — ROS2-Knoten, sendet Waypoints (1 m x 1 m Rechteck) ueber den Nav2 NavigateToPose Action-Server. Setzt eine gespeicherte SLAM-Karte voraus.
+`amr/scripts/nav_test.py` — ROS2-Knoten, sendet Waypoints (1 m x 1 m Rechteck) ueber den Nav2 NavigateToPose Action-Server. Setzt laufendes SLAM und die Karte aus Schritt 1 voraus.
 
 ```bash
 ./run.sh ros2 run my_bot nav_test

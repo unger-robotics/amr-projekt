@@ -64,6 +64,6 @@ cd amr/docker/
 
 ## Naechste Schritte
 
-- [Hardware-Stueckliste](bom.md) — Alle Komponenten mit Bezugsquellen
+- [Hardware-Stueckliste](bom.md) — Verbaute Komponenten mit Spezifikationen
 - [Aufbau](assembly.md) — Ersteinrichtung und Inbetriebnahme
 - [Systemuebersicht](../architecture/system-overview.md) — Architekturdiagramm

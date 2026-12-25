@@ -403,8 +403,8 @@ Technische Referenzen in `docs/`:
 - `robot_parameters.md` — Physikalische Parameter (Raddurchmesser, PID, Batterie)
 - `build_and_deploy.md`, `validation.md`, `quality_checks.md` — Build, Validierung, Qualitaet
 - `anforderungsliste-L1.md` — Anforderungen (SIA, NFA, SA) und offene Punkte (OP)
-- `architecture/zielarchitektur.md`, `architecture/can-signalkatalog.md` — Zielbild K0–K10, CAN-Signale
-- `plan/phasenplan-v2.md` — Ausbau in zwei Makrozyklen (K0–K10)
+- `reference/hardware-software.md` — Ist-Stand: verbaute Hardware, Versionen, Testnachweise
+- Planung, nicht auf der Website: `architecture/zielarchitektur.md`, `architecture/signalbedarf.md`, `architecture/can-signalkatalog.md`, `plan/`
 - `ros2/referenz-bags.md` — Referenzaufnahmen und `bag_check`
 
 Schreibstil und Literatur: `docs/projektarbeit_style.md`, `docs/literature_workflow.md`
@@ -421,7 +421,7 @@ Planung und Betrieb: `planung/` enthaelt Testanleitungen, Messprotokolle, System
 - Sitemap: automatisch generiert, in Google Search Console eingereicht
 - Mermaid-Diagramme: `<br>` statt `<br/>`, keine Bindestriche in Subgraph-IDs, `<-->` nur im Systemdiagramm (getestet)
 - Nav-Struktur (`nav:` in `mkdocs.yml`): Startseite, Erste Schritte, Architektur, Firmware, ROS 2, Benutzeroberflaeche, Betrieb, Validierung, Referenz. Neue Seiten dort eintragen, sonst fehlen sie im Menue
-- `mkdocs.yml` hat kein `exclude_docs`: Jede Datei unter `docs/` wird auf GitHub Pages ausgeliefert, auch ohne Eintrag in `nav:` (z. B. `docs/plan/`)
+- `exclude_docs` in `mkdocs.yml` haelt nur die Planung von GitHub Pages fern (`docs/plan/`, Zielarchitektur, Signalbedarf, CAN-Signalkatalog). Jede andere Datei unter `docs/` wird ausgeliefert, auch ohne Eintrag in `nav:`
 
 ```bash
 # Lokal testen (mkdocs-material und mkdocs-minify-plugin stehen in requirements-dev.txt)

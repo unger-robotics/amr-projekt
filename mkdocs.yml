@@ -60,6 +60,14 @@ theme:
 # =============================================================================
 # Plugins
 # =============================================================================
+# Planung bleibt im Repository, erscheint aber nicht auf der Website:
+# Dort steht nur, was verbaut, umgesetzt und geprueft ist.
+exclude_docs: |
+  /plan/
+  /architecture/zielarchitektur.md
+  /architecture/signalbedarf.md
+  /architecture/can-signalkatalog.md
+
 plugins:
   - search:
       lang: de
@@ -140,9 +148,6 @@ nav:
       - Systemübersicht: architecture/system-overview.md
       - Zwei-Ebenen-Architektur: architecture/two-tier.md
       - Kommunikation: architecture/communication.md
-      - Zielarchitektur: architecture/zielarchitektur.md
-      - Signalbedarf: architecture/signalbedarf.md
-      - CAN-Signalkatalog: architecture/can-signalkatalog.md
       - Systemdokumentation: systemdokumentation.md
       - Komponentenübersicht: architecture.md
   - Firmware (ESP32-S3):

@@ -4,7 +4,7 @@
 
 Wie wird der interne CAN-Bus des AMR mit einem Raspberry Pi 5 als Zentralknoten und zwei ESP32-S3-Knoten als Drive- und Sensor-Controller technisch sauber aufgebaut, konfiguriert und getestet?
 
-## Zielbild
+## Aufbau
 
 Der AMR verwendet einen linearen 3-Knoten-CAN-Bus mit klassischem High-Speed-CAN nach CAN 2.0B. Der Raspberry Pi 5 bindet den Bus ueber ein SBC-CAN01-Modul mit MCP2515 und MCP2562 an SocketCAN an. Die beiden ESP32-S3-Knoten verwenden den integrierten TWAI-Controller und je einen SN65HVD230-Transceiver.
 
@@ -167,23 +167,22 @@ void can_init(void)
 
 ### Nachrichtenmodell
 
-> **Quelle:** Seit Ausbaupaket K2 ist `hardware/can-bus/amr_vehicle.dbc` die
-> alleinige Quelle fuer Kennungen, Nutzdatenlaengen, Bitlagen, Skalierungen und
-> Zykluszeiten (SA-10). Die Tabellen hier beschreiben den **Ist-Zustand der
-> Firmware**; die vollstaendige Spezifikation einschliesslich der in K2 neu
-> festgelegten Kommandoframes steht im erzeugten Signalkatalog
-> `docs/architecture/can-signalkatalog.md`.
+> **Quelle:** `hardware/can-bus/amr_vehicle.dbc` legt Kennungen,
+> Nutzdatenlaengen, Bitlagen, Skalierungen und Zykluszeiten fest (SA-10). Die
+> Tabellen hier beschreiben den **Ist-Zustand der Firmware** (Drive-Knoten 4.2.0,
+> Sensor-Knoten 3.2.0). Die DBC enthaelt weitere Nachrichten, die keine Firmware
+> sendet oder auswertet.
 
 **Sensor-Node, gesendet (0x110-0x1F0):**
 
 | CAN-ID  | DLC    | Inhalt                                | Frequenz | Empfaenger     |
 |:--------|:-------|:--------------------------------------|:---------|:---------------|
 | `0x110` | 4 Byte | Range (float32, m)                    | 10 Hz    | Pi 5           |
-| `0x120` | 1 Byte | Cliff (0x00=OK, 0x01=Cliff)           | 20 Hz    | Pi 5, **Drive-Node** |
+| `0x120` | 1 Byte | Cliff (0x00=OK, 0x01=Cliff)           | 20 Hz + Aenderung | Pi 5, **Drive-Node** |
 | `0x130` | 8 Byte | IMU Accel+GyroZ (3x int16 + 1x int16) | 50 Hz    | Pi 5           |
 | `0x131` | 4 Byte | IMU Heading (float32, rad)            | 50 Hz    | Pi 5           |
 | `0x140` | 6 Byte | Batterie (V mV, I mA, P mW)           | 2 Hz     | Pi 5           |
-| `0x141` | 1 Byte | Battery Shutdown Flag                 | Event    | Pi 5, **Drive-Node** |
+| `0x141` | 1 Byte | Battery Shutdown Flag                 | 1 Hz + Aenderung | Pi 5, **Drive-Node** |
 | `0x1F0` | 8 Byte | Heartbeat (Flags, Uptime mod 256, I2C-Fehler, Servo-Fehler, Servo-OK) | 1 Hz | Pi 5 |
 
 **Sensor-Node, empfangen:**
@@ -210,11 +209,13 @@ mechanischen Grenzen aus `config_sensors.h`.
 
 | CAN-ID  | DLC    | Inhalt                      | Wirkung im Fahrkern            |
 |:--------|:-------|:----------------------------|:-------------------------------|
-| `0x120` | 1 Byte | Cliff (0x01 = Kante)        | `can_cliff_stop`, tv = tw = 0  |
-| `0x141` | 1 Byte | Battery Shutdown (0x01)     | `can_battery_stop`, tv = tw = 0 |
+| `0x120` | 1 Byte | Cliff (0x01 = Kante)        | Sperre, tv = tw = 0            |
+| `0x141` | 1 Byte | Battery Shutdown (0x01)     | Sperre, tv = tw = 0            |
 
-Der Fahrkern wertet beide Sicherheitssignale direkt aus; der Stopp benoetigt
-weder micro-ROS noch den Pi 5.
+Der Fahrkern wertet beide Sicherheitssignale direkt aus (`drive_safety.hpp`); der
+Stopp benoetigt weder micro-ROS noch den Pi 5. Bleibt `0x120` nach dem ersten
+Empfang laenger als 200 ms aus, sperrt der Fahrkern ebenfalls. Nach jeder Sperre
+ist ein neuer Fahrbefehl noetig.
 
 ### Sende-Implementierung
 
@@ -296,7 +297,7 @@ Ergebnis: `can_results.json` mit Frame-Raten, Heartbeat-Dekodierung, Sample-Wert
 | Sensor 0x1F0 Heartbeat   | PASS     | 1.0 Hz, alle Flags korrekt        |
 | Gesamt (30s)             | **PASS** | 5559 Frames, 11/12 IDs            |
 
-Odom-Rate (~16 Hz statt 20 Hz): CAN-Sends laufen in `controlTask` (50 Hz), der Odom-Timer (50 ms) wird durch den Task-Scheduling-Jitter leicht gedehnt. Fuer Diagnostik-Zwecke akzeptabel.
+Odom-Rate (~16 Hz statt 20 Hz, Stand 07.03.2026): CAN-Sends liefen in `controlTask` (50 Hz), der Odom-Timer (50 ms) wurde dadurch gedehnt. Inzwischen sendet die Firmware beide Frames im Mittel mit 20 Hz. Am Pi 5 fehlt weiterhin rund ein Viertel der `0x200`-Frames, weil der MCP2515 sie im Burst verliert (`validation/P-CAN2/P-CAN2-A.md`).
 
 ## Troubleshooting-Checkliste
 

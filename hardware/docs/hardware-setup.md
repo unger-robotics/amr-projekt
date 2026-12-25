@@ -246,7 +246,7 @@ Farben nach `cytron-mdd3a-jga25-370-dokumentation.md` (Abschnitt 3.4) und Schalt
 ### 6.3 IMU MPU6050 (GY-521)
 
 - I2C 0x68 (AD0 = GND), Versorgung 3,3 V; Messbereiche ±2 g und ±250 °/s.
-- Abtastung mit 100 Hz, Ausgabe mit 50 Hz geplant. Die 37,0 Hz auf `/imu` bei J4 am 20.12.2026 stammen vom vorherigen Firmwarestand.
+- Abtastung mit 100 Hz, Ausgabe mit 50 Hz; gemessen 48,9 Hz auf `/imu` (25.12.2026, Firmware 3.2.0).
 - Beim Start kalibriert die Firmware den Gyro-Bias mit 500 Proben: den Roboter dabei nicht bewegen.
 - Einbau nahe am Drehzentrum, Achsen parallel zum Roboter-Koordinatensystem, vibrationsentkoppelt, mindestens 3 cm Abstand zu den Motoren (`mpu6050-imu-dokumentation.md`, Abschnitt 5.3).
 
@@ -372,7 +372,7 @@ Die GPIO-Leiste ist laut Schaltplan ueber einen Adafruit T-Cobbler Plus herausge
 - SBC-CAN01 mit MCP2515 (Controller, Quarz 16 MHz) und MCP2562 (Transceiver) an SPI0; Interface `can0` mit 1 Mbit/s, eingerichtet durch `can0.service` beim Booten (am 20.12.2026: UP, ERROR-ACTIVE).
 - Getrennte Versorgung: VCC = 3,3 V (SPI-Pegel), VCC1 = 5 V (Transceiver).
 - Topologie Linie: Pi 5 - 30 cm - Drive-Knoten - 30 cm - Sensor-Knoten (ca. 0,6 m). Abschluss 120 Ω nur an den Busenden: Jumper P1 am SBC-CAN01 auf ON und am SN65HVD230 des Sensor-Knotens; am SN65HVD230 des Drive-Knotens ist der Abschlusswiderstand entfernt. Stromlos misst der Bus ca. 59 Ω zwischen CANH und CANL.
-- Der MCP2515 verliert im Burst Frames (Empfangsueberlauf, `rx_over_errors`); Befund in `validation/P-CAN2/P-CAN2-A.md`, Tausch auf MCP2518FD in K3 vorgesehen.
+- Der MCP2515 verliert im Burst Frames (Empfangsueberlauf, `rx_over_errors`); Befund in `validation/P-CAN2/P-CAN2-A.md`.
 - Details, Telegramme und Fehlersuche: `hardware/can-bus/CAN-Bus.md`; Signaldatenbank: `hardware/can-bus/amr_vehicle.dbc`.
 
 ### 9.8 Audio

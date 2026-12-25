@@ -1,6 +1,6 @@
 ---
 title: Hardware-Stueckliste
-description: Alle Hardware-Komponenten der AMR-Plattform mit Spezifikationen.
+description: Verbaute Hardware-Komponenten der AMR-Plattform mit Spezifikationen.
 ---
 
 # Hardware-Stueckliste
@@ -27,11 +27,11 @@ description: Alle Hardware-Komponenten der AMR-Plattform mit Spezifikationen.
 
 | Komponente | Spezifikation | Funktion |
 |------------|---------------|----------|
-| RPLIDAR A1 | 360 Grad, 12 m, ~5,5 Hz typ. (konfiguriert: 7 Hz), USB | LiDAR (Lokalisierung und Kartierung) |
+| RPLIDAR A1 | 360 Grad, 12 m, ~5,5 Hz typ. (gemessen: 7,4 bis 7,7 Hz), USB | LiDAR (Lokalisierung und Kartierung) |
 | MPU-6050 | 6-Achsen, I2C (0x68) | IMU (Beschleunigung + Gyroskop) |
 | INA260 | I2C (0x40), 1.25 mA/mV LSB | Batterieueberwachung |
 | HC-SR04 | 0.02–4.00 m, ISR-basiert | Ultraschall (Hinderniserkennung) |
-| MH-B IR | GPIO-Poll, 20 Hz | Cliff-Sensor (Kantenerkennung) |
+| MH-B IR | GPIO-Poll 100 Hz, Ausgabe 20 Hz | Cliff-Sensor (Kantenerkennung) |
 
 ## Kamera und Vision
 
@@ -52,9 +52,11 @@ description: Alle Hardware-Komponenten der AMR-Plattform mit Spezifikationen.
 
 | Komponente | Spezifikation | Funktion |
 |------------|---------------|----------|
-| Samsung INR18650-35E (x3) | 3S1P, 10.8–12.6 V, 3,35 Ah (min) / 3,5 Ah (nom) | Akkupack |
+| Samsung INR18650-35E (x3) | 3S1P, 11,1 V Nennspannung, 12,6 V voll geladen, 3,35 Ah (min) / 3,5 Ah (nom) | Akkupack ohne BMS |
 | Hauptsicherung | 10 A | Ueberstromschutz |
-| Motor-Abschaltung | < 9.5 V (Hysterese +0.3 V) | Unterspannungsschutz |
+| Hauptschalter | — | Trennt den Akku |
+| F23J5V5A1S-C | 5 V, 5 A | Versorgung des Pi 5 |
+| Pololu D36V50F6 | 6 V, 5,5 A | Versorgung der Servos |
 
 ## Kommunikation
 
@@ -68,5 +70,5 @@ description: Alle Hardware-Komponenten der AMR-Plattform mit Spezifikationen.
 
 | Komponente | Spezifikation | Funktion |
 |------------|---------------|----------|
-| SMD 5050 LED-Streifen | via IRLZ24N MOSFET, LEDC | Status-LED |
+| SMD 5050 LED-Streifen | 12 V, via IRLZ24N MOSFET, LEDC | Beleuchtung |
 | ArUco-Marker (ID 0) | 10 cm, gedruckt | Docking-Referenz |

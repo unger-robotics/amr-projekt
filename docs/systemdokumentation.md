@@ -10,7 +10,7 @@ description: >-
 
 Wie laesst sich eine deterministische Echtzeitregelung fuer den Antrieb eines autonomen mobilen Roboters (AMR) synchron mit rechenintensiver Lokalisierung und Kartierung sowie Navigation betreiben?
 
-Der Systementwurf loest diese Anforderung durch ein zweistufiges Echtzeitsystem. Die Architektur trennt die hardwarenahe Steuerung auf zwei Seeed Studio XIAO ESP32-S3 strikt von der Navigations- und Missionslogik auf einem Raspberry Pi 5. Die physische Trennung in Fahrkern, Sensor- und Sicherheitsbasis sowie Bedien- und Leitstandsebene schliesst unkontrollierte Systemzustaende durch Sensorlatenzen oder Berechnungsengpaesse systematisch aus.
+Der Systementwurf loest diese Anforderung durch ein zweistufiges Echtzeitsystem. Die Architektur trennt die hardwarenahe Steuerung auf zwei Seeed Studio XIAO ESP32-S3 strikt von der Navigations- und Missionslogik auf einem Raspberry Pi 5. Die physische Trennung in Fahrkern, Sensor- und Sicherheitsbasis sowie Bedien- und Leitstandsebene haelt Rechenlast und Latenzen des Pi 5 von der Motorregelung fern.
 
 ### 1.1 Drei-Ebenen-Modell
 
@@ -31,7 +31,7 @@ Die MCU-Knoten kommunizieren ueber zwei parallele Kanaele mit dem Pi 5:
 - **micro-ROS/UART (primaer):** ROS2-Topics via Serial Transport (XRCE-DDS) bei 921600 Baud. Subscriber und Publisher uebertragen Steuerkommandos und Telemetrie. Die Anbindung erfolgt ueber stabile udev-Symlinks (`/dev/amr_drive`, `/dev/amr_sensor`).
 - **CAN-Bus (sekundaer):** 1 Mbit/s (ISO 11898), SN65HVD230-Transceiver auf den ESP32-S3-Knoten, MCP2515/SocketCAN auf dem Pi 5. Fire-and-forget-Diagnostik und sicherheitskritische Signale (Cliff, Batterie-Shutdown).
 
-CAN-Sends laufen auf Core 1 der jeweiligen MCU-Knoten (`controlTask` bzw. `sensorTask`), damit sie unabhaengig vom micro-ROS Agent funktionieren. Zwei parallele Pfade sichern die Zuverlaessigkeit ab: Der ROS2-Pfad ueber den Pi 5 reagiert in circa 50 ms, der CAN-Pfad direkt zwischen den Knoten in weniger als 20 ms.
+CAN-Sends laufen auf Core 1 der jeweiligen MCU-Knoten (`controlTask` bzw. `sensorTask`), damit sie unabhaengig vom micro-ROS Agent funktionieren. Zwei parallele Pfade sichern die Zuverlaessigkeit ab: Der ROS2-Pfad laeuft ueber den Pi 5, der CAN-Pfad direkt zwischen den Knoten. Messwerte stehen in Abschnitt 4.3 und 9.1.
 
 ### 1.3 Vollstaendiges Systemdiagramm
 
@@ -66,7 +66,7 @@ CAN-Sends laufen auf Core 1 der jeweiligen MCU-Knoten (`controlTask` bzw. `senso
 │  │                                                                           │  │
 │  │  [dashboard_bridge]                                                       │  │
 │  │    WSS:9090 ◄──► ROS2 Topics                                             │  │
-│  │    MJPEG:8082 ← /image_raw                                               │  │
+│  │    MJPEG:8082 ← /camera/image_raw                                        │  │
 │  └───────────────────────────────────────────────────────────────────────────┘  │
 │                                                                                 │
 │  [Browser: Benutzeroberflaeche React/Vite]  HTTPS:5173                          │
@@ -79,9 +79,9 @@ CAN-Sends laufen auf Core 1 der jeweiligen MCU-Knoten (`controlTask` bzw. `senso
 │    Core 0: micro-ROS Executor         Core 0: micro-ROS Executor                │
 │      Sub: /cmd_vel, /hardware_cmd       Sub: /servo_cmd, /hardware_cmd          │
 │      Pub: /odom 20 Hz                   Pub: /range, /cliff, /imu, /battery     │
-│    Core 1: PID 50 Hz, Encoder,        Core 1: Sensorerfassung                   │
-│      CAN TX/RX                          (Cliff 20 Hz, US 10 Hz,                │
-│                                          IMU 50 Hz, Batt 2 Hz), CAN TX         │
+│    Core 1: Takt 100 Hz, PID 50 Hz,    Core 1: Takt 100 Hz, Ausgabe              │
+│      Encoder, CAN TX/RX                 (Cliff 20 Hz, US 10 Hz,                │
+│                                          IMU 50 Hz, Batt 2 Hz), CAN TX/RX      │
 │         │          ▲                       │          ▲                          │
 │         │ UART     │ UART                  │ UART     │ UART                    │
 │         │ 921600   │ 921600                │ 921600   │ 921600                  │
@@ -107,17 +107,17 @@ Details zu allen Parametern siehe [robot_parameters.md](robot_parameters.md).
 
 ### 2.2 Sensorik
 
-**LiDAR:** Der RPLIDAR A1 ist rueckwaerts auf dem Roboter montiert. Die Montage entspricht einer Yaw-Rotation von 180 Grad relativ zum Basis-Koordinatensystem (`base_link`). Der Scanner liefert Laserdaten mit 7,0 Hz (konfiguriert; Messwert: 7,7 Hz, Datenblatt: 5,5 Hz typisch) ueber `/dev/ttyUSB0` bei 115200 Baud. Die maximale Reichweite betraegt 12 m.
+**LiDAR:** Der RPLIDAR A1 ist rueckwaerts auf dem Roboter montiert. Die Montage entspricht einer Yaw-Rotation von 180 Grad relativ zum Basis-Koordinatensystem (`base_link`). Der Scanner liefert Laserdaten mit etwa 7,5 Hz (gemessen 7,4 bis 7,7 Hz, Datenblatt: 5,5 Hz typisch; unter Jazzy nicht einstellbar) ueber `/dev/ttyUSB0` bei 115200 Baud. Die maximale Reichweite betraegt 12 m.
 
-**IMU:** Eine MPU6050 (Inertial Measurement Unit) misst Beschleunigungen (+/- 2 g) und Drehraten (+/- 250 deg/s) am I2C-Bus (400 kHz, Adresse 0x68). Ein Komplementaerfilter (Alpha = 0,98) fusioniert Gyroskop-Integration (98 %) und Encoder-Heading (2 %). Die Soll-Rate der Publikation auf `/imu` liegt bei 50 Hz.
+**IMU:** Eine MPU6050 (Inertial Measurement Unit) misst Beschleunigungen (+/- 2 g) und Drehraten (+/- 250 deg/s) am I2C-Bus (400 kHz, Adresse 0x68). Die Firmware liest sie mit 100 Hz. Ein Komplementaerfilter fusioniert Gyroskop-Integration und Encoder-Heading; das Gyroskop-Gewicht 0,98995 je 10 ms entspricht 0,98 je 20 ms. `/imu` erscheint mit 50 Hz (gemessen: 48,9 Hz).
 
-**Cliff-Sensor:** Ein MH-B-Infrarotsensor erkennt Kanten per GPIO-Poll mit 20 Hz. Der Sensor-Knoten publiziert den Status auf `/cliff`.
+**Cliff-Sensor:** Ein MH-B-Infrarotsensor erkennt Kanten per GPIO-Poll mit 100 Hz. Der Sensor-Knoten publiziert den Status mit 20 Hz auf `/cliff` und meldet jede Aenderung sofort per CAN.
 
 **Ultraschall:** Ein HC-SR04 misst Distanzen mit 10 Hz per ISR-basiertem Trigger/tryRead-Pattern. Die Reichweite liegt zwischen 0,02 und 4,00 m.
 
 **Kamera:** Eine Sony-IMX296-Global-Shutter-Kamera ermoeglicht visuelles Docking. Die native Sensoraufloesung von 1456 x 1088 Pixeln (1440 x 1088 effektiv) bei 15 fps skaliert eine `v4l2loopback`-Bridge auf 640 x 480 Pixel herunter.
 
-**Leistungsmonitor:** Ein INA260 (I2C, Adresse 0x40) erfasst Spannung, Strom und Leistung des Akkupacks mit 2 Hz.
+**Leistungsmonitor:** Ein INA260 (I2C, Adresse 0x40) erfasst Spannung, Strom und Leistung des Akkupacks mit 20 Hz; `/battery` erscheint mit 2 Hz.
 
 ### 2.3 Recheneinheiten
 
@@ -129,7 +129,7 @@ Der Raspberry Pi 5 (Debian Trixie, aarch64) uebernimmt Lokalisierung und Kartier
 
 Das Akkupack besteht aus Samsung INR18650-35E Zellen in 3S1P-Konfiguration (NCA, 11,1 V / 3,35 Ah min / 3,5 Ah nom). Die Spannungsbereiche erstrecken sich von 12,60 V (voll geladen) bis zur Entladeschlussspannung. Firmware-Schwellen in `config_sensors.h`: 9,5 V Motorabschaltung und 7,5 V als Nullpunkt der Ladestandsschaetzung (`soc_empty_v`, keine Abschaltung). Einen System-Shutdown und ein BMS gibt es nicht (SIA-09, OP-13); unterhalb der Motorabschaltung trennt nichts den Akku. 7,95 V ist die Samsung-Zell-Entladeschlussspannung (3 x 2,65 V), kein Firmware-Wert.
 
-Die Batterieueberwachung erfolgt ueber den INA260-Leistungsmonitor am Sensor-Knoten. Bei Unterschreitung von 9,5 V loest der Knoten ein `/battery_shutdown`-Event an den Drive-Knoten aus. Die Hysterese betraegt 0,3 V, sodass die Wiederfreigabe erst bei 9,8 V erfolgt. Zusaetzlich sendet der Sensor-Knoten ein CAN-Frame (0x141) als redundanten Abschaltpfad.
+Die Batterieueberwachung erfolgt ueber den INA260-Leistungsmonitor am Sensor-Knoten. Unter 9,5 V, bei ungueltiger Messung oder ab 150 ms Messalter sperrt der Knoten die Servos und meldet die Sperre dem Drive-Knoten, der die Motoren abschaltet. Die Hysterese betraegt 0,3 V: Drei neue Messungen hintereinander ueber 9,8 V geben wieder frei. Die Meldung laeuft doppelt, ueber `/battery_shutdown` (2 Hz und bei Aenderung) und ueber CAN 0x141 (1 Hz und bei Aenderung). Bleibt der Batteriestatus auf beiden Wegen 1500 ms aus, sperrt der Drive-Knoten ebenfalls.
 
 Die Firmware schaetzt den Ladestand (`percentage` in `/battery`) linear zwischen 7,5 V (0 %) und 12,6 V (100 %). Die Benutzeroberflaeche rechnet ihn in `dashboard_bridge.py` selbst aus der Spannung, ueber eine OCV-Tabelle mit 0 % bei 9,0 V. 0 % loest in keinem Fall eine Abschaltung aus.
 
@@ -144,7 +144,7 @@ Die Firmware besteht aus zwei getrennten PlatformIO-Projekten. Jeder ESP32-S3 er
 | Eigenschaft | Drive-Knoten (Fahrkern) | Sensor-Knoten (Sensor- und Sicherheitsbasis) |
 |---|---|---|
 | Verzeichnis | `amr/mcu_firmware/drive_node/` | `amr/mcu_firmware/sensor_node/` |
-| Konfiguration | `include/config_drive.h` (v4.1.0) | `include/config_sensors.h` (v3.1.0) |
+| Konfiguration | `include/config_drive.h` (v4.2.0) | `include/config_sensors.h` (v3.2.0) |
 | udev-Symlink | `/dev/amr_drive` | `/dev/amr_sensor` |
 | Baudrate | 921600 (micro-ROS UART) | 921600 (micro-ROS UART) |
 | Funktion | Motoren, PID, Encoder, Odometrie, LED | IMU, Ultraschall, Cliff, Batterie, Servo |
@@ -158,20 +158,20 @@ Beide Knoten verwenden dasselbe Dual-Core-Pattern mit fester Core-Zuordnung:
 
 **Core 0 (Arduino `loop()`):**
 - micro-ROS Executor: `spin_some()` fuer Publisher und Subscriber
-- Servo-I2C-Writes (nur Sensor-Knoten, PCA9685)
-- Zyklusrate circa 500 Hz
+- LED-Anzeige und Inter-Core-Watchdog
+- keine feste Zykluszeit
 
-**Core 1 (FreeRTOS Task):**
-- Drive-Knoten: PID-Regelung (50 Hz), Encoder-Polling, CAN-Send und -Empfang
-- Sensor-Knoten: IMU-Reads (50 Hz), Ultraschall (10 Hz), Cliff (20 Hz), Batterie (2 Hz), CAN-Sends
+**Core 1 (FreeRTOS-Tasks, Grundtakt 10 ms):**
+- Drive-Knoten: `controlTask` mit CAN-Empfang und Freigabepruefung (100 Hz), Encoder, PID, Odometrie und CAN-Send (50 Hz)
+- Sensor-Knoten: `sensorTask` mit Kante (100 Hz), Ultraschall (10 Hz) und CAN; `busTask` mit IMU (100 Hz), INA260 (20 Hz) und Servos (50 Hz)
 
-**Synchronisation:** Ein `SharedData`-Struct mit Mutex (`SemaphoreHandle_t`) schuetzt den Datenaustausch zwischen Core 0 und Core 1. Der Sensor-Knoten sichert zusaetzlich den I2C-Bus mit einem `i2c_mutex` (5 ms Timeout). Die I2C-Zugriffe sind nach Core aufgeteilt: Reads (MPU6050, INA260) auf Core 1, Writes (PCA9685) auf Core 0.
+**Synchronisation:** Core 0 und Core 1 tauschen Daten ueber kurze Kopien im RAM aus, geschuetzt durch einen Spinlock (`portMUX_TYPE`); im geschuetzten Abschnitt laeuft keine Ein- oder Ausgabe. Der I2C-Bus braucht keinen Mutex: Nach dem Start greift nur `busTask` darauf zu, lesend und schreibend, mit 3 ms Zeitgrenze je Transfer.
 
-**Inter-Core-Watchdog:** Core 0 prueft periodisch den Zeitstempel `core1_heartbeat` von Core 1. Bei Ausbleiben ueber 50 Zyklen (circa 1 s) versetzt der Watchdog das System in einen sicheren Zustand (Failsafe-Stopp).
+**Inter-Core-Watchdog:** Core 0 prueft in jedem Durchlauf von `loop()` einen Zaehler, den Core 1 hochzaehlt. Steht er laenger als 50 Durchlaeufe still, schaltet der Drive-Knoten die Motoren ab; der Sensor-Knoten zeigt den Fehler nur per LED. Eine feste Zeitbasis hat die Ueberwachung nicht. Einzelheiten: [FreeRTOS-Architektur](firmware/freertos.md).
 
 ### 3.3 Drive-Knoten: PID-Regelung und Odometrie
 
-Die Regelschleife auf Core 1 laeuft mit 50 Hz:
+Der Grundtakt auf Core 1 betraegt 100 Hz: In jedem Takt prueft der Knoten die Freigabe, in jedem zweiten laeuft die Regelschleife (50 Hz):
 
 ```
 Encoder-Ticks → Ist-Geschwindigkeit (m/s) → PID → PWM-Duty → Motor
@@ -183,7 +183,8 @@ Der PID-Regler verwendet exponentiell geglaettete Encoder-Werte (EMA, Alpha = 0,
 
 Sicherheitsmechanismen im Fahrkern:
 - **Failsafe-Timeout:** Motoren stoppen nach 500 ms ohne eingehende `/cmd_vel`-Kommandos
-- **Hard-Stop:** Bei |tv| < 0,01 wird die PID-Rampe umgangen — sofortiger Stillstand in unter 20 ms
+- **Sperren:** Kante, Batteriesperre, fehlender Batteriestatus (1500 ms) oder fehlender Kantenstatus (200 ms, ab dem ersten Empfang) schalten die Motoren ab. Danach ist ein neuer Fahrbefehl noetig
+- **Hard-Stop:** Bei |tv| < 0,01 und |tw| < 0,01 wird die PID-Rampe umgangen, die PWM ist im naechsten Takt (10 ms) null
 - **Stillstandserkennung:** Sollwert nahe Null fuehrt zur PID-Umgehung, PWM wird direkt auf 0 gesetzt
 
 Die Odometrie-Publikation auf `/odom` erfolgt mit 20 Hz. Da micro-ROS keinen TF-Broadcast bereitstellt, konvertiert der Knoten `odom_to_tf` auf dem Pi 5 die Nachrichten in die dynamische TF-Transformation `odom → base_link`.
@@ -196,30 +197,28 @@ Der Sensor-Knoten erfasst alle externen Sensordaten und publiziert sie ueber mic
 
 | Sensor | Rate | Topic | Beschreibung |
 |---|---|---|---|
-| Cliff (MH-B IR) | 20 Hz | `/cliff` | Kantenerkennung per GPIO-Poll |
+| Cliff (MH-B IR) | 20 Hz | `/cliff` | Kantenerkennung per GPIO-Poll (100 Hz) |
 | Ultraschall (HC-SR04) | 10 Hz | `/range/front` | Distanzmessung per ISR |
-| IMU (MPU6050) | 50 Hz | `/imu` | Beschleunigung und Drehrate |
-| Batterie (INA260) | 2 Hz | `/battery` | Spannung, Strom, Leistung |
+| IMU (MPU6050) | 50 Hz | `/imu` | Beschleunigung und Drehrate (Abtastung 100 Hz) |
+| Batterie (INA260) | 2 Hz | `/battery` | Spannung, Strom, Leistung (Abtastung 20 Hz) |
 
 Drei Geraete teilen sich den I2C-Bus (Wire, 400 kHz Fast-Mode):
 
 | Geraet | Adresse | Zugriff | Core |
 |---|---|---|---|
-| MPU6050 | 0x68 | Read (50 Hz) | Core 1 |
-| INA260 | 0x40 | Read (2 Hz) | Core 1 |
-| PCA9685 | 0x41 (A0-Loetbruecke) | Write (bei Aenderung) | Core 0 |
+| MPU6050 | 0x68 | Lesen (100 Hz) | Core 1 |
+| INA260 | 0x40 | Lesen (20 Hz) | Core 1 |
+| PCA9685 | 0x41 (A0-Loetbruecke) | Schreiben und Ruecklesen (50 Hz bei Freigabe) | Core 1 |
 
 Die Init-Reihenfolge ist relevant: PCA9685 vor MPU6050 und INA260 initialisieren, um einen sauberen I2C-Bus sicherzustellen. Ein `delay(2000)` vor `Wire.begin()` ist erforderlich.
 
-Alle I2C-Zugriffe in Callbacks sind verboten. Stattdessen gilt das Deferred-Pattern: Callback setzt RAM-Struct, `loop()` oder `sensorTask` fuehrt den I2C-Zugriff aus.
+Alle I2C-Zugriffe in Callbacks sind verboten. Stattdessen gilt das Deferred-Pattern: Callback setzt RAM-Struct, `busTask` fuehrt den I2C-Zugriff aus.
 
 ### 3.5 LED-Steuerung
 
-Der Drive-Knoten steuert einen SMD 5050 LED-Streifen via IRLZ24N-MOSFET, LEDC PWM 5 kHz. Die Konfiguration erfolgt ueber das `/hardware_cmd`-Topic (z-Feld = LED-PWM 0–255). Drei Betriebsmodi signalisieren den Systemzustand:
+Der Drive-Knoten steuert einen SMD 5050 LED-Streifen via IRLZ24N-MOSFET, LEDC PWM 5 kHz. Die Konfiguration erfolgt ueber das `/hardware_cmd`-Topic (z-Feld = LED-PWM 0–255). Der Streifen ist einfarbig, dient als Beleuchtung und ist ohne Vorgabe aus. Beim Start laeuft ein kurzer Helligkeitstest.
 
-- **Idle:** Cyan pulsierend
-- **Fahrt:** Gruen
-- **Fehler:** Rot blinkend
+Den Zustand zeigt die interne LED des Moduls: langsames Blinken bei der Suche nach dem micro-ROS-Agenten, 4 s schnelles Blinken bei gescheiterter Initialisierung (danach Neustart), regelmaessiges Umschalten im Betrieb.
 
 ## 4. CAN-Bus
 
@@ -231,7 +230,7 @@ Der CAN-Bus verbindet die beiden ESP32-S3-Knoten direkt miteinander. Optional em
 - **Transceiver:** SN65HVD230 auf beiden ESP32-S3-Knoten
 - **ESP32-S3-Treiber:** TWAI (Two-Wire Automotive Interface)
 - **Pi 5-Treiber:** MCP2515 ueber SPI, SocketCAN-Kernel-Modul
-- **TX-Timeout:** 10 ms (Drive-Knoten) / 3 ms (Sensor-Knoten)
+- **TX-Timeout:** 0 ms auf beiden Knoten; ein voller Sendepuffer blockiert die Tasks nicht
 
 ### 4.2 Frame-Definitionen
 
@@ -250,11 +249,11 @@ Der CAN-Bus verbindet die beiden ESP32-S3-Knoten direkt miteinander. Optional em
 | ID | Inhalt | Rate | Bytes |
 |---|---|---|---|
 | 0x110 | Ultraschall Range (float32 LE, Meter) | 10 Hz | 4 |
-| 0x120 | Cliff (uint8: 0=OK, 1=Cliff) | 20 Hz | 1 |
+| 0x120 | Cliff (uint8: 0=OK, 1=Cliff) | 20 Hz + Aenderung | 1 |
 | 0x130 | IMU ax, ay, az (mg) + gz (0.01 rad/s) (4x int16) | 50 Hz | 8 |
 | 0x131 | IMU Heading (float als float32) | 50 Hz | 4 |
 | 0x140 | Batterie V/I/P (uint16 mV + int16 mA + uint16 mW) | 2 Hz | 6 |
-| 0x141 | Battery Shutdown (uint8: 0=OK, 1=Shutdown) | Event | 1 |
+| 0x141 | Battery Shutdown (uint8: 0=OK, 1=Shutdown) | 1 Hz + Aenderung | 1 |
 | 0x1F0 | Heartbeat (Flags, Uptime, I2C/Servo-Diagnostik) | 1 Hz | 8 |
 
 Reservierter ID-Bereich: 0x110–0x1F0.
@@ -267,20 +266,21 @@ Der Drive-Knoten empfaengt Cliff-Signale (0x120) und Battery-Shutdown-Signale (0
 
 ```
 Sensor-Knoten (Core 1, sensorTask)
-  ├── CAN 0x120 (Cliff, 20 Hz, 1 Byte: 0x00=OK, 0x01=Cliff)
-  └── CAN 0x141 (Battery Shutdown, Event, 1 Byte: 0x00=OK, 0x01=Shutdown)
+  ├── CAN 0x120 (Cliff, 20 Hz + Aenderung, 1 Byte: 0x00=OK, 0x01=Cliff)
+  └── CAN 0x141 (Battery Shutdown, 1 Hz + Aenderung, 1 Byte: 0x00=OK, 0x01=Shutdown)
         │
         ▼
 Drive-Knoten (Core 1, controlTask, non-blocking receive)
-  → can_cliff_stop / can_battery_stop Flags
+  → Freigabepruefung DriveSafety
   → tv=0, tw=0 (Motoren stoppen)
 ```
 
 **Eigenschaften des Redundanzpfads:**
 
-- **Latenz:** Weniger als 20 ms (ein `controlTask`-Zyklus bei 50 Hz)
+- **Latenz:** Gemessen hoechstens 48 ms bei der Kante und 98 ms bei der Batteriesperre (25.12.2026, aufgebockt; obere Schranken, weil die Motor-PWM nur alle 100 ms gemeldet wird)
+- **Ausfallueberwachung:** Fehlt 0x120 laenger als 200 ms, stoppt der Drive-Knoten (gemessen hoechstens 278 ms). Die Ueberwachung beginnt mit dem ersten empfangenen Kantenstatus
 - **Unabhaengigkeit:** Funktioniert ohne laufenden Pi 5, Docker-Container oder micro-ROS Agent
-- **Nicht-latched:** Der Cliff-Stop folgt dem aktuellen Sensor-Zustand und setzt sich automatisch zurueck
+- **Nicht-latched:** Der Cliff-Stop folgt dem aktuellen Sensor-Zustand; zum Weiterfahren ist ein neuer Fahrbefehl noetig
 - **Non-blocking:** `twai_receive()` mit `pdMS_TO_TICKS(0)` blockiert die PID-Schleife nicht
 - **Redundanz:** Ergaenzt den bestehenden ROS2-Pfad (`/cliff` → `cliff_safety_node` → `/cmd_vel`)
 
@@ -294,7 +294,7 @@ Dieser CAN-Pfad bildet die Rueckfallebene fuer den Fall, dass der Pi 5, der Dock
 
 ROS 2 Jazzy laeuft auf dem Raspberry Pi 5 in einem Docker-Container auf Basis des Images `ros:jazzy-ros-base` (Ubuntu 24.04, arm64; bis 20.12.2026 ROS 2 Humble auf Ubuntu 22.04). Debian Trixie auf dem Host stellt kein natives ROS2-Paket bereit (Trixie ist in REP-2000 nicht als unterstuetzte Plattform fuer ROS 2 Jazzy gelistet), weshalb die Containerisierung zwingend erforderlich ist. Der Container arbeitet im Host-Network-Modus (`network_mode: host`), um DDS-Multicast ohne Netzwerkbruecke zu ermoeglichen. Der privilegierte Modus gewaehrleistet den Zugriff auf serielle Geraete, Audio-Hardware und SocketCAN.
 
-Die Container-Konfiguration in `docker-compose.yml` bindet die seriellen Geraete (`/dev/amr_drive`, `/dev/amr_sensor`, `/dev/ttyUSB0`) sowie das Audio-Device (`/dev/snd`) als Devices ein. Das Quellverzeichnis `ros2_ws/src` mit dem ROS2-Paket `my_bot` wird als Volume im Lese-Schreib-Modus gemountet, die Skripte doppelt (`/amr_scripts` und `/scripts`), damit Symlinks in beiden Kontexten aufgeloest werden. Referenzaufnahmen (rosbag2) liegen ausserhalb des Repos unter `~/amr_bags` und erscheinen im Container unter `/amr_bags`. Benannte Volumes (`ros2_build`, `ros2_install`) cachen die Build-Artefakte.
+Die Container-Konfiguration in `docker-compose.yml` bindet die seriellen Geraete (`/dev/amr_drive`, `/dev/amr_sensor`, `/dev/ttyUSB0`) sowie das Audio-Device (`/dev/snd`) als Devices ein. Das Quellverzeichnis `ros2_ws/src` mit dem ROS2-Paket `my_bot` wird als Volume im Lese-Schreib-Modus gemountet, die Skripte doppelt (`/amr_scripts` und `/scripts`), damit Symlinks in beiden Kontexten aufgeloest werden. Referenzaufnahmen (rosbag2) liegen ausserhalb des Repos unter `~/amr_bags` und erscheinen im Container unter `/amr_bags`. Benannte Volumes (`jazzy_build`, `jazzy_install`, `jazzy_log`) cachen die Build-Artefakte.
 
 Der Convenience-Wrapper `run.sh` verwaltet den Container-Lebenszyklus. Er startet den Container bei Bedarf ueber `docker compose up -d`, legt udev-Symlinks (`/dev/amr_drive`, `/dev/amr_sensor`) im Container an und prueft die Kamera-Bridge bei aktivierter Kamera. Ein Rebuild erfolgt ueber:
 
@@ -312,11 +312,11 @@ Vollstaendige Knotenliste mit allen Parametern: [ros2_system.md](ros2_system.md)
 
 ### 5.3 Topic-Architektur und QoS
 
-Die Topic-Struktur trennt Fahrkommandos, Odometrie, Sensorik und Navigationsdaten. Die MCU-Knoten publizieren ueber micro-ROS: Der Fahrkern sendet Odometrie (`/odom`, 20 Hz, Reliable) und empfaengt Geschwindigkeitsvorgaben (`/cmd_vel`). Die Sensor- und Sicherheitsbasis publiziert IMU (`/imu`, 50 Hz Soll), Batterie (`/battery`, 2 Hz), Ultraschall (`/range/front`, 10 Hz) und Cliff-Status (`/cliff`, 20 Hz, Best-Effort).
+Die Topic-Struktur trennt Fahrkommandos, Odometrie, Sensorik und Navigationsdaten. Die MCU-Knoten publizieren ueber micro-ROS: Der Fahrkern sendet Odometrie (`/odom`, 20 Hz, Reliable) und empfaengt Geschwindigkeitsvorgaben (`/cmd_vel`). Die Sensor- und Sicherheitsbasis publiziert IMU (`/imu`, 50 Hz Soll), Batterie (`/battery`, 2 Hz), Batteriesperre (`/battery_shutdown`, 2 Hz), Ultraschall (`/range/front`, 10 Hz) und Cliff-Status (`/cliff`, 20 Hz).
 
-Auf Pi-5-Seite liefert der RPLidar-Knoten Laserscandaten (`/scan`, 7,0 Hz). Der Cliff-Safety-Knoten empfaengt `/nav_cmd_vel` und `/dashboard_cmd_vel` und leitet sie gefiltert an `/cmd_vel` weiter. Die Vision-Pipeline publiziert Erkennungen (`/vision/detections`, 5 Hz) und semantische Beschreibungen (`/vision/semantics`).
+Auf Pi-5-Seite liefert der RPLidar-Knoten Laserscandaten (`/scan`, etwa 7,5 Hz). Der Cliff-Safety-Knoten empfaengt `/nav_cmd_vel` und `/dashboard_cmd_vel` und leitet sie gefiltert an `/cmd_vel` weiter. Die Vision-Pipeline publiziert Erkennungen (`/vision/detections`, 5 Hz) und semantische Beschreibungen (`/vision/semantics`).
 
-Die QoS-Konfiguration folgt den Einschraenkungen von XRCE-DDS: Die maximale MTU betraegt 512 Bytes. Nachrichten oberhalb dieser Grenze — insbesondere `/odom` (ca. 725 Bytes) und `/imu` (ca. 550 Bytes) — erfordern Reliable-QoS mit Fragmentierung bis 2048 Bytes. Kleine Nachrichten wie `/cliff` verwenden Best-Effort-QoS. Auf Subscriber-Seite muss die QoS-Policy uebereinstimmen, andernfalls gehen Nachrichten verloren.
+Die QoS-Konfiguration folgt den Einschraenkungen von XRCE-DDS: Die maximale MTU betraegt 512 Bytes. Nachrichten oberhalb dieser Grenze — insbesondere `/odom` (ca. 725 Bytes) und `/imu` (ca. 550 Bytes) — erfordern Reliable-QoS mit Fragmentierung bis 2048 Bytes. Alle MCU-Publisher senden Reliable, auch kleine Nachrichten wie `/cliff`. Der Cliff-Safety-Knoten abonniert `/cliff` und `/range/front` mit Best-Effort, weil die CAN-Bridge `/cliff` als Best-Effort publiziert; ein Reliable-Abo erhielte davon nichts.
 
 Vollstaendige Topic-Tabelle: [ros2_system.md](ros2_system.md)
 
@@ -346,7 +346,7 @@ Der SLAM-Knoten abonniert `/scan` und `/tf` und publiziert die Belegungskarte au
 
 ### 6.2 Nav2 (NavFn, Regulated Pure Pursuit)
 
-Die Navigation erfolgt in zwei Schritten. Zuerst erzeugt `slam_toolbox` die Belegungskarte, lokalisiert den Roboter darin und publiziert die Transformation `map` → `odom`. Danach berechnet NavFn mit 10 Hz einen globalen Pfad, waehrend Regulated Pure Pursuit mit 20 Hz die lokale Bahnverfolgung bei maximal 0,15 m/s ausfuehrt. AMCL (Adaptive Monte Carlo Localization) ist in `nav2_params.yaml` parametriert, wird aber nicht gestartet, weil `full_stack.launch.py` von Nav2 nur `navigation_launch.py` einbindet.
+Die Navigation erfolgt in zwei Schritten. Zuerst erzeugt `slam_toolbox` die Belegungskarte, lokalisiert den Roboter darin und publiziert die Transformation `map` → `odom`. Danach berechnet NavFn mit 10 Hz einen globalen Pfad, waehrend Regulated Pure Pursuit mit 20 Hz die lokale Bahnverfolgung bei maximal 0,15 m/s ausfuehrt. Karte und Position liefert allein `slam_toolbox`; die Navigation braucht deshalb eingeschaltetes SLAM. Gestartet wird Nav2 ueber die eigene `nav2_navigation.launch.py`.
 
 Der Goal Checker akzeptiert den Zielpunkt bei einer Positionstoleranz von 3 cm (0,03 m) und einer Yaw-Toleranz von 0,05 rad (2,9 Grad). Die Nav2-Parameter liegen in `config/nav2_params.yaml`.
 
@@ -420,7 +420,7 @@ Ein Klick auf die SLAM-Karte in der Benutzeroberflaeche sendet ein `nav_goal` pe
 
 ### 8.1 Hybride Vision-Pipeline (Hailo-8L + Gemini)
 
-Die Vision-Pipeline ueberbrueckt eine Kompatibilitaetsluecke: Der host-seitig installierte NPU-Treiber (`hailort`) ist an die Python-3.13-Umgebung von Raspberry Pi OS Trixie gebunden und laesst sich nicht in den Docker-Container (Python 3.10) uebertragen. Die Loesung ist eine UDP-Bruecke innerhalb von localhost. Der Hailo-8L verbraucht typisch 1,5 W (maximal 6,6 W am PCIe-Bus).
+Die Vision-Pipeline ueberbrueckt eine Kompatibilitaetsluecke: Der host-seitig installierte NPU-Treiber (`hailort`) ist an die Python-3.13-Umgebung von Raspberry Pi OS Trixie gebunden und laesst sich nicht in den Docker-Container (Python 3.12) uebertragen. Die Loesung ist eine UDP-Bruecke innerhalb von localhost. Der Hailo-8L verbraucht typisch 1,5 W (maximal 6,6 W am PCIe-Bus).
 
 Die verwendeten Netzwerkports sind:
 
@@ -468,20 +468,20 @@ Der Knoten `respeaker_doa_node` pollt Direction-of-Arrival und Voice Activity De
 
 ### 9.1 Gestaffelte Sicherheitsebenen
 
-Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen.
+Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen. Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, die der Ebenen 5 und 6 vom Maerz 2026 (Firmware 4.0.0 und 3.0.0, ROS 2 Humble).
 
 | Ebene | Mechanismus | Ausloeser | Latenz | Abhaengigkeit |
 |---|---|---|---|---|
-| 1 | MCU Failsafe-Timer | Kein `/cmd_vel` > 500 ms | < 520 ms | Keine (lokal auf Fahrkern) |
-| 2 | Batterie-Unterspannung | < 9,5 V (Hysterese +0,3 V) | Sofort | Sensor- und Sicherheitsbasis, INA260 |
-| 3 | CAN-Notstopp | Cliff (0x120) oder Battery-Shutdown (0x141) | < 20 ms | CAN-Bus, kein Pi 5 noetig |
-| 4 | Inter-Core-Watchdog | 50 Zyklen (~1 s) ohne Core-0-Heartbeat | ~1 s | Lokal auf Fahrkern |
-| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` ODER `/range/front` < 100 mm | ~50 ms | Pi 5, Docker, micro-ROS |
-| 6 | Dashboard Deadman-Timer | Kein Heartbeat > 300 ms | 300 ms | Netzwerk, Browser |
+| 1 | MCU Failsafe-Timer | Kein `/cmd_vel` > 500 ms | gemessen ≤ 521 ms | Keine (lokal auf Fahrkern) |
+| 2 | Batterie-Unterspannung | < 9,5 V (Hysterese +0,3 V), Messfehler oder kein Batteriestatus fuer 1500 ms | gemessen ≤ 98 ms (Unterspannung) | Sensor- und Sicherheitsbasis, INA260 |
+| 3 | CAN-Notstopp | Cliff (0x120), Battery-Shutdown (0x141) oder 0x120 fehlt laenger als 200 ms | gemessen ≤ 48 ms (Cliff), ≤ 278 ms (Ausfall) | CAN-Bus, kein Pi 5 noetig |
+| 4 | Inter-Core-Watchdog | 50 Durchlaeufe von `loop()` ohne Fortschritt auf Core 1 | nicht gemessen | Lokal auf Fahrkern |
+| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` ODER `/range/front` < 100 mm ODER Sensorwert aelter als 0,5 s (beides nur Vorwaertsfahrt) | gemessen 2,0 ms auf dem Pi 5 von `/cliff` bis Nullbefehl | Pi 5, Docker, micro-ROS |
+| 6 | Dashboard Deadman-Timer | Kein Heartbeat > 300 ms | gemessen 251,6 ms | Netzwerk, Browser |
 
 Zusaetzliche MCU-Schutzmechanismen ergaenzen die gestaffelten Ebenen:
 
-- **Hard-Stop:** Bei Zielgeschwindigkeit nahe Null (|tv| < 0,01) umgeht das System die PID-Rampe und erzeugt sofortigen Stillstand (< 20 ms).
+- **Hard-Stop:** Bei Zielgeschwindigkeit nahe Null (|tv| < 0,01 und |tw| < 0,01) umgeht das System die PID-Rampe und setzt die PWM im naechsten 10-ms-Takt auf 0.
 - **PID-Stillstandserkennung:** Bei Sollwert nahe Null wird der PID-Regler umgangen und die PWM direkt auf 0 gesetzt.
 - **Beschleunigungsrampe:** Die maximale Beschleunigung ist auf 5,0 rad/s^2 begrenzt, um unkontrollierte Beschleunigungsvorgaenge zu verhindern.
 
@@ -489,11 +489,11 @@ Die Ebenen sind redundant ausgelegt: Faellt Ebene B (Pi 5, Docker, ROS2) vollsta
 
 ### 9.2 Cliff-Safety-Multiplexer
 
-Der Knoten `cliff_safety_node` fungiert als Befehlsmultiplexer zwischen Navigation, Dashboard-Steuerung und Fahrkern. Im Normalbetrieb leitet er Twist-Nachrichten von `/nav_cmd_vel` und `/dashboard_cmd_vel` an `/cmd_vel` weiter. Bei Cliff-Erkennung (`/cliff` = true) oder Unterschreitung der Ultraschall-Distanz von 100 mm blockiert der Multiplexer alle Fahrbefehle und erzeugt einen harten Stopp (v = 0 m/s, w = 0 rad/s) mit 20 Hz. Die Freigabe erfolgt erst bei einer Distanz ueber 140 mm (Hysterese). Ein einmaliger Audio-Alarm (`cliff_alarm`) wird bei Blockierung ausgeloest.
+Der Knoten `cliff_safety_node` fungiert als Befehlsmultiplexer zwischen Navigation, Dashboard-Steuerung und Fahrkern. Im Normalbetrieb leitet er Twist-Nachrichten von `/nav_cmd_vel` und `/dashboard_cmd_vel` an `/cmd_vel` weiter. Bei Cliff-Erkennung (`/cliff` = true) oder Not-Halt (`/emergency_stop`) blockiert der Multiplexer alle Fahrbefehle und sendet mit 20 Hz einen Stopp (v = 0 m/s, w = 0 rad/s). Bei einer Ultraschall-Distanz unter 100 mm sperrt er nur die Vorwaertsfahrt, die Freigabe folgt erst ueber 140 mm (Hysterese). Ebenso sperrt er die Vorwaertsfahrt, wenn `/cliff` oder `/range/front` aelter als 0,5 s ist oder noch nie eintraf; Rueckwaertsfahrt und Drehung bleiben moeglich. Eine Kante loest einmalig einen Audio-Alarm (`cliff_alarm`) aus.
 
-Der CAN-Bus liefert parallel ein redundantes Cliff-Signal direkt vom Sensor-Knoten an den Fahrkern. Der Sensor-Knoten sendet den Cliff-Status auf CAN-ID 0x120 (20 Hz, 1 Byte: 0x00=OK, 0x01=Cliff) und das Batterie-Shutdown-Signal auf CAN-ID 0x141 (Event, 1 Byte). Der Fahrkern empfaengt diese Frames nicht blockierend in seinem Core-1-Task und setzt die Motoren bei positivem Signal direkt auf Null. Die Reaktionszeit des CAN-Pfads betraegt weniger als 20 ms (ein `controlTask`-Zyklus bei 50 Hz). Dieser Pfad funktioniert ohne laufenden Pi 5, Docker-Container oder micro-ROS-Agent.
+Der CAN-Bus liefert parallel ein redundantes Cliff-Signal direkt vom Sensor-Knoten an den Fahrkern. Der Sensor-Knoten sendet den Cliff-Status auf CAN-ID 0x120 (20 Hz und bei Aenderung, 1 Byte: 0x00=OK, 0x01=Cliff) und das Batterie-Shutdown-Signal auf CAN-ID 0x141 (1 Hz und bei Aenderung, 1 Byte). Der Fahrkern empfaengt diese Frames nicht blockierend in seinem Core-1-Task und setzt die Motoren bei positivem Signal direkt auf Null. Die Reaktionszeit des CAN-Pfads betraegt gemessen hoechstens 48 ms (Abschnitt 4.3). Dieser Pfad funktioniert ohne laufenden Pi 5, Docker-Container oder micro-ROS-Agent.
 
-Die Konsequenz aus beiden Pfaden (ROS2 und CAN) ist eine lueckenlose Sicherheitslogik, die gegenueber Navigation und manueller Bedienung strikt uebergeordnet bleibt.
+Beide Pfade (ROS2 und CAN) haben Vorrang vor Navigation und manueller Bedienung.
 
 ### 9.3 Deadman-Timer und Dashboard-Sicherheit
 

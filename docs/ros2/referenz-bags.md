@@ -1,13 +1,13 @@
 ---
 title: Referenzaufnahmen
-description: Referenzaufnahmen (rosbag2) fuer die Entwicklung der Winner-Kette ohne Roboter, Szenen, Topicliste, Pruefung mit bag_check und Grenzen der Zeitstempel.
+description: Referenzaufnahmen (rosbag2) fuer Entwicklung und Pruefung ohne Roboter, Szenen, Topicliste, Pruefung mit bag_check und Grenzen der Zeitstempel.
 ---
 
 # Referenzaufnahmen (rosbag2)
 
 ## Zweck
 
-Ab K7 wird die Winner-Funktionskette gegen Aufzeichnungen entwickelt, ohne dass der Roboter laeuft. Dafuer gibt es einen festen Satz Referenzaufnahmen. Die Topicliste bleibt gleich, damit spaetere Wiederholungen Vorher-Nachher-Vergleiche erlauben. Jede Aufnahme wird mit `bag_check` maschinell geprueft.
+Referenzaufnahmen erlauben Entwicklung und Pruefung, ohne dass der Roboter laeuft. Dafuer gibt es einen festen Satz Szenen. Die Topicliste bleibt gleich, damit spaetere Wiederholungen Vorher-Nachher-Vergleiche erlauben. Jede Aufnahme wird mit `bag_check` maschinell geprueft.
 
 Grundlage sind der Auftrag K7-V (`transfer/auftrag-k7v.md`) und der Phase-0-Bericht (`docs/plan/bericht-k7v-phase0.md`).
 
@@ -99,16 +99,16 @@ ros2 bag play /amr_bags/<JJJJMMTT_HHMM>_<szene> --clock
 ```
 
 !!! warning "Nie im Pi-Container abspielen"
-    Der Pi-Container `amr_ros2` laeuft im Host-Netz mit `ROS_DOMAIN_ID=0`. Ein dort abgespieltes `/cmd_vel` erreicht den Fahrkern; `/nav_cmd_vel` und `/dashboard_cmd_vel` werden im laufenden Stack auf `/cmd_vel` weitergeleitet. Der dev-Container ist dagegen durch Bridge-Netz, `ROS_DOMAIN_ID=42` und `ROS_LOCALHOST_ONLY=1` isoliert.
+    Der Pi-Container `amr_ros2` laeuft im Host-Netz mit `ROS_DOMAIN_ID=0`. Ein dort abgespieltes `/cmd_vel` erreicht den Fahrkern; `/nav_cmd_vel` und `/dashboard_cmd_vel` werden im laufenden Stack auf `/cmd_vel` weitergeleitet. Der dev-Container ist dagegen durch Bridge-Netz, `ROS_DOMAIN_ID=42` und `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` isoliert.
 
 ## Grenzen der Zeitstempel
 
 Die folgenden Punkte stammen aus dem Phase-0-Bericht K7-V, Abschnitte c bis e, mit Messung vom 2026-10-08.
 
-- **Drei Zeitbasen:** Pi-Uhr (`/scan`, map->odom), MCU-Zeit des Fahrkerns (`/odom`, odom->base_link) und MCU-Zeit der Sensor- und Sicherheitsbasis (`/imu`, `/range/front`, `/battery`). Die MCU-Zeit wird einmal beim Boot mit dem micro-ROS-Agenten synchronisiert, ein Re-Sync fehlt. Die gemessene Drift lag bei etwa 15 bis 20 ppm, die MCU lief vor.
+- **Drei Zeitbasen:** Pi-Uhr (`/scan`, map->odom), MCU-Zeit des Fahrkerns (`/odom`, odom->base_link) und MCU-Zeit der Sensor- und Sicherheitsbasis (`/imu`, `/range/front`, `/battery`). Die Knoten gleichen die MCU-Zeit beim Start und seit 20.12.2026 alle 10 s mit dem micro-ROS-Agenten ab; der Versatz blieb ueber 24 min zwischen -4 und -7 ms. Aufnahmen von frueher enthalten eine Drift von etwa 15 bis 20 ppm, die MCU lief vor.
 - **Publizierzeit statt Messzeit:** Die MCU-Knoten stempeln beim Publizieren, nicht bei der Messung. Das Messalter steckt deshalb nicht im Stempelabstand.
 - **`/scan`:** Der Stempel markiert den Beginn des Umlaufs; beim Empfang ist ein Scan etwa 135 ms alt.
 - **map->odom:** Die Kante ist um etwa 0,3 s in die Zukunft datiert (`transform_timeout`).
-- **odom->base_link:** Der TF traegt bereits die MCU-Zeit aus `/odom` (Korrektur zu B-V3). Fuer K7 offen ist die Zeitbasis selbst: periodischer Re-Sync oder Stempelung auf der Pi-Seite.
+- **odom->base_link:** Der TF traegt bereits die MCU-Zeit aus `/odom` (Korrektur zu B-V3).
 - **Detektionen:** `capture_time` ist die Entnahme im Runner und eine Obergrenze des Bildzeitpunkts, keine Sensorzeit (B-V7, siehe [Vision-Pipeline](../vision_pipeline.md#detektions-json)).
 - **Aufnahmezeit:** Sie ist der Empfang beim Recorder (Systemuhr des Pi), keine Sensorzeit.

@@ -198,12 +198,14 @@ Karte speichern:
 
 ### 4.2 Navigationsmodus
 
-Dieser Modus nutzt eine vorhandene Karte fuer autonome Zielanfahrt.
+Dieser Modus faehrt Ziele autonom an. Die Karte entsteht dabei laufend durch SLAM, deshalb muss SLAM eingeschaltet bleiben (Standard).
 
 ```bash
 cd amr/docker/
-./run.sh ros2 launch my_bot full_stack.launch.py use_slam:=False
+./run.sh ros2 launch my_bot full_stack.launch.py
 ```
+
+Mit `use_slam:=False` fehlen Nav2 Karte und Position.
 
 Zielpunkte koennen ueber RViz2 mit `2D Nav Goal`, per Kartenklick in der Benutzeroberflaeche oder programmatisch gesetzt werden. Der Regulated-Pure-Pursuit-Controller begrenzt die Fahrgeschwindigkeit auf maximal 0,15 m/s (autonom) bzw. 0,4 m/s (Joystick).
 
@@ -255,14 +257,14 @@ Das Beenden mit `Ctrl+C` stoppt die Kommandouebertragung. Der Failsafe stoppt di
 
 ### 4.5 CAN-Bus-Redundanz aktivieren
 
-Der regulaere Datenfluss zwischen Sensorik und dem Host-Rechner erfolgt ueber micro-ROS via UART. Zur Entlastung der seriellen Verbindung und fuer eine hardwarenahe Signalfuehrung laesst sich die CAN-to-ROS2-Bridge aktivieren:
+Der regulaere Datenfluss zwischen Sensorik und dem Host-Rechner erfolgt ueber micro-ROS via UART. Beide Knoten senden ihre Daten parallel auf dem CAN-Bus. Die CAN-to-ROS2-Bridge macht sie auf dem Pi 5 verfuegbar:
 
 ```bash
 cd amr/docker/
 ./run.sh ros2 launch my_bot full_stack.launch.py use_can:=True
 ```
 
-Bei aktiviertem Launch-Argument `use_can` publiziert der Sensor-Knoten die Topics `/imu`, `/cliff`, `/range/front` und `/battery` direkt ueber den CAN-Bus (1 Mbit/s). Der Knoten `can_bridge_node` empfaengt diese via SocketCAN und speist sie in den ROS2-Graphen ein, wodurch der Overhead des XRCE-DDS umgangen wird.
+Bei aktiviertem Launch-Argument `use_can` empfaengt der Knoten `can_bridge_node` die Frames des Sensor-Knotens via SocketCAN (1 Mbit/s) und publiziert `/imu`, `/cliff`, `/range/front`, `/battery` und `/battery_shutdown`. Die micro-ROS-Verbindung publiziert dieselben Topics weiter. Fuer Messungen nur eine der beiden Quellen aktiv lassen, sonst ist die Herkunft der Werte nicht erkennbar.
 
 CAN-Status pruefen:
 
@@ -421,7 +423,7 @@ Eine Sprachschnittstelle darf keine direkte Motoransteuerung ausloesen. Zulaessi
 Die Stromversorgung basiert auf einem 3S1P-Li-Ion-Akkupack. Der Sensor-Knoten ueberwacht die Packspannung (nicht die einzelnen Zellen) kontinuierlich ueber den INA260-Sensor.
 
 * **Betriebsgrenzen:** Die maximale Ladespannung betraegt 12,60 V.
-* **Sicherheitsabschaltung (Motor-Shutdown):** Faellt die Spannung unter den Schwellenwert von 9,5 V, stoppt der Drive-Knoten die Motorversorgung automatisch ueber das Topic `/battery_shutdown`, um unkontrolliertes Fahrverhalten zu verhindern.
+* **Sicherheitsabschaltung (Motor-Shutdown):** Faellt die Spannung unter den Schwellenwert von 9,5 V, schaltet der Sensor-Knoten die Servos ab und meldet die Sperre ueber `/battery_shutdown` und CAN 0x141. Der Drive-Knoten setzt daraufhin die Motor-PWM auf 0. Beides trennt keine Versorgung. Frei wird der Antrieb erst nach drei Messungen ueber 9,8 V und mit einem neuen Fahrbefehl.
 * **Kein BMS und kein automatischer System-Shutdown:** Unterhalb der Motorabschaltung trennt nichts den Akku; Pi 5, Wandler und Motortreiber entladen die Zellen weiter bis zur Tiefentladung. Der Wandler des Pi 5 schaltet erst unter 8 V ab, ohne den Pi 5 herunterzufahren. Nach der Motorabschaltung den Pi 5 daher von Hand herunterfahren, den Hauptschalter ausschalten und den Akku laden; auch nach jedem Betrieb den Hauptschalter ausschalten. Die Benutzeroberflaeche zeigt die Packspannung unter 10,5 V gelb und unter 9,5 V rot.
 * **Ueberwachung:** Die aktuelle Akkuspannung wird mit 2 Hz auf dem Topic `/battery` publiziert.
 
@@ -548,13 +550,13 @@ Pruefschritte:
 
 ### 10.6 IMU-Rate faellt unter 50 Hz
 
-Moegliche Ursache: I2C-Bus-Contention auf dem Sensor-Knoten durch blockierende Lesezugriffe anderer Peripheriebausteine (Ist-Rate: 30 bis 35 Hz).
+Der Sensor-Knoten publiziert `/imu` mit 50 Hz; gemessen sind 48,9 Hz (25.12.2026, Firmware 3.2.0). Mit Firmware 3.0.0 waren es 30 bis 40 Hz.
 
 ```bash
 ./run.sh exec ros2 topic hz /imu
 ```
 
-Faellt die Rate dauerhaft unter 25 Hz, muessen die Publikationsraten der anderen I2C-Teilnehmer in `config_sensors.h` reduziert oder die I2C-Taktung (400 kHz) hardwareseitig ueberprueft werden.
+Liegt die Rate dauerhaft unter 45 Hz, zuerst die Firmware-Version pruefen, dann die I2C-Fehlerzaehler im CAN-Heartbeat 0x1F0 (`candump can0,1F0:7FF`) und die I2C-Verkabelung. Setzt das Topic ganz aus, den Sensor-Knoten zuruecksetzen (`docs/serial_port_management.md`).
 
 ### 10.7 Port-Konflikte bei Neustart
 
@@ -596,7 +598,7 @@ Fehlt ein Topic, den Sensor-Knoten zuruecksetzen (`docs/serial_port_management.m
 | Vollstaendigen Stack starten | `./run.sh ros2 launch my_bot full_stack.launch.py use_sensors:=True use_dashboard:=True use_vision:=True use_audio:=True` |
 | Headless starten | `./run.sh ros2 launch my_bot full_stack.launch.py use_rviz:=False use_sensors:=True use_dashboard:=True use_vision:=True use_audio:=True` |
 | Nur Lokalisierung und Kartierung | `./run.sh ros2 launch my_bot full_stack.launch.py use_nav:=false` |
-| Nur Navigation (ohne SLAM) | `./run.sh ros2 launch my_bot full_stack.launch.py use_slam:=False` |
+| Navigation (mit SLAM, ohne RViz2) | `./run.sh ros2 launch my_bot full_stack.launch.py` |
 | CAN-Bus aktivieren | `./run.sh ros2 launch my_bot full_stack.launch.py use_can:=True` |
 | Sprachschnittstelle aktivieren | `./run.sh ros2 launch my_bot full_stack.launch.py use_respeaker:=True` |
 | Karte speichern | `./run.sh exec ros2 run nav2_map_server map_saver_cli -f /ros2_ws/my_map` |

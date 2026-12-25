@@ -79,25 +79,23 @@ Pfad 3: Sollwert-Timeout in der Firmware (ohne Pi 5)
 
 Die uebrigen CAN-Frames (Odometrie, Encoder, Motor-PWM, IMU, Batterie, Heartbeats) sind Telemetrie. `can_bridge_node` stellt sie bei `use_can:=True` parallel zu micro-ROS als ROS-2-Topics bereit und leitet `/servo_cmd` als CAN 0x150 an den Sensor-Knoten weiter.
 
-Ein CAN-Fahrbefehlspfad mit Arbitrierung (micro-ROS → CAN → Firmware-Stopp) existiert noch nicht. Er ist fuer Ausbaupaket K5 geplant (SIA-11, offener Punkt OP-08 in `docs/anforderungsliste-L1.md`).
-
 ## Dual-Core-Architektur (Kfz: ECU-Partitionierung)
 
 Beide ESP32-S3 verwenden auf Core 1 einen **Grundtakt von 100 Hz (10 ms)**.
-Auf Core 0 läuft micro-ROS unabhängig davon. Die Angaben sind Sollwerte.
+Auf Core 0 laeuft micro-ROS unabhaengig davon. Die Angaben sind Sollwerte.
 
 | Aufgabe | Drive-Knoten | Sensor-Knoten |
 |---|---|---|
 | 100 Hz | CAN-Empfang, Fahrfreigabe, Stopp | Kante, CAN, MPU6050 |
-| 50 Hz | Encoderfenster, PID, Rampe, Odometrie-Berechnung | Servo-Rampe und PCA9685 mit Rücklesen, IMU-Ausgabe |
+| 50 Hz | Encoderfenster, PID, Rampe, Odometrie-Berechnung | Servo-Rampe und PCA9685 mit Ruecklesen, IMU-Ausgabe |
 | 20 Hz | Odometrie-Ausgabe | INA260, Kantenausgabe |
 | 10 Hz | Encoder- und Motor-Telemetrie | Ultraschall |
-| 2 Hz | Empfang des Batteriestatus über ROS | Batterieausgabe |
+| 2 Hz | Empfang des Batteriestatus ueber ROS | Batterieausgabe |
 | 1 Hz | Heartbeat | Heartbeat und CAN 0x141 |
 
-Änderungen an Kante und Batteriesperre gehen zusätzlich sofort auf den CAN-Bus.
+Aenderungen an Kante und Batteriesperre gehen zusaetzlich sofort auf den CAN-Bus.
 Die [FreeRTOS-Dokumentation](docs/firmware/freertos.md) beschreibt den einzelnen
-I²C-Task, die Start- und Abschaltbedingungen und die Prüfungen ohne Hardware.
+I²C-Task, die Start- und Abschaltbedingungen und die Pruefungen ohne Hardware.
 
 ## Hardware
 
@@ -123,6 +121,8 @@ Raddurchmesser: 65,67 mm · Spurbreite: 178,0 mm · PID: Kp=0,4 Ki=0,1 Kd=0,0
 
 ## Validierungsergebnisse (Kfz: Pruefstandergebnisse)
 
+Fahrversuche und Phasentests vom Maerz 2026, CAN-Baseline vom 02.09.2026, jeweils mit ROS 2 Humble und Firmware 4.0.0/3.0.0. Mit dem aktuellen Stand (Jazzy, Firmware 4.2.0/3.2.0) sind sie nicht wiederholt:
+
 | Messung                  | Ergebnis                                 | Kfz-Pendant            | Status |
 |--------------------------|------------------------------------------|------------------------|--------|
 | PID-Regelfrequenz        | 50 Hz, Jitter < 2 ms                     | ECU-Zykluszeit         | PASS   |
@@ -139,7 +139,7 @@ Raddurchmesser: 65,67 mm · Spurbreite: 178,0 mm · PID: Kp=0,4 Ki=0,1 Kd=0,0
 
 Messprotokolle: `planung/messprotokoll_phase*.md`, Regressionsschwellen: `planung/baseline_k0_referenzwerte.md`.
 
-Stoppfaelle der 100-Hz-Firmware (25.12.2026, aufgebockt mit drehenden Raedern, Zeit bis Motor-PWM 0):
+Stoppfaelle mit dem aktuellen Stand (ROS 2 Jazzy, Firmware 4.2.0/3.2.0, 25.12.2026, aufgebockt mit drehenden Raedern, Zeit bis Motor-PWM 0):
 
 | Ausloeser                               | Gemessen (hoechster Wert) | Grenze im Test | Status |
 |-----------------------------------------|---------------------------|----------------|--------|
@@ -152,29 +152,30 @@ Stoppfaelle der 100-Hz-Firmware (25.12.2026, aufgebockt mit drehenden Raedern, Z
 Ablauf und Protokoll: `planung/testanleitung_pr1_100hz.md`.
 
 - Die Cliff-Latenz misst auf dem Pi 5 vom Empfang von `/cliff` bis zum Null-Sollwert auf `/cmd_vel`, nicht bis zum Motorstillstand.
-- Die Stoppzeiten sind obere Schranken, weil der Fahrkern die Motor-PWM nur alle 100 ms meldet. Fahrversuche auf dem Boden stehen mit dieser Firmware aus.
-- Offener Befund: Der CAN-Controller MCP2515 am Pi 5 verliert Frames im Burst (Empfangsueberlauf, bis 27 % auf 0x200 in `validation/P-CAN2/`). Vorgesehen ist der Tausch auf MCP2518FD in K3.
+- Die Stoppzeiten sind obere Schranken, weil der Fahrkern die Motor-PWM nur alle 100 ms meldet. Der Wert fuer das Ende des Fahrbefehls entstand mit der direkten Vorversion der Firmware (`6b39d14`). Fahrversuche auf dem Boden stehen mit dieser Firmware aus.
+- Offener Befund: Der CAN-Controller MCP2515 am Pi 5 verliert Frames im Burst (Empfangsueberlauf, bis 27 % auf 0x200 in `validation/P-CAN2/`).
 
 ## Architekturvergleich AMR vs. Kfz
 
 | Architekturprinzip        | AMR (Option C)                             | Kfz (SAE L3+)                        |
 |---------------------------|--------------------------------------------|--------------------------------------|
 | Redundante Kommunikation  | UART (micro-ROS) + CAN (Telemetrie, Stopp) | CAN + CAN FD + Ethernet + FlexRay    |
-| Gestaffelte Sicherheit    | 7 Ebenen, CAN-Notstopp ohne Pi 5           | ASIL A–D (ISO 26262), Safety-MCU     |
+| Gestaffelte Sicherheit    | 6 Ebenen, CAN-Notstopp ohne Pi 5           | ASIL A–D (ISO 26262), Safety-MCU     |
 | Compute-Schichttrennung   | MCU (Echtzeit) + Pi 5 (KI/Nav)             | Zone-ECU + Central Compute + GPU/NPU |
 | Deterministische Regelung | FreeRTOS Dual-Core, 50 Hz PID              | AUTOSAR Classic (OSEK/VDX), 1–10 ms  |
 
-**Systematische Luecken zum Kfz:** Kein ASIL-Nachweis (ISO 26262), kein Fail-operational (nur Fail-safe), kein CAN-Fahrbefehlspfad (geplant K5), keine Zugangskontrolle fuer Benutzeroberflaeche und ROS-2-Kommunikation, keine Radar-Fusion (nur Ultraschall+LiDAR+Kamera), kein AUTOSAR-konformes BSW, keine HW-Diversitaet (2x gleiche MCU), keine V2X-Kommunikation.
+**Systematische Luecken zum Kfz:** Kein ASIL-Nachweis (ISO 26262), kein Fail-operational (nur Fail-safe), kein CAN-Fahrbefehlspfad, keine Zugangskontrolle fuer Benutzeroberflaeche und ROS-2-Kommunikation, keine Radar-Fusion (nur Ultraschall+LiDAR+Kamera), kein AUTOSAR-konformes BSW, keine HW-Diversitaet (2x gleiche MCU), keine V2X-Kommunikation.
 
-## Projektstand und Ausbau
+## Projektstand
 
-Die Validierungsphasen 1 bis 5 sind abgeschlossen. Seit September 2026 wird der AMR nach `docs/plan/phasenplan-v2.md` in den Paketen K0 bis K10 zu einer Kfz-nahen Steuergeraetearchitektur mit Winner-Funktionskette ausgebaut:
+Stand 25.12.2026. Versionen und Testnachweise im Einzelnen: `docs/reference/hardware-software.md`.
 
-- **K0 und K1:** Baseline und Zielarchitektur sind abgeschlossen (`planung/baseline_k0_referenzwerte.md`, `docs/architecture/zielarchitektur.md`).
-- **K2:** Die CAN-Signaldatenbank `hardware/can-bus/amr_vehicle.dbc` ist die Single Source of Truth und wird per CI geprueft.
-- **K7-V:** Entwicklungsumgebung ohne Roboter und Werkzeuge fuer Referenzaufnahmen (rosbag2) liegen vor (`docs/ros2/referenz-bags.md`).
-- **Firmware:** Beide Knoten laufen seit 25.12.2026 mit 100-Hz-Grundtakt, geprueften I2C-Zugriffen und Unterspannungssperre (Pull Request #1, `docs/firmware/freertos.md`). Der Servofehler des Sensor-Knotens ist seit 24.12.2026 behoben.
-- **Naechste Schritte:** K3 bis K6 machen CAN zum Runtime-Pfad, K7 bis K10 bauen die Winner-Kette bis zur Radar-ECU auf.
+- **Hardware:** verbaut wie in der Tabelle oben, ohne BMS.
+- **ROS 2:** Jazzy im Container seit 20.12.2026 (Nav2 1.3.14, SLAM Toolbox 2.8.5).
+- **Firmware:** Drive-Knoten 4.2.0 und Sensor-Knoten 3.2.0, geflasht am 25.12.2026: 100-Hz-Grundtakt, gepruefte I2C-Zugriffe, Unterspannungssperre (`docs/firmware/freertos.md`). Aufgebockt abgenommen.
+- **CAN:** Telemetrie und Stopp ueber CAN laufen. Die Signaldatenbank `hardware/can-bus/amr_vehicle.dbc` wird per CI geprueft.
+- **Referenzaufnahmen:** Entwicklungsumgebung ohne Roboter und `bag_check` liegen vor (`docs/ros2/referenz-bags.md`).
+- **Nicht wiederholt mit dem aktuellen Stand:** Fahrversuche auf dem Boden, Navigation, Docking.
 
 ## Sicherheitshinweise
 
@@ -311,7 +312,7 @@ amr-projekt/
 │   └── scripts/                    Validierung, Runtime-Knoten, Host-Werkzeuge
 ├── dashboard/                      Kombiinstrument (React/Vite/TypeScript)
 ├── docs/                           MkDocs-Quellen, Architektur, Anforderungen
-│   └── plan/                       Phasenplan K0–K10, Arbeitsplaene, Berichte
+│   └── plan/                       Planungsunterlagen und Berichte (nicht auf der Website)
 ├── hardware/                       Spezifikationen, Akku, CAN-Bus mit DBC
 ├── planung/                        Roadmap, Testanleitungen, Messprotokolle
 ├── projektarbeit/                  Projektarbeit (Markdown + LaTeX)
@@ -361,9 +362,8 @@ Die uebrige Validierung erfolgt experimentell ueber ROS-2-Testknoten auf dem Pi 
 | Dokument                                | Inhalt                                          |
 |-----------------------------------------|-------------------------------------------------|
 | `docs/architecture.md`                  | Systemarchitektur, Dreischicht-Modell           |
-| `docs/architecture/zielarchitektur.md`  | Zielarchitektur fuer den Ausbau K0–K10          |
+| `docs/reference/hardware-software.md`   | Ist-Stand: Hardware, Versionen, Testnachweise   |
 | `docs/anforderungsliste-L1.md`          | Anforderungen nach VDI 2206 mit Kfz-Analogie    |
-| `docs/plan/phasenplan-v2.md`            | Phasenplan in zwei Makrozyklen                  |
 | `docs/ros2_system.md`                   | Topics, TF-Baum, QoS-Konfiguration              |
 | `docs/ros2/referenz-bags.md`            | Referenzaufnahmen (rosbag2) und `bag_check`     |
 | `docs/firmware.md`                      | MCU-Firmware, Dual-Core, micro-ROS              |

@@ -95,7 +95,8 @@ clang-format --dry-run --Werror \
     amr/mcu_firmware/drive_node/src/*.cpp \
     amr/mcu_firmware/drive_node/include/*.hpp \
     amr/mcu_firmware/sensor_node/src/*.cpp \
-    amr/mcu_firmware/sensor_node/include/*.hpp
+    amr/mcu_firmware/sensor_node/include/*.hpp \
+    amr/mcu_firmware/common/*.hpp
 
 # TypeScript (Dashboard), Unterschale haelt das Arbeitsverzeichnis im Projektstamm
 (cd dashboard && npx tsc --noEmit)

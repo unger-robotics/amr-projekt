@@ -8,7 +8,7 @@ description: >-
 
 ## Zweck
 
-Zentrale Ablage fachlich relevanter Parameter. Alle Werte stammen aus `config_drive.h` (v4.1.0) und `config_sensors.h` (v3.1.0).
+Zentrale Ablage fachlich relevanter Parameter. Alle Werte stammen aus `config_drive.h` (v4.2.0) und `config_sensors.h` (v3.2.0).
 
 ## Kinematik (amr::kinematics)
 
@@ -61,7 +61,8 @@ Encoder: Hall-Encoder JGA25-370 (11 CPR, Uebersetzung 1:34).
 | CAN-Kanten-Timeout ab erstem Empfang | 200 ms |
 | Odometrie-Publish | 20 Hz (50 ms) |
 | Failsafe-Timeout | 500 ms |
-| Watchdog-Limit | 50 Zyklen |
+| Zeitabgleich mit dem Agenten | alle 10 s, Zeitgrenze 10 ms (beide Knoten) |
+| Watchdog-Limit | 50 Durchlaeufe von `loop()`, keine feste Zeitbasis |
 
 ### Sensor-Knoten
 
@@ -75,7 +76,7 @@ Encoder: Hall-Encoder JGA25-370 (11 CPR, Uebersetzung 1:34).
 | Sperre bei Messalter | ab 150 ms |
 | Batterie-Publish | 2 Hz (500 ms) |
 | US-Timeout | 20.000 µs (~3.4 m) |
-| Watchdog-Limit | 50 Zyklen |
+| Watchdog-Limit | 50 Durchlaeufe von `loop()`, nur LED-Anzeige |
 
 ## I2C-Bus (amr::i2c, nur Sensor-Knoten)
 
@@ -85,7 +86,7 @@ Encoder: Hall-Encoder JGA25-370 (11 CPR, Uebersetzung 1:34).
 | PCA9685 | 0x41 | Servo-PWM (Loetbruecke A0) |
 | MPU6050 | 0x68 | IMU (AD0=GND) |
 
-Bus-Frequenz: 400 kHz (Fast-mode). Nach dem Start verwendet nur `busTask` den I²C-Bus. Das Zeitlimit pro Transfer beträgt 3 ms.
+Bus-Frequenz: 400 kHz (Fast-mode). Nach dem Start verwendet nur `busTask` den I2C-Bus. Das Zeitlimit pro Transfer betraegt 3 ms.
 
 ## IMU-Parameter (amr::imu)
 
@@ -103,10 +104,10 @@ Akkupack: Samsung INR18650-35E 3S1P (NCA, 11.1 V / 3.35 Ah).
 | Parameter | Wert |
 |---|---|
 | Motor-Abschaltung | < 9.5 V |
-| Hysterese | 0,3 V, Freigabe nach drei frischen Messungen über 9,8 V |
+| Hysterese | 0,3 V, Freigabe nach drei frischen Messungen ueber 9,8 V |
 | Voll geladen | 12.60 V |
 | Hoechster gueltiger Messwert, darueber Sperre | 13.0 V |
-| Rechenwert für 0 % Ladezustand, keine Abschaltung | 7.5 V |
+| Rechenwert fuer 0 % Ladezustand, keine Abschaltung | 7.5 V |
 | Nennkapazitaet | 3.35 Ah |
 
 ### INA260-Register (amr::ina260)
@@ -114,7 +115,7 @@ Akkupack: Samsung INR18650-35E 3S1P (NCA, 11.1 V / 3.35 Ah).
 | Parameter | Wert |
 |---|---|
 | Config-Register | 0x6527 |
-| Alert-Register, unabhängig von der Software-Sperre | 8000 Schritte × 1,25 mV = 10 V |
+| Alert-Register, unabhaengig von der Software-Sperre | 8000 Schritte × 1,25 mV = 10 V |
 | Strom-LSB | 1.25 mA |
 | Spannungs-LSB | 1.25 mV |
 | Leistungs-LSB | 10.0 mW |
@@ -132,11 +133,11 @@ Ansteuerung ueber PCA9685 (I2C-PWM-Treiber).
 | Tilt-Schwenkbereich (kalibriert) | 80-135° (Offset +1°) |
 | PWM-Ticks (min/max) | 123 / 492 |
 | PCA-Prescale | 121 |
-| Rampe | 2.0 °/Schritt |
+| Rampe | 2.0° je 20 ms (100°/s); ueber `/hardware_cmd` (`y` = 1 bis 10) 25 bis 250°/s |
 
 ## CAN-Bus (amr::can)
 
-Bitrate: 1 Mbit/s (ISO 11898), Transceiver: SN65HVD230, TX-Timeout: 10 ms (Drive-Knoten) / 3 ms (Sensor-Knoten).
+Bitrate: 1 Mbit/s (ISO 11898), Transceiver: SN65HVD230, TX-Timeout: 0 ms (beide Knoten; ein voller Sendepuffer blockiert die Tasks nicht).
 
 Drive-Knoten CAN-IDs: 0x200-0x2FF. Sensor-Knoten CAN-IDs: 0x110-0x1F0. Heartbeat-Periode: 1000 ms (beide Knoten).
 

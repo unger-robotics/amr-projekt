@@ -17,10 +17,10 @@ Die MCU-Firmware laeuft auf zwei Seeed Studio XIAO ESP32-S3 (Dual-Core Xtensa LX
 
 ## Dual-Core-Pattern (FreeRTOS)
 
-Core 0 führt micro-ROS und die LED-Anzeige aus. Core 1 übernimmt CAN und die
+Core 0 fuehrt micro-ROS und die LED-Anzeige aus. Core 1 uebernimmt CAN und die
 zeitkritischen Aufgaben im 10-ms-Raster. Auf dem Sensor-Knoten ist `busTask`
-nach dem Start allein für I²C zuständig. `sensorTask` prüft mit höherer Priorität
-Kante und Alter der Batteriespannung. Auf dem Drive-Knoten prüft `controlTask`
+nach dem Start allein fuer I²C zustaendig. `sensorTask` prueft mit hoeherer Prioritaet
+Kante und Alter der Batteriespannung. Auf dem Drive-Knoten prueft `controlTask`
 die Freigabe vor jeder Ausgabe und regelt jeden zweiten Takt.
 
 ## Zeitstempel und Zeitabgleich
@@ -34,16 +34,21 @@ Die Knoten stempeln `/odom`, `/imu`, `/range/front` und `/battery` beim Publizie
 - `robot_hal.hpp` — Motorsteuerung (Cytron MDD3A), PWM (LEDC), Encoder-ISR (Quadratur)
 - `pid_controller.hpp` — PID-Regler mit Anti-Windup (Kp=0,4, Ki=0,1, Kd=0,0)
 - `diff_drive_kinematics.hpp` — Inverskinematik (v, w) → (v_l, v_r), Odometrie-Integration
+- `drive_safety.hpp` — Freigabepruefung vor jeder Ausgabe (Kante, Batterie, Zeitgrenzen)
 
 **Sensor-Knoten** (I2C-Bus 400 kHz: MPU6050 0x68, INA260 0x40, PCA9685 0x41 via A0-Loetbruecke):
 
-- `mpu6050.hpp` — 6-Achsen IMU, Komplementaerfilter (alpha=0,98)
+- `mpu6050.hpp` — 6-Achsen IMU, Komplementaerfilter (alpha ≈ 0,98995 je 10 ms, entspricht 0,98 je 20 ms)
 - `range_sensor.hpp` — HC-SR04 Ultraschall, ISR-basiert (nicht-blockierend)
 - `cliff_sensor.hpp` — MH-B IR Cliff-Sensor, GPIO-Poll
 - `ina260.hpp` — Batterieueberwachung (Spannung, Strom, Leistung)
 - `pca9685.hpp` — 16-Kanal PWM Servo-Controller, Pan/Tilt
+- `i2c_bus.hpp`, `sensor_bus.hpp` — gepruefte I2C-Transfers, Ablauf im `busTask`, Batteriesperre
+- `stop_event.hpp` — Stoppmeldungen, die bis zum Versand erhalten bleiben
 
-Beide Knoten: `twai_can.hpp` — CAN 2.0B Sender (TWAI, 1 Mbit/s). Drive-Knoten IDs 0x200–0x2FF, Sensor-Knoten IDs 0x110–0x1F0.
+Beide Knoten: `twai_can.hpp` — CAN 2.0B senden und empfangen (TWAI, 1 Mbit/s), Wiederanlauf nach bus-off. Der Drive-Knoten sendet 0x200–0x2FF und empfaengt 0x120 und 0x141, der Sensor-Knoten sendet 0x110–0x1F0 und empfaengt 0x150.
+
+Gemeinsame Header in `amr/mcu_firmware/common/`: `node_health.hpp` (Neustartgrund), `ros_topics.hpp` (QoS und Zeitgrenzen), `usb_transport.hpp` (USB-Sendeweg) und `xrce_heartbeat.hpp` (Rueckfrage beim Agenten).
 
 ## Build-Einschraenkungen
 
@@ -79,7 +84,8 @@ clang-format --dry-run --Werror \
     amr/mcu_firmware/drive_node/src/*.cpp \
     amr/mcu_firmware/drive_node/include/*.hpp \
     amr/mcu_firmware/sensor_node/src/*.cpp \
-    amr/mcu_firmware/sensor_node/include/*.hpp
+    amr/mcu_firmware/sensor_node/include/*.hpp \
+    amr/mcu_firmware/common/*.hpp
 ```
 
 ---

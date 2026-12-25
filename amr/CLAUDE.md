@@ -98,7 +98,7 @@ Das Symlink-Pattern erfordert vier Schritte:
 
 ```
 [Drive-Node ESP32-S3]  <-- micro-ROS/UART 921600 (/dev/amr_drive) -->  [Raspberry Pi 5 (Docker)]
-  50 Hz PID, Odometrie, LED                                             Navigation, SLAM, Vision
+  100-Hz-Takt, PID 50 Hz, LED                                           Navigation, SLAM, Vision
   Kein I2C                                                              Nav2, SLAM Toolbox
 
 [Sensor-Node ESP32-S3] <-- micro-ROS/UART 921600 (/dev/amr_sensor) --> Benutzeroberflaeche, Hailo-8L AI
@@ -113,16 +113,16 @@ Das Symlink-Pattern erfordert vier Schritte:
 
 Beide Nodes (Drive + Sensor) nutzen dasselbe Dual-Core-Pattern:
 
-- **Core 0** (`loop()`): micro-ROS Executor (Publisher/Subscriber), Servo-I2C Polling 10 Hz mit 3x Retry (nur Sensor-Node)
-- **Core 1** (FreeRTOS Task): Echtzeit-Datenerfassung + CAN-Bus-Sends (Drive: 50 Hz PID + Encoder + CAN, Sensor: 50 Hz IMU + 10/20 Hz Ultraschall/Cliff + 2 Hz Batterie + CAN)
+- **Core 0** (`loop()`): micro-ROS Executor (Publisher/Subscriber), LED-Anzeige
+- **Core 1** (FreeRTOS-Tasks, Grundtakt 100 Hz): Drive `controlTask` (CAN und Freigabe 100 Hz, Encoder und PID 50 Hz), Sensor `sensorTask` (Kante, Ultraschall, CAN) und `busTask` (I2C). Raten und Sperren: `docs/firmware/freertos.md`
 - CAN-Sends laufen in Core 1, damit sie unabhaengig vom micro-ROS Agent funktionieren (`setup()` blockiert bis Agent verbunden)
-- I2C-Aufteilung Sensor-Node: Reads (IMU, INA260) auf Core 1, Writes (PCA9685 Servo) auf Core 0
-- Zwei Mutexe: `mutex` (SharedData), `i2c_mutex` (alle I2C-Zugriffe MPU6050/INA260/PCA9685, 5 ms Timeout, nur Sensor-Node)
-- **Kritisch:** Kein I2C in Subscriber-Callbacks! Deferred-Pattern verwenden (Callback → RAM struct → loop() → I2C)
+- I2C im Sensor-Node: Nach dem Start greift nur `busTask` auf den Bus zu, lesend und schreibend; Zeitgrenze 3 ms je Transfer, kein Mutex
+- Austausch zwischen den Kernen: Kopien unter dem Spinlock `mux`, keine I/O im Lock
+- **Kritisch:** Kein I2C in Subscriber-Callbacks! Deferred-Pattern verwenden (Callback → RAM-Struct → `busTask` → I2C)
 
 ### ROS2 Stack (pi5/ros2_ws/src/my_bot/)
 
-Launch-File `full_stack.launch.py` orchestriert: micro_ros_agent → odom_to_tf → rplidar_node → slam_toolbox → Nav2 → RViz2. Optional: v4l2_camera_node, dashboard_bridge, hailo_udp_receiver_node, gemini_semantic_node, can_bridge_node, respeaker_doa_node, voice_command_node. Cliff-Safety-Multiplexer (`cliff_safety_node`, default an) blockiert Vorwaertsfahrt bei Cliff oder Ultraschall < 100 mm (Rueckwaerts und Drehung bleiben bei Ultraschall-Hindernis erlaubt; bei Cliff/E-Stop wird alles blockiert). CAN-Bridge (`can_bridge_node`, `use_can:=True`) ist bidirektional: RX publiziert Sensor-Topics via SocketCAN (select-basiert), TX leitet `/servo_cmd` als CAN 0x150 an den Sensor-Node weiter (Servo-Redundanzpfad). Audio-Feedback-Knoten (`audio_feedback_node`, optional) spielt WAV-Dateien via aplay/MAX98357A I2S-Verstaerker. TTS-Speak-Knoten (`tts_speak_node`, `use_tts:=True`) spricht Gemini-Semantik via gTTS Cloud-Synthese ueber den Lautsprecher (Deutsch, Rate-Limiting 10 s). ReSpeaker-DoA-Knoten (`respeaker_doa_node`, `use_respeaker:=True`) publiziert Sprachrichtung und VAD auf `/doa` und `/is_voice`. Voice-Command-Knoten (`voice_command_node`, `use_voice:=True`) implementiert Stufe 2 Sprachsteuerung mit Dual-STT: Gemini Audio-STT (Cloud, primaer, `use_gemini_stt:=True`) liefert Transkript + Intent in einem API-Call; faster-whisper (lokal, Offline-Fallback) mit Regex-Intent-Parser. Einheitlicher Audio-Loop: ein `arecord`-Prozess bedient Wake-Word-Modus (stumm, openwakeword) und VAD-Modus (Mikrofon an, RMS-Energie). Publiziert `/voice/command` + `/voice/text`.
+Launch-File `full_stack.launch.py` orchestriert: micro_ros_agent → odom_to_tf → rplidar_node → slam_toolbox → Nav2 → RViz2. Optional: v4l2_camera_node, dashboard_bridge, hailo_udp_receiver_node, gemini_semantic_node, can_bridge_node, respeaker_doa_node, voice_command_node. Cliff-Safety-Multiplexer (`cliff_safety_node`, default an) blockiert alle Fahrbefehle bei Cliff oder E-Stop, nur die Vorwaertsfahrt bei Ultraschall < 100 mm oder wenn `/cliff` bzw. `/range/front` aelter als 0,5 s ist. CAN-Bridge (`can_bridge_node`, `use_can:=True`) ist bidirektional: RX publiziert Sensor-Topics via SocketCAN (select-basiert), TX leitet `/servo_cmd` als CAN 0x150 an den Sensor-Node weiter (Servo-Redundanzpfad). Audio-Feedback-Knoten (`audio_feedback_node`, optional) spielt WAV-Dateien via aplay/MAX98357A I2S-Verstaerker. TTS-Speak-Knoten (`tts_speak_node`, `use_tts:=True`) spricht Gemini-Semantik via gTTS Cloud-Synthese ueber den Lautsprecher (Deutsch, Rate-Limiting 10 s). ReSpeaker-DoA-Knoten (`respeaker_doa_node`, `use_respeaker:=True`) publiziert Sprachrichtung und VAD auf `/sound_direction`, `/doa/filtered`, `/doa/quadrant` und `/is_voice`. Voice-Command-Knoten (`voice_command_node`, `use_voice:=True`) implementiert Stufe 2 Sprachsteuerung mit Dual-STT: Gemini Audio-STT (Cloud, primaer, `use_gemini_stt:=True`) liefert Transkript + Intent in einem API-Call; faster-whisper (lokal, Offline-Fallback) mit Regex-Intent-Parser. Einheitlicher Audio-Loop: ein `arecord`-Prozess bedient Wake-Word-Modus (stumm, openwakeword) und VAD-Modus (Mikrofon an, RMS-Energie). Publiziert `/voice/command` + `/voice/text`.
 
 TF-Baum: `map → odom` (slam_toolbox, `use_slam`) `→ base_link` (odom_to_tf) `→ laser (180° Yaw) / camera_link (optional) / ultrasonic_link (optional)`
 
@@ -145,14 +145,14 @@ UDP-Bruecke noetig weil hailort nur mit Host-Python 3.13 kompatibel, ROS2-Contai
 
 Jeder Node hat seine eigene Config im lokalen `include/`-Ordner (eingebunden via `-I include`):
 
-- `mcu_firmware/drive_node/include/config_drive.h` (v4.1.0): Antrieb, PID, Kinematik, LED — Namespaces `amr::pid::`, `amr::pwm::`, `amr::kinematics::`, `amr::timing::` (kein I2C, keine Batterie/Servo/IMU)
-- `mcu_firmware/sensor_node/include/config_sensors.h` (v3.1.0): Ultraschall-Timing, Cliff, Sensorphysik, IMU, Batterie, Servo, I2C — Namespaces `amr::sensor::`, `amr::imu::`, `amr::battery::`, `amr::servo::`, `amr::i2c::`, `amr::ina260::`
+- `mcu_firmware/drive_node/include/config_drive.h` (v4.2.0): Antrieb, PID, Kinematik, LED — Namespaces `amr::pid::`, `amr::pwm::`, `amr::kinematics::`, `amr::timing::` (kein I2C, keine Batterie/Servo/IMU)
+- `mcu_firmware/sensor_node/include/config_sensors.h` (v3.2.0): Ultraschall-Timing, Cliff, Sensorphysik, IMU, Batterie, Servo, I2C — Namespaces `amr::sensor::`, `amr::imu::`, `amr::battery::`, `amr::servo::`, `amr::i2c::`, `amr::ina260::`
 
 Beide Configs verwenden `inline constexpr` in `amr::`-Namespaces mit `static_assert` Compile-Time-Validierung.
 
-## Keine automatisierten Tests
+## Tests
 
-Validierung erfolgt experimentell ueber ROS2-Nodes auf dem Pi 5 (V-Modell-Phasenplan). Ergebnisse als JSON, aggregiert mit `scripts/validation_report.py`.
+Automatisiert sind nur die Host-Tests ohne Hardware (`tests/` im Projektstamm: CAN-DBC, `bag_check`, Sicherheitslogik, Firmware-Module). Die uebrige Validierung erfolgt experimentell ueber ROS2-Nodes auf dem Pi 5 (V-Modell-Phasenplan). Ergebnisse als JSON, aggregiert mit `scripts/validation_report.py`.
 
 ## micro-ROS Constraints
 

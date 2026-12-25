@@ -22,7 +22,7 @@ Alle Knoten werden ueber `full_stack.launch.py` orchestriert. Optionale Knoten s
 
 | Knoten | Paket | Executable | Aktivierung | Beschreibung |
 |---|---|---|---|---|
-| `rplidar_node` | `rplidar_ros` | `rplidar_node` | immer | RPLidar A1, `/dev/ttyUSB0`, 115200 Baud |
+| `rplidar_node` | `rplidar_ros` | `rplidar_composition` | immer | RPLidar A1, `/dev/ttyUSB0`, 115200 Baud |
 | `laser_tf_publisher` | `tf2_ros` | `static_transform_publisher` | immer | Statischer TF `base_link` → `laser` (180 Grad Yaw) |
 | `micro_ros_agent_drive` | `micro_ros_agent` | `micro_ros_agent` | immer | Serial-Bridge zum Drive-Node (`/dev/amr_drive`), 921600 Baud |
 | `micro_ros_agent_sensor` | `micro_ros_agent` | `micro_ros_agent` | `use_sensors` | Serial-Bridge zum Sensor-Node (`/dev/amr_sensor`), 921600 Baud |
@@ -54,10 +54,10 @@ Alle Knoten werden ueber `full_stack.launch.py` orchestriert. Optionale Knoten s
 | Topic | Typ | Rate | QoS | Publisher / Subscriber | Beschreibung |
 |---|---|---|---|---|---|
 | `/odom` | `nav_msgs/Odometry` | 20 Hz | Reliable | Drive-Node (Pub) | Radodometrie, ~725 Bytes, Reliable wg. XRCE-DDS MTU |
-| `/imu` | `sensor_msgs/Imu` | 50 Hz (Soll), ~30–35 Hz (Ist) | Reliable | Sensor-Node (Pub) | MPU6050 Beschleunigung + Gyroskop |
+| `/imu` | `sensor_msgs/Imu` | 50 Hz (gemessen 48,9 Hz) | Reliable | Sensor-Node (Pub) | MPU6050 Beschleunigung + Gyroskop |
 | `/battery` | `sensor_msgs/BatteryState` | 2 Hz | Reliable | Sensor-Node (Pub) | INA260 Spannung, Strom, Leistung |
-| `/battery_shutdown` | `std_msgs/Bool` | Event | Reliable | Sensor-Node (Pub) | Unterspannungs-Notaus (< 9.5 V) |
-| `/range/front` | `sensor_msgs/Range` | 10 Hz (Soll), ~8–9 Hz (Ist) | Reliable | Sensor-Node (Pub) | HC-SR04 Ultraschall, frame: `ultrasonic_link` |
+| `/battery_shutdown` | `std_msgs/Bool` | 2 Hz + Aenderung | Reliable | Sensor-Node (Pub), Drive-Node (Sub) | Batteriesperre: < 9.5 V, Messfehler oder Messung aelter als 150 ms |
+| `/range/front` | `sensor_msgs/Range` | 10 Hz | Reliable | Sensor-Node (Pub) | HC-SR04 Ultraschall, frame: `ultrasonic_link` |
 | `/cliff` | `std_msgs/Bool` | 20 Hz | Reliable | Sensor-Node (Pub) | MH-B IR Cliff (true = Abgrund) |
 | `/cmd_vel` | `geometry_msgs/Twist` | — | Reliable | Drive-Node (Sub) | Fahrbefehl (linear.x, angular.z) |
 | `/servo_cmd` | `geometry_msgs/Point` | — | Reliable | Sensor-Node (Sub) | Servo-Winkel (x=Pan, y=Tilt) |
@@ -67,13 +67,19 @@ Alle Knoten werden ueber `full_stack.launch.py` orchestriert. Optionale Knoten s
 
 | Topic | Typ | Rate | QoS | Publisher / Subscriber | Beschreibung |
 |---|---|---|---|---|---|
-| `/scan` | `sensor_msgs/LaserScan` | 7,0 Hz | Sensor | rplidar_node (Pub) | RPLidar A1 Laserscandaten |
-| `/nav_cmd_vel` | `geometry_msgs/Twist` | — | Reliable | Nav2 controller_server (Pub) | Nav2-Fahrbefehl (nur mit Cliff-Safety) |
+| `/scan` | `sensor_msgs/LaserScan` | ~7,5 Hz (nicht einstellbar) | Sensor | rplidar_node (Pub) | RPLidar A1 Laserscandaten |
+| `/nav_cmd_vel` | `geometry_msgs/Twist` | — | Reliable | Nav2 velocity_smoother (Pub) | Nav2-Fahrbefehl (nur mit Cliff-Safety) |
 | `/dashboard_cmd_vel` | `geometry_msgs/Twist` | — | Reliable | dashboard_bridge (Pub) | Dashboard-Joystick (nur mit Cliff-Safety) |
+| `/emergency_stop` | `std_msgs/Bool` | — | Reliable | dashboard_bridge (Pub), cliff_safety_node (Sub) | Not-Halt, sperrt alle Fahrbefehle |
 | `/sound_direction` | `std_msgs/Int32` | 10 Hz | Reliable | respeaker_doa_node (Pub) | Azimut 0–359 Grad |
 | `/is_voice` | `std_msgs/Bool` | 10 Hz | Reliable | respeaker_doa_node (Pub) | Sprache erkannt (VAD) |
+| `/doa/filtered` | `std_msgs/Int32` | — | Reliable | respeaker_doa_node (Pub) | Geglaettete Sprachrichtung in Grad |
+| `/doa/quadrant` | `std_msgs/String` | — | Reliable | respeaker_doa_node (Pub) | Sprachrichtung als Quadrant |
 | `/voice/command` | `std_msgs/String` | event | Reliable | voice_command_node (Pub) | Strukturierter Sprachbefehl (Freitext) |
 | `/voice/text` | `std_msgs/String` | event | Reliable | voice_command_node (Pub) | Rohtranskription |
+| `/voice/mute` | `std_msgs/Bool` | — | Reliable | dashboard_bridge (Pub), voice_command_node (Sub) | Mikrofon stumm |
+| `/tts/speak` | `std_msgs/String` | — | Reliable | dashboard_bridge (Pub), tts_speak_node (Sub) | Text fuer die Sprachausgabe |
+| `/vision/enable` | `std_msgs/Bool` | — | Reliable | dashboard_bridge (Pub), gemini_semantic_node und tts_speak_node (Sub) | AI-Schalter |
 | `/vision/detections` | `std_msgs/String` | ~5 Hz | Reliable | hailo_udp_receiver (Pub) | Hailo-8L YOLOv8 (JSON) |
 | `/vision/semantics` | `std_msgs/String` | — | Reliable | gemini_semantic_node (Pub) | Gemini Szenenbeschreibung (JSON) |
 | `/diagnostics/can` | `diagnostic_msgs/DiagnosticArray` | — | Reliable | can_bridge_node (Pub) | CAN-Bus Diagnostik |
@@ -225,7 +231,7 @@ Mess- und Auswertewerkzeuge: `baseline_snapshot` (K0-Baseline), `bag_check` (Pru
 ### Datenfluss mit Cliff-Safety (Default)
 
 ```
-Nav2 controller_server ──→ /nav_cmd_vel ──→ cliff_safety_node ──→ /cmd_vel ──→ Drive-Node
+Nav2 velocity_smoother ──→ /nav_cmd_vel ──→ cliff_safety_node ──→ /cmd_vel ──→ Drive-Node
 Dashboard Joystick ──→ /dashboard_cmd_vel ──→ cliff_safety_node ──→ /cmd_vel ──→ Drive-Node
 Sensor-Node ──→ /cliff ──→ cliff_safety_node (blockiert bei true)
 Sensor-Node ──→ /range/front ──→ cliff_safety_node (Stopp < 100 mm, Freigabe > 140 mm)
@@ -237,7 +243,8 @@ cliff_safety_node ──→ /audio/play ──→ audio_feedback_node (einmalige
 - Cliff (`/cliff` = true): Blockiert alle Fahrbefehle, sendet Null-Twist (20 Hz)
 - Ultraschall < 100 mm: Blockiert Vorwaertsfahrt, Freigabe > 140 mm (Hysterese)
 - `/cliff` oder `/range/front` aelter als 0,5 s oder noch nie empfangen: Blockiert Vorwaertsfahrt, Rueckwaerts und Drehung bleiben frei. Eine laufende Vorwaertsfahrt endet mit einem Null-Twist. Nach der Rueckkehr der Werte faehrt der Roboter erst mit einem neuen Fahrbefehl weiter
-- Audio-Alarm (`cliff_alarm`) einmalig bei Blockierung
+- `/emergency_stop` = true: Blockiert alle Fahrbefehle wie eine Kante
+- Audio-Alarm (`cliff_alarm`) einmalig je Kante
 
 **Remapping:**
 - `dashboard_bridge`: `/cmd_vel` → `/dashboard_cmd_vel` (bei `use_cliff_safety:=True`)
@@ -279,7 +286,7 @@ UDP-Bruecke noetig weil `hailort` nur mit Host-Python 3.13 kompatibel. Dashboard
 
 ### /cliff: Subscriber-seitig Best-Effort QoS
 
-Der Publisher (Firmware) nutzt Reliable (`rclc_publisher_init_default`). Der Subscriber (`cliff_safety_node`) nutzt Best-Effort, damit er auch bei QoS-Mismatch Nachrichten empfaengt:
+Der Publisher der Firmware nutzt Reliable (`amr::ros::advertise()`), `can_bridge_node` publiziert `/cliff` dagegen als Best-Effort. Der Subscriber (`cliff_safety_node`) nutzt Best-Effort und empfaengt damit beide; ebenso bei `/range/front`:
 
 ```python
 from rclpy.qos import QoSProfile, ReliabilityPolicy

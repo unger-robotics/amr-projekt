@@ -15,7 +15,7 @@ Die Firmware besteht aus zwei getrennten PlatformIO-Projekten. Jeder ESP32-S3 er
 | Eigenschaft | Drive-Knoten | Sensor-Knoten |
 |---|---|---|
 | **Verzeichnis** | `amr/mcu_firmware/drive_node/` | `amr/mcu_firmware/sensor_node/` |
-| **Konfiguration** | `include/config_drive.h` (v4.1.0) | `include/config_sensors.h` (v3.1.0) |
+| **Konfiguration** | `include/config_drive.h` (v4.2.0) | `include/config_sensors.h` (v3.2.0) |
 | **udev-Symlink** | `/dev/amr_drive` | `/dev/amr_sensor` |
 | **Baudrate** | 921600 (micro-ROS UART) | 921600 (micro-ROS UART) |
 | **Funktion** | Motoren, PID, Encoder, Odometrie, LED | IMU, Ultraschall, Cliff, Batterie, Servo |
@@ -51,7 +51,7 @@ Alle MCU-Abos entstehen ueber `amr::ros::subscribeLatest()`: Reliable, Tiefe 1. 
 
 ### Subscriber-Seite (ROS2)
 
-Der `cliff_safety_node` verwendet **Best-Effort** QoS fuer `/cliff`, damit er auch bei QoS-Mismatch Nachrichten empfaengt:
+Der `cliff_safety_node` verwendet **Best-Effort** QoS fuer `/cliff`, damit er auch bei QoS-Mismatch Nachrichten empfaengt (ebenso fuer `/range/front`):
 
 ```python
 from rclpy.qos import QoSProfile, ReliabilityPolicy
@@ -87,5 +87,5 @@ Erster Build pro Knoten: ~15 Min (micro-ROS aus Source). Folgebuilds gecacht.
 - **Typen:** `int32_t`/`uint8_t`/`int16_t` statt `int`/`long`. Encoder-Zaehler: `volatile int32_t`
 - **ISR:** `IRAM_ATTR`, globaler Scope (kein Namespace), volatile Globals
 - **Speicher:** Keine dynamische Allokation zur Laufzeit
-- **I2C in Callbacks:** Verboten. Deferred-Pattern: Callback → RAM-Struct → loop()/sensorTask → I2C
+- **I2C in Callbacks:** Verboten. Deferred-Pattern: Callback → RAM-Struct → `busTask` → I2C
 - **Getrennte Projekte:** Drive-Knoten und Sensor-Knoten werden immer getrennt gebaut, geflasht und betrieben

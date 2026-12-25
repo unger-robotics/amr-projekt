@@ -262,13 +262,14 @@ Nav2 ──► /nav_cmd_vel ──┐
                         ├──► cliff_safety_node ──► /cmd_vel ──► Drive-Knoten
 Dashboard ──► /dashboard_cmd_vel ──┘       │
                                            │
-Sensor-Knoten ──► /cliff (Bool, Best-Effort, 20 Hz) ──┘
+Sensor-Knoten ──► /cliff (Bool, 20 Hz) ───────────────┘
               ──► /range/front (Range, 10 Hz) ──┘
 ```
 
 - Bei `use_cliff_safety:=True` (Standard): `dashboard_bridge` wird per Launch-Remapping von `/cmd_vel` auf `/dashboard_cmd_vel` umgeleitet
 - Bei `use_cliff_safety:=False`: `dashboard_bridge` publiziert direkt auf `/cmd_vel`
-- Cliff-Safety blockiert bei Cliff (`/cliff` = true) ODER Ultraschall < 100 mm (Freigabe > 140 mm, Hysterese)
+- Cliff-Safety blockiert alle Fahrbefehle bei Cliff (`/cliff` = true) oder Not-Halt
+- Nur die Vorwaertsfahrt blockiert sie bei Ultraschall < 100 mm (Freigabe > 140 mm, Hysterese) oder wenn `/cliff` bzw. `/range/front` aelter als 0,5 s ist
 
 ---
 

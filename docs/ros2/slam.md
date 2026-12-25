@@ -48,7 +48,7 @@ Den Roboter langsam manuell durch die Umgebung bewegen (Joystick oder Teleoperat
 
 | Quelle | Topic | Rate | Beschreibung |
 |--------|-------|------|-------------|
-| RPLidar A1 | `/scan` | 7 Hz (konfiguriert; Datenblatt: 5,5 Hz typ.) | 360-Grad-Laserscan |
+| RPLidar A1 | `/scan` | ~7,5 Hz (gemessen 7,4 bis 7,7 Hz) | 360-Grad-Laserscan |
 | Radodometrie | `/odom` | 20 Hz | Drive-Knoten Encoder |
 | TF | `odom` → `base_link` | 20 Hz | `odom_to_tf` Knoten |
 | TF | `base_link` → `laser` | statisch | 180 Grad Yaw-Kompensation |
