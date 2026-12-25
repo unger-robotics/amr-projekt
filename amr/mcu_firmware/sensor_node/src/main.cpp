@@ -12,6 +12,7 @@
 #include "sensor_bus.hpp"
 #include "stop_event.hpp"
 #include "twai_can.hpp"
+#include "usb_transport.hpp"
 #include <algorithm>
 #include <cmath>
 #include <micro_ros_platformio.h>
@@ -313,7 +314,7 @@ void setup() {
     memset(&msg_hardware_in, 0, sizeof(msg_hardware_in));
 
     // micro-ROS Transport NACH I2C-Init setzen (verhindert Bus-Stoerung)
-    set_microros_serial_transports(Serial);
+    amr::usb::begin(Serial);
     allocator = rcl_get_default_allocator();
 
     // Warten auf Host-Verbindung

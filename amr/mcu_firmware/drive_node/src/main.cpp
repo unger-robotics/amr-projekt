@@ -34,6 +34,7 @@
 #include "robot_hal.hpp"
 #include "twai_can.hpp"
 #include "drive_safety.hpp"
+#include "usb_transport.hpp"
 
 // --- Namespace-Aliase ---
 using amr::control::PidController;
@@ -309,7 +310,7 @@ void setup() {
         digitalWrite(amr::hal::pin_led_internal, HIGH);
     }
 
-    set_microros_serial_transports(Serial);
+    amr::usb::begin(Serial);
 
     if (xTaskCreatePinnedToCore(controlTask, "Ctrl", 10000, nullptr, 3, nullptr, 1) != pdPASS)
         abort();

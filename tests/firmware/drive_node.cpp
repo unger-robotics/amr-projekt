@@ -1,5 +1,6 @@
 #include "drive_safety.hpp"
 #include "health_checks.hpp"
+#include "usb_checks.hpp"
 #include <cassert>
 
 using namespace amr;
@@ -49,6 +50,7 @@ int main() {
     check_bus_recovery();
     check_yield();
     check_reset_cause();
+    check_usb();
     bus_off_while_driving();
     heartbeat();
     static_assert(timing::base_period_ms == 10 && timing::control_loop_period_ms == 20);

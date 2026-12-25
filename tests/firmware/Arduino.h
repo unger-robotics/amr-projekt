@@ -1,2 +1,3 @@
 #pragma once
-#include "Wire.h" // virtuelle Uhr: millis(), delay()
+#include "HWCDC.h" // Serial
+#include "Wire.h"  // virtuelle Uhr: millis(), delay()

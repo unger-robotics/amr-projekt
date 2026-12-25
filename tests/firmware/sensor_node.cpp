@@ -1,6 +1,7 @@
 #include "health_checks.hpp"
 #include "sensor_bus.hpp"
 #include "stop_event.hpp"
+#include "usb_checks.hpp"
 #include <cassert>
 
 using namespace amr;
@@ -241,6 +242,7 @@ int main() {
     check_bus_recovery();
     check_yield();
     check_reset_cause();
+    check_usb();
     stop_survives_bus_off();
     heartbeat();
     protection();
