@@ -1,4 +1,4 @@
-# Phasenplan v2.3 – Ausbau nach VDI 2206 in zwei Makrozyklen
+# Phasenplan v2.4 – Ausbau nach VDI 2206 in zwei Makrozyklen
 
 ## Kopfbereich
 
@@ -6,11 +6,11 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Phasenplan (Ausbauplan) nach VDI 2206, zwei Makrozyklen |
-| Version | 2.3 (Entwurf) |
-| Datum | 2026-12-20 |
+| Version | 2.4 (Entwurf) |
+| Datum | 2026-12-25 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Ersetzt | Phasenplan v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
-| Bezugsdokumente | Anforderungsliste L1 v1.0 (2026-03-22), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
+| Ersetzt | Phasenplan v2.3 (2026-12-20), v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
+| Bezugsdokumente | Anforderungsliste L1 v1.3 (2026-12-25), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
 | Projektfragen | PF1 (Echtzeitarchitektur), PF2 (Navigationsgenauigkeit), PF3 (Bedien- und Leitstandsebene, intelligente Interaktion); Zuordnung fuer Makrozyklus 2 offen (D-04) |
 
 ## 1 Ziel und Abgrenzung
@@ -74,6 +74,19 @@ Nicht Teil dieses Dokuments: Ergebnisse von K0 und K1 (unveraendert gueltig), In
 | --- | --- | --- | --- |
 | 1 | Supportende Humble nicht eingeplant | Wartungspaket WP-J (Migration nach Jazzy) als Randbedingung 2.5, vor K3 (E-J2) | Humble-Support endet im Mai 2027, Jazzy im Mai 2029; der Wechsel betrifft Image und Firmware beider Knoten gleichzeitig |
 
+### 1.5 Aenderungen v2.3 → v2.4 (Verzahnung mit dem Leitbuch, 2026-12-25)
+
+Kein Paketinhalt, kein Schwellwert und keine Entscheidung geaendert.
+
+| Nr. | v2.3 | v2.4 | Grund |
+| --- | --- | --- | --- |
+| 1 | A4: Kapitelzuordnung der Funktionskette nicht verifiziert | A4 geschlossen; die Zuordnung Stufe → Kapitel → Paket → Anforderung steht in `docs/plan/verzahnung-leitbuch-winner.md` | Zuordnung an der Fachbibliothek geprueft (VZ-1) |
+| 2 | Widerspruch zur Radaranbindung nicht vermerkt | Offener Punkt in 8.2 mit "ID offen" | D-02 und SA-17 (L1) sehen verschiedene Anbindungen vor (VZ-3) |
+| 3 | D-06 ohne Umfang | D-06 verweist auf VZ-2 | Doppelt belegte Kennungen betreffen auch Makrozyklus 1, ab K3 |
+| 4 | Bezug auf L1 v1.0 | Bezug auf L1 v1.3 | Versionsstand nachgezogen |
+| 5 | MCU-Uhren "nur beim Boot synchronisiert" (Abschnitt 5, K7-V) | Abgleich alle 10 s | Firmware seit 2026-12-20; der eigene Test bleibt offen |
+| 6 | K3: Arbiter twist_mux unter "ROS 2 Humble" | twist_mux unter ROS 2 Jazzy | Seit 2026-12-20 nur noch Jazzy (WP-J); Abschnitt 9 nennt bereits Jazzy |
+
 ## 2 Begriffe, Annahmen, Randbedingungen
 
 ### 2.1 Begriffe
@@ -97,7 +110,7 @@ Nicht Teil dieses Dokuments: Ergebnisse von K0 und K1 (unveraendert gueltig), In
 | A1 | docs/architecture/signalbedarf.md (K1) enthaelt Signalliste, Betriebsmodi und Safety-Regeln, aber keine numerischen Latenz- und Timeout-Vorgaben fuer den CAN-Kommandopfad | Falls vorhanden: Werte aus K1 ersetzen die Vorschlagswerte in Abschnitt 4 |
 | A2 | P-CAN1 = passive CAN-Messung aus K0, P-CAN2 = naechstes Messprotokoll der CAN-Reihe (Plan v1: "P-CAN2 vorbereiten") | Protokoll-IDs anpassen |
 | A3 | Neue Anforderungs- und Testfall-IDs setzen die Reihen der Anforderungsliste L1 fort (FA-18 ff., NFA-13 ff., SA-10 ff., SIA-11 ff., T-09 ff., IT-10 ff., SV-04 ff.). T-09 = can_dbc_check ist aus Plan v1 bekannt und passt in die Reihe | Hat K1 bereits IDs vergeben, gelten die K1-IDs; hier vergebene IDs werden umbenannt (D-06) |
-| A4 | Winner-Funktionskette nach Winner et al., Handbuch Assistiertes und Automatisiertes Fahren, 4. Aufl. 2024. Kapitelzuordnung nicht verifiziert (Volltext lag bei Erstellung nicht vor) | Kapitelangaben beim Exzerpt nachtragen |
+| A4 | Winner-Funktionskette nach Winner et al., Handbuch Assistiertes und Automatisiertes Fahren, 4. Aufl. 2024. **Geschlossen am 2026-12-25:** Kapitelzuordnung geprueft, siehe `docs/plan/verzahnung-leitbuch-winner.md`, Abschnitt 4. Die zwoelfstufige englische Benennung aus Z2 steht so nicht im Handbuch, ihre Herkunft ist offen (VZ-8) | Zuordnung im Verzahnungsdokument berichtigen |
 | A5 | MCP2518FD-Tausch am Pi 5 erfolgt in K3 nach der S-A-Vorher-Messung; Verdrahtung wie bisher an SPI0 | Verschiebt sich der Tausch, verschiebt sich G1 |
 | A6 | Pinbelegung der beiden XIAO wie in 2.4 gezaehlt (Funktionszaehlung aus der Doku; exakte GPIO-Nummern stehen in config_drive.h / config_sensors.h) | Freie Pins auf der Sensor-ECU aendern nichts an D-02 — die Radar-ECU bleibt eigener Knoten |
 
@@ -239,7 +252,7 @@ DBC wird getaggt, sobald T-09 bestanden ist und die S-A-Vorher-Messung im P-CAN2
 | Feld | Inhalt |
 | --- | --- |
 | Eingangsbedingung | G0 bestanden |
-| Liefergegenstand | MCP2518FD-Breakout am Pi 5 an SPI0 (dieselben sieben Leitungen wie der MCP2515; config.txt: dtoverlay=mcp251xfd,spi0-0,interrupt=<GPIO>,oscillator=<Hz vom Modul>; ip link set can0 up type can bitrate 1000000 sample-point 0.8; Terminierungs-Jumper nur am physischen Busende); S-A-Nachher-Messung; Knoten vehicle_can_gateway (Pi 5, SocketCAN → ROS 2) als eigener Prozess mit erhoehter Prioritaet (nice/chrt) fuer die Empfangsrichtung Sensor-ECU; Back-to-Back-Vergleich CAN vs. micro-ROS je Signal; Heartbeat-Ueberwachung 0x1F0/0x2F0 am Pi; Arbiter fuer /cmd_vel (twist_mux, ROS 2 Humble) mit Prioritaeten Sicherheitslogik > Joystick > Nav2 > automatisierte Kette; Pruefung BA-04 mit Raedern am Boden; BA-05 mit der Diagnoseleiter unten eingegrenzt und behoben |
+| Liefergegenstand | MCP2518FD-Breakout am Pi 5 an SPI0 (dieselben sieben Leitungen wie der MCP2515; config.txt: dtoverlay=mcp251xfd,spi0-0,interrupt=<GPIO>,oscillator=<Hz vom Modul>; ip link set can0 up type can bitrate 1000000 sample-point 0.8; Terminierungs-Jumper nur am physischen Busende); S-A-Nachher-Messung; Knoten vehicle_can_gateway (Pi 5, SocketCAN → ROS 2) als eigener Prozess mit erhoehter Prioritaet (nice/chrt) fuer die Empfangsrichtung Sensor-ECU; Back-to-Back-Vergleich CAN vs. micro-ROS je Signal; Heartbeat-Ueberwachung 0x1F0/0x2F0 am Pi; Arbiter fuer /cmd_vel (twist_mux, ROS 2 Jazzy) mit Prioritaeten Sicherheitslogik > Joystick > Nav2 > automatisierte Kette; Pruefung BA-04 mit Raedern am Boden; BA-05 mit der Diagnoseleiter unten eingegrenzt und behoben |
 | Noch nicht | Fahrbefehle ueber CAN; micro-ROS als Sensorpfad abschalten |
 | Ausgangsbedingung | IT-10, IT-11 und IT-09 (erweitert) bestanden; BA-04 geklaert; S-A nachher im P-CAN2 |
 
@@ -339,6 +352,8 @@ MZ2 beginnt nach G0 (Vertrag liegt vor) und laeuft parallel zu K3–K6. Bis zum 
 | Actuators, Vehicle | Fahrkern (PID 50 Hz), Motoren | Bestand | MZ1 |
 | Rueckkopplung | Odometrie 0x200/0x201, IMU 0x130 | Bestand | K3 |
 
+Kapitel und Seiten im Winner-Handbuch sowie die Anforderungen aus L1 je Stufe stehen in `docs/plan/verzahnung-leitbuch-winner.md`, Abschnitt 4.2.
+
 ### K7 – Ketten-Skelett (Anforderungen, Schnittstellen, Durchstich)
 
 K7 ist fuer MZ2, was K1 fuer MZ1 war: linke Seite des V.
@@ -358,7 +373,7 @@ K7 ist fuer MZ2, was K1 fuer MZ1 war: linke Seite des V.
 **Vorbereitung K7-V** (Ergaenzung vom 2026-10-08, `transfer/auftrag-k7v.md`, Berichte in `docs/plan/bericht-k7v-phase0.md` und `docs/plan/bericht-k7v-phase1-4.md`):
 
 - **Stand:** Die Entwicklungsumgebung ohne Roboter (`amr/docker/docker-compose.dev.yml`) ist umgesetzt, ebenso Erfassungszeit `capture_time` und Sequenznummer `seq` im Detektions-JSON sowie die Werkzeuge fuer Referenz-Bags (`record_reference_bags.sh`, `bag_check`). Offen sind noch die Referenz-Bags (a) bis (c) und der Tag `k7v-refbags-v1`.
-- **Offener Punkt fuer K7, Zeitbasis der MCU-Stempel** (Entscheidung, keine Aenderung in K7-V): Der TF odom->base_link traegt bereits die MCU-Zeit aus /odom (Korrektur zu B-V3 des Auftrags). Die MCU-Uhren werden nur beim Boot synchronisiert; gemessen wurde eine Drift von etwa 15 bis 20 ppm. Zu entscheiden ist zwischen periodischem Re-Sync in der Firmware und Stempelung auf der Pi-Seite, jeweils mit eigenem Test.
+- **Offener Punkt fuer K7, Zeitbasis der MCU-Stempel** (Entscheidung, keine Aenderung in K7-V): Der TF odom->base_link traegt bereits die MCU-Zeit aus /odom (Korrektur zu B-V3 des Auftrags). Seit dem 2026-12-20 gleichen beide Knoten ihre Uhr alle 10 s mit dem Agenten ab (`time_sync_period_ms`), davor nur beim Boot; ohne diesen Abgleich wurde eine Drift von etwa 15 bis 20 ppm gemessen. Der eigene Test dazu ist offen. Zu entscheiden ist zwischen periodischem Re-Sync in der Firmware und Stempelung auf der Pi-Seite, jeweils mit eigenem Test.
 - **ID-Vergabe (D-06):** SA-14, FA-22 und T-12 dieses Abschnitts sind in L1 v1.1 (Erweiterung K1) mit anderer Bedeutung vergeben (B-V8). Nach Annahme A3 gelten die L1-IDs; die Umbenennung erfolgt mit D-06.
 
 ### K8a – Perception
@@ -504,16 +519,17 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | D-03 | Ebene der Winner-Kette in der Anforderungsliste | (a) neue Ebene D "Automatisiertes Fahren"; (b) Erweiterung Ebene A und C | K7 | Anforderungsliste, Terminologie-Norm |
 | D-04 | Projektfrage fuer MZ2 | (a) Zuordnung zu PF1–PF3; (b) neue Projektfrage | K7 | Abdeckungstabelle 8.3 der L1 |
 | D-05 | t_timeout CAN-Kommando | (a) 60 ms (3 Ticks); (b) 500 ms wie SIA-04; (c) anderer Wert aus K1 | K4 | SIA-13, T-11 |
-| D-06 | ID-Vergabe | Abgleich der hier vergebenen IDs (FA-18 ff., SA-10 ff., SIA-11 ff., NFA-13 ff., T-09 ff., IT-10 ff., SV-04) mit K1 | Merge | Alle Tabellen |
+| D-06 | ID-Vergabe | Abgleich der hier vergebenen IDs (FA-18 ff., SA-10 ff., SIA-11 ff., NFA-13 ff., T-09 ff., IT-10 ff., SV-04) mit K1. Umfang der doppelt belegten Kennungen: `docs/plan/verzahnung-leitbuch-winner.md`, VZ-2; betrifft auch Makrozyklus 1 und ist daher vor K3 zu klaeren | Merge | Alle Tabellen |
 | D-07 | Schnitt der Kommandoframes | (a) VCU_DRIVE_COMMAND + VCU_SENSOR_COMMAND wie hier; (b) zusaetzlich VCU_HARDWARE_COMMAND fuer LED-PWM und Motor-Limit (heute /hardware_cmd an beide Knoten) | K2 | DBC, SA-11, SA-15 |
 | D-08 | Debug-UART der Radar-ECU an die GPIO-UART des Pi 5 | (a) ja (9/11 Pins); (b) nein, Diagnose nur ueber 0x3F0 | S-B | K10 |
 | D-09 | Ursache BA-05 | (a) blockierender Callback (Gemini synchron); (b) Scheduling/CPU-Last; (c) Browser/WebSocket | Diagnoseleiter in K3 | NFA-15, Behebung in K3 |
+| ID offen | Anbindung des Radars BGT60TR13C: D-02 (8.1) und SA-17 (L1) widersprechen sich (`docs/plan/verzahnung-leitbuch-winner.md`, VZ-3) | (a) Radar-ECU als dritter CAN-Knoten nach D-02; (b) SPI3 am Pi 5 nach SA-17 | vor K7 | SA-17, SA-18, Zielarchitektur, DBC (RADAR_ECU), S-B, K7, K10 |
 
 ## 9 Bezugsdokumente und Quellen
 
 | Kuerzel | Quelle | Verwendung |
 | --- | --- | --- |
-| L1 | Anforderungsliste L1 v1.0, 2026-03-22 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
+| L1 | Anforderungsliste L1 v1.3, 2026-12-25 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
 | COMM | docs/architecture/communication.md | Dual-Path-Bestand, CAN-Notstopp 0x120/0x141, Latenz < 20 ms |
 | K1 | docs/architecture/signalbedarf.md | Signalbedarf, Betriebsmodi, Safety-Regeln (A1) |
 | PLAN-v1 | Ausbauplan K0–K10, Gesamtueberblick nach K0 und K1 | Paketinhalte, Befunde BA-01–BA-04, T-09, P-CAN2 |
@@ -529,7 +545,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | ESP-DSP | Espressif ESP-DSP | FFT-Laufzeitprobe in S-B |
 | FW-DOC | docs/firmware/sensors-actuators.md, docs/robot_parameters.md, docs/systemdokumentation.md | CAN-Frame-Raten des Bestands, I2C-Belegung, Servo-Parameter, Pinzaehlung (A6) |
 | WP-J | docs/plan/arbeitspaket-jazzy-migration.md (2026-12-20) | Supportende Humble, Migrationsplan Jazzy (2.5) |
-| WINNER | Winner et al., Handbuch Assistiertes und Automatisiertes Fahren, 4. Aufl. 2024 | Funktionskette (A4, Kapitel nicht verifiziert) |
+| WINNER | Winner et al., Handbuch Assistiertes und Automatisiertes Fahren, 4. Aufl. 2024 | Funktionskette; Kapitelzuordnung in verzahnung-leitbuch-winner.md (Abb. 20.1, Abb. 46.16) |
 
 Nicht aus Quellen, sondern Vorschlag dieses Dokuments: Schwellwerte mit Kennzeichnung *(Vorschlag)*, die Faustregel 30 % Buslast, die Gate-Struktur G0–G4, die Radar-Konfiguration in S-B, das Objektframe-Layout und die BA-05-Hypothese (D-09).
 
