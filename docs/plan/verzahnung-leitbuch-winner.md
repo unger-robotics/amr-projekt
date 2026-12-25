@@ -76,7 +76,7 @@ Zuordnung der AMR-Unterlagen zu den Ebenen aus Abb. 4.1:
 | Ueber dem V: Nutzen und Risiko, Nutzen im Feld | Projektfragen PF1 bis PF3 und Einsatzszenario in L1; Ziele Z1 und Z2 im Phasenplan | Abschlussbericht (`planung/abschlussbericht.md`), Projektmappe des Weiterbildungsplans |
 | Anforderungsanalyse ↔ Abnahmetest | L1: FA, NFA, SA, SIA mit Schwellwert | Testfaelle der Ebene R3 (System), Fahrversuche; Abschlussprojekt des Weiterbildungsplans zu FA-06 und FA-07 |
 | Systementwurf ↔ Systemtest | Phasenplan v2, `docs/architecture/zielarchitektur.md`, Betriebsmodi (L1 Abschnitt 13), DBC | Testfaelle der Ebene R2 (Integration), Gates G0 bis G4 |
-| Komponentenentwurf ↔ Komponententest | `config_drive.h`, `config_sensors.h`, Schnittstellen je Knoten | Testfaelle der Ebene R1 (Komponente), Host-Tests unter `tests/` (113 bestanden am 25.12.2026) |
+| Komponentenentwurf ↔ Komponententest | `config_drive.h`, `config_sensors.h`, Schnittstellen je Knoten | Testfaelle der Ebene R1 (Komponente), Host-Tests unter `tests/` (121 bestanden am 25.12.2026) |
 | Komponentenentwicklung | Firmware, ROS-2-Knoten, Mac-Labor | — |
 
 Die Ebenen R1 bis R3 stammen aus dem Testfall-Verzeichnis in L1, Abschnitt 8.1. Die Zuordnung der Unterlagen zu den Ebenen ist ein Vorschlag dieses Dokuments.
@@ -185,7 +185,7 @@ Erledigt am 2026-12-25: Dokument nach `docs/plan/` uebernommen, A4 im Phasenplan
 | --- | --- | --- |
 | L1 | Anforderungsliste L1 v1.4, 2026-12-25 (`docs/anforderungsliste-L1.md`) | Kennungen, Status, Schwellwerte, Testebenen R1 bis R3 |
 | PLAN | Phasenplan v2.5, 2026-12-25 (`docs/plan/phasenplan-v2.md`) | Ziele Z1 und Z2, Pakete, Annahmen A3 und A4, Entscheidungen D-02 und D-06 |
-| IST | `docs/reference/hardware-software.md`, 2026-12-25 | Aktueller und frueherer Nachweisstand, 113 Host-Tests (25.12.2026) |
+| IST | `docs/reference/hardware-software.md`, 2026-12-25 | Aktueller und frueherer Nachweisstand, 121 Host-Tests (25.12.2026) |
 | PR1 | `planung/testanleitung_pr1_100hz.md` | Messwerte vom 24. und 25.12.2026 |
 | K7-V | `transfer/auftrag-k7v.md`, `docs/plan/bericht-k7v-phase0.md` | Bezug auf den Lernplan, Befund B-V8, Winner 20.2.5 und 47.3.1 |
 | ZIEL | `docs/architecture/zielarchitektur.md`, `planung/roadmap.md`, `planung/DoD-checkliste-phasen.md` | Radaranbindung ueber SPI3 |

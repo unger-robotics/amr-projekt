@@ -273,7 +273,7 @@ Einmalig einrichten: `python3 -m venv .venv && .venv/bin/pip install -r requirem
 
 ### Tests und Validierung
 
-Automatisierte Tests gibt es nur auf dem Host, ohne Hardware: `.venv/bin/python -m pytest tests/` (CAN-DBC-Pruefung T-09 und `bag_check`). GitHub Actions fuehrt die Host-Tests bei Aenderungen an `hardware/can-bus/`, `scripts/can_*`, `tests/`, `docs/anforderungsliste-L1.md`, `docs/plan/phasenplan-v2.md` oder `docs/plan/verzahnung-leitbuch-winner.md` aus (`.github/workflows/can-dbc-check.yml`); `./scripts/can_generate.sh` erzeugt C-Code und Signalkatalog aus der DBC.
+Automatisierte Tests gibt es nur auf dem Host, ohne Hardware: `.venv/bin/python -m pytest tests/` (CAN-DBC-Pruefung T-09 und `bag_check`). GitHub Actions fuehrt die Host-Tests bei Aenderungen an `hardware/can-bus/`, `scripts/can_*`, `tests/`, `docs/anforderungsliste-L1.md`, `docs/plan/phasenplan-v2.md`, `docs/plan/verzahnung-leitbuch-winner.md` oder an den Zeitkonstanten der Firmware (`config_drive.h`, `ros_topics.hpp`) aus (`.github/workflows/can-dbc-check.yml`); `./scripts/can_generate.sh` erzeugt C-Code und Signalkatalog aus der DBC.
 
 Die uebrige Validierung erfolgt experimentell ueber ROS2-Testknoten auf dem Pi 5 (V-Modell-Phasenplan). Aktorik- und Fahrtests nur nach Freigabe (siehe Freigaberegeln):
 

@@ -7,6 +7,8 @@ on:
     paths:
       - "hardware/can-bus/**"
       - "amr/mcu_firmware/common/can/**"
+      - "amr/mcu_firmware/common/ros_topics.hpp"
+      - "amr/mcu_firmware/drive_node/include/config_drive.h"
       - "amr/scripts/can_e2e.py"
       - "amr/scripts/bag_check.py"
       - "amr/scripts/cliff_safety_node.py"
@@ -23,6 +25,8 @@ on:
     paths:
       - "hardware/can-bus/**"
       - "amr/mcu_firmware/common/can/**"
+      - "amr/mcu_firmware/common/ros_topics.hpp"
+      - "amr/mcu_firmware/drive_node/include/config_drive.h"
       - "amr/scripts/can_e2e.py"
       - "amr/scripts/bag_check.py"
       - "amr/scripts/cliff_safety_node.py"

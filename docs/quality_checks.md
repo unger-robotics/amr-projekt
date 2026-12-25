@@ -117,6 +117,7 @@ Die Tests laufen auf dem Host ohne Hardware (`.venv/bin/python -m pytest tests/`
 | `tests/test_firmware.py` | Treiber und Schutzfunktionen beider ESP32-S3-Knoten (C++) mit virtueller Uhr und nachgebildeten Controllern fuer I2C, CAN und USB |
 | `tests/test_cliff_safety_node.py` | Sperren in `amr/scripts/cliff_safety_node.py`, vor allem veraltete Sensorwerte; `rclpy` durch Attrappen ersetzt |
 | `tests/test_verzahnung.py` | Zuordnung von Leitbuch, Anforderungsliste L1 und Phasenplan: Kennungen, Pfade, Projektstand, Versionen, Buchseiten, Umlaute; je Regel eine Negativprobe. Buchseiten nur mit `AMR_FACHBIBLIOTHEK`, Projektstand nicht in einem flachen Klon |
+| `tests/test_zeitkette.py` | Zeitkette vom letzten Fahrbefehl bis zum Stillstand (L1 Abschnitt 13.5): Timeouts wie in `config_drive.h` und `ros_topics.hpp`, Rechenregel, Schwellwerte von NFA-18, SIA-12 und SIA-17; je Regel eine Negativprobe |
 
 GitHub Actions fuehrt alle Suiten ueber `.github/workflows/can-dbc-check.yml` aus.
 
