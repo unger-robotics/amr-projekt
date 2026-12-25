@@ -123,11 +123,22 @@ Server-Broadcasts und zaehlt pro op-Typ die Haeufigkeit.
 
 ### Testfall 5.3: Deadman-Timer (automatisiert)
 
-**Messprinzip:** WebSocket-Client sendet 3 Sekunden lang cmd_vel + Heartbeat,
-stoppt dann beides abrupt. Der ROS2-Subscriber auf `/cmd_vel` wartet auf
-den ersten Null-Twist (vom Deadman-Timer des dashboard_bridge).
+**Messprinzip:** Zehn Laeufe. Je Lauf sendet der WebSocket-Client 0,5 s lang
+cmd_vel + Heartbeat und stoppt dann beides abrupt; die Verbindung bleibt offen.
+Der ROS2-Subscriber auf `/cmd_vel` wartet auf den ersten Null-Twist (vom
+Deadman-Timer des dashboard_bridge). Die Zeit zaehlt ab dem Senden des letzten
+Lebenszeichens, der groesste Wert der zehn Laeufe entscheidet.
 
-**Akzeptanzkriterium:** Stopp innerhalb 500 ms (300 ms Deadman-Timeout + Verarbeitungspuffer).
+Ein Lauf gilt nicht, wenn vorher kein Fahrbefehl auf `/cmd_vel` ankam oder der
+Null-Twist vor Ablauf von 300 ms kommt; dann stammt der Stopp nicht vom Deadman,
+und der Test ist nicht bestanden.
+
+**Aufbau:** Der Roboter faehrt mit 0,05 m/s, in Test 5.3 zusammen rund 0,5 m,
+in Test 5.1 ebenfalls rund 0,5 m. Aufgebockt oder mit mindestens 1,5 m freier
+Strecke pruefen. Die Freigabe wird je Testlauf eingeholt.
+
+**Akzeptanzkriterium:** Stopp in jedem Lauf innerhalb 500 ms (FA-13). Rechnerisch
+sind es 300 bis 350 ms (300 ms Timeout, 50 ms Pruefraster) zuzueglich Uebertragung.
 
 ### Testfall 5.4: Audio-Feedback (automatisiert + akustische Pruefung)
 

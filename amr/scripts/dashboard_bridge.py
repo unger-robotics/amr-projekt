@@ -72,6 +72,8 @@ MJPEG_PORT = 8082
 TELEMETRY_HZ = 10.0
 SCAN_BROADCAST_HZ = 2.0
 DEADMAN_TIMEOUT_S = 0.3
+# Pruefraster: Der Stopp folgt spaetestens Timeout + Raster nach dem letzten Lebenszeichen
+DEADMAN_CHECK_S = 0.05
 FINAL_STOP_ACK_S = 0.5  # hoechste Wartezeit auf die Bestaetigung des finalen Stopps
 MAX_LINEAR = 0.4  # m/s
 MAX_ANGULAR = 1.0  # rad/s
@@ -1209,6 +1211,7 @@ class DashboardBridge(Node):
         self._offset_calibrated = False
         self.last_cmd_time = 0.0
         self.last_heartbeat_time = 0.0
+        self.deadman_stop_time = None  # letzter Stopp des Deadman, None = nicht ausgeloest
         self.battery_data = None  # dict: voltage, current, power, percentage, runtime_min
         self.battery_ema_current_a = 0.0
         self.battery_ema_initialized = False
@@ -1335,8 +1338,8 @@ class DashboardBridge(Node):
         # --- /emergency_stop Subscriber (Hardware-E-Stop, Phase 2) ---
         self.create_subscription(Bool, "/emergency_stop", self._emergency_stop_cb, 10)
 
-        # --- Deadman-Timer (300 ms) ---
-        self.deadman_timer = self.create_timer(DEADMAN_TIMEOUT_S, self._deadman_cb)
+        # --- Deadman-Timer (Timeout 300 ms, Pruefung alle 50 ms) ---
+        self.deadman_timer = self.create_timer(DEADMAN_CHECK_S, self._deadman_cb)
 
         # --- TLS-Kontext (optional, fuer HTTPS/WSS) ---
         ssl_ctx = _create_ssl_context()
@@ -1697,7 +1700,15 @@ class DashboardBridge(Node):
         # Pruefen ob Steuerbefehle oder Heartbeat empfangen wurden
         # Nur stoppen wenn Dashboard irgendwann verbunden war (Totmannschalter)
         last_activity = max(last_cmd, last_hb)
-        if was_connected and last_activity > 0.0 and (now - last_activity) > DEADMAN_TIMEOUT_S:
+        if not (
+            was_connected and last_activity > 0.0 and (now - last_activity) > DEADMAN_TIMEOUT_S
+        ):
+            self.deadman_stop_time = None
+            return
+        # Sofort stoppen, danach nur alle 300 ms wiederholen: Nullbefehle im Pruefraster wuerden
+        # Nav2-Fahrbefehle auf /cmd_vel verdraengen.
+        if self.deadman_stop_time is None or now - self.deadman_stop_time >= DEADMAN_TIMEOUT_S:
+            self.deadman_stop_time = now
             self.publish_stop()
 
     # --- Publizier-Methoden (thread-safe) ---

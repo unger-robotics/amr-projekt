@@ -66,6 +66,9 @@ except ImportError:
 LATENZ_P95_MAX_MS = 100.0
 LATENZ_AVG_MAX_MS = 50.0
 DEADMAN_STOPP_MAX_MS = 500.0
+DEADMAN_LAEUFE = 10
+DEADMAN_FAHRT_S = 0.5  # Fahrzeit je Lauf
+DEADMAN_TIMEOUT_MS = 300.0  # wie DEADMAN_TIMEOUT_S in dashboard_bridge.py
 NOTAUS_STOPP_MAX_MS = 100.0
 AUDIO_KEYS = ["startup", "nav_start", "nav_reached", "cliff_alarm"]
 PFLICHT_BROADCASTS = {
@@ -273,75 +276,88 @@ async def test_telemetrie_vollstaendigkeit(ws_url, node):
     }
 
 
-async def test_deadman_timer(ws_url, node):
-    """Test 5.3: Deadman-Timer — Stopp nach Heartbeat-Abbruch."""
-    node.get_logger().info("Test 5.3: Deadman-Timer...")
+async def _deadman_lauf(ws, node):
+    """Ein Lauf: fahren, verstummen, Zeit bis zum Null-Twist messen.
 
-    # Queue leeren
+    Die Zeit zaehlt ab dem Senden des letzten Lebenszeichens (Heartbeat). Liefert
+    (Zeit in ms, None) oder (None, Grund), wenn der Lauf nicht gilt.
+    """
+    t_letztes = time.monotonic()
+    t_ende = t_letztes + DEADMAN_FAHRT_S
+    while True:
+        await ws.send(json.dumps({"op": "cmd_vel", "linear_x": CMD_VEL_SPEED, "angular_z": 0.0}))
+        t_letztes = time.monotonic()
+        await ws.send(json.dumps({"op": "heartbeat"}))
+        if t_letztes >= t_ende:
+            break
+        await asyncio.sleep(0.1)
+
+    # Aeltere Nachrichten verwerfen, danach nichts mehr senden
+    letzte = None
     while not node.cmd_vel_queue.empty():
         try:
-            node.cmd_vel_queue.get_nowait()
+            letzte = node.cmd_vel_queue.get_nowait()
         except queue.Empty:
             break
+    if letzte is None or abs(letzte[1]) < 0.001:
+        return None, "kein Fahrbefehl auf /cmd_vel (Vorwaertsfahrt gesperrt?)"
 
+    while time.monotonic() < t_letztes + 2.0:
+        try:
+            t_recv, lin_x, ang_z = node.cmd_vel_queue.get_nowait()
+        except queue.Empty:
+            await asyncio.sleep(0.002)
+            continue
+        if abs(lin_x) < 0.001 and abs(ang_z) < 0.001 and t_recv > t_letztes:
+            stopp_ms = (t_recv - t_letztes) * 1000.0
+            if stopp_ms < DEADMAN_TIMEOUT_MS:
+                return None, f"Stopp nach {stopp_ms:.1f} ms stammt nicht vom Deadman"
+            return stopp_ms, None
+    return None, "kein Stopp-Twist empfangen"
+
+
+async def test_deadman_timer(ws_url, node):
+    """Test 5.3: Deadman-Timer — Stopp nach dem letzten Lebenszeichen, groesster Wert zaehlt."""
+    node.get_logger().info(f"Test 5.3: Deadman-Timer ({DEADMAN_LAEUFE} Laeufe)...")
+
+    gemessen, fehler = [], []
     async with websockets.connect(ws_url) as ws:
-        # 3 s lang cmd_vel + Heartbeat senden
-        t_end_drive = time.monotonic() + 3.0
-        while time.monotonic() < t_end_drive:
-            await ws.send(
-                json.dumps(
-                    {
-                        "op": "cmd_vel",
-                        "linear_x": CMD_VEL_SPEED,
-                        "angular_z": 0.0,
-                    }
-                )
-            )
-            await ws.send(json.dumps({"op": "heartbeat"}))
-            await asyncio.sleep(0.1)
+        for lauf in range(DEADMAN_LAEUFE):
+            stopp_ms, grund = await _deadman_lauf(ws, node)
+            if grund is None:
+                gemessen.append(stopp_ms)
+            else:
+                fehler.append(f"Lauf {lauf + 1}: {grund}")
+            # Pause ungleich dem Pruefraster, damit die Laeufe verschiedene Phasen treffen
+            await asyncio.sleep(0.5 + 0.037 * lauf)
 
-        # Queue leeren — nur ab jetzt zaehlt
-        while not node.cmd_vel_queue.empty():
-            try:
-                node.cmd_vel_queue.get_nowait()
-            except queue.Empty:
-                break
-
-        # Stopp: Nichts mehr senden. Deadman-Timer (300 ms) soll Null-Twist erzeugen
-        t_stop = time.monotonic()
-
-        # Warte auf Null-Twist
-        deadline = t_stop + 2.0
-        stopp_ms = None
-        while time.monotonic() < deadline:
-            try:
-                t_recv, lin_x, ang_z = node.cmd_vel_queue.get(timeout=0.01)
-                if abs(lin_x) < 0.001 and abs(ang_z) < 0.001 and t_recv > t_stop:
-                    stopp_ms = (t_recv - t_stop) * 1000.0
-                    break
-            except queue.Empty:
-                pass
-
-    if stopp_ms is None:
-        result = {
+    kriterien = {"stopp_ms_max": DEADMAN_STOPP_MAX_MS, "laeufe": DEADMAN_LAEUFE}
+    if fehler:
+        node.get_logger().info(f"  Deadman-Stopp: {'; '.join(fehler)} -> FAIL")
+        return {
             "name": "deadman_timer",
             "result": "FAIL",
-            "metrics": {"fehler": "Kein Stopp-Twist empfangen"},
-            "kriterien": {"stopp_ms_max": DEADMAN_STOPP_MAX_MS},
-        }
-    else:
-        passed = stopp_ms < DEADMAN_STOPP_MAX_MS
-        result = {
-            "name": "deadman_timer",
-            "result": "PASS" if passed else "FAIL",
-            "metrics": {"stopp_ms": round(stopp_ms, 1)},
-            "kriterien": {"stopp_ms_max": DEADMAN_STOPP_MAX_MS},
+            "metrics": {
+                "fehler": "; ".join(fehler),
+                "stopp_ms_laeufe": [round(z, 1) for z in gemessen],
+            },
+            "kriterien": kriterien,
         }
 
+    stopp_ms = max(gemessen)
+    result = {
+        "name": "deadman_timer",
+        "result": "PASS" if stopp_ms < DEADMAN_STOPP_MAX_MS else "FAIL",
+        "metrics": {
+            "stopp_ms": round(stopp_ms, 1),  # groesster Wert
+            "stopp_ms_median": round(statistics.median(gemessen), 1),
+            "stopp_ms_laeufe": [round(z, 1) for z in gemessen],
+        },
+        "kriterien": kriterien,
+    }
     node.get_logger().info(
-        f"  Deadman-Stopp: {stopp_ms:.1f} ms -> {result['result']}"
-        if stopp_ms
-        else "  Deadman-Stopp: TIMEOUT -> FAIL"
+        f"  Deadman-Stopp: hoechstens {stopp_ms:.1f} ms, "
+        f"Median {statistics.median(gemessen):.1f} ms -> {result['result']}"
     )
     return result
 
