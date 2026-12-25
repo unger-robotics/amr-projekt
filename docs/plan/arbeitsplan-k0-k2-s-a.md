@@ -3,10 +3,11 @@
 | Feld | Inhalt |
 | --- | --- |
 | Dokumenttyp | Arbeitsplan zu Phasenplan v2.1 (Pakete K0, K1, K2; Spike S-A Teil A) |
-| Version | 1.2 (Entwurf; 1.1 um die Ergebnisse von S-A vorher ergaenzt: Tick-Regel und Zykluszeit 0x200/0x201 = 40 ms, T-09 Schritte 9 und 10, Umsetzungsstand K2 in Anhang A.8) |
+| Version | 1.3 (Entwurf; 1.2 um Nachtraege zum Stand 2026-12-25 ergaenzt, der Text von damals bleibt stehen; 1.1 um die Ergebnisse von S-A vorher ergaenzt: Tick-Regel und Zykluszeit 0x200/0x201 = 40 ms, T-09 Schritte 9 und 10, Umsetzungsstand K2 in Anhang A.8) |
 | Datum | 2026-09-03 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
 | Bezug | docs/plan/phasenplan-v2.md (v2.1), Anforderungsliste L1 v1.1 (docs/anforderungsliste-L1.md), docs/firmware/sensors-actuators.md, docs/architecture/signalbedarf.md (K1), amr/mcu_firmware/*/include/twai_can.hpp (Bestandslayout) |
+| Nachtrag | Nachtrag 2026-12-25: Der Plan wurde gegen Phasenplan v2.1 und Anforderungsliste L1 v1.1 erstellt. Heutiger Stand der Bezugsdokumente: Phasenplan v2.4, Anforderungsliste L1 v1.3 |
 | Zweck | Was liegt vor (K0, K1), was ist vor K2 zu pruefen, was liefert K2 in welcher Reihenfolge, wie wird S-A vorher gemessen und ausgewertet |
 
 Reihenfolge der Arbeit: **S-A vorher zuerst** (10 min je Lastprofil, Bestand unveraendert), dann K2. Grund: S-A misst das System, wie es heute ist; jede K2-Aenderung an Firmware oder Verdrahtung wuerde die Vorher-Messung entwerten. K2 aendert weder Firmware noch Verdrahtung, kann also parallel beginnen — aber der Messlauf laeuft vor dem ersten Commit.
@@ -17,9 +18,9 @@ K0 ist fertig. Vor K2 wird nur geprueft, dass die Baseline noch die Baseline ist
 
 | Nr. | Pruefung | Nachweis | Status |
 | --- | --- | --- | --- |
-| K0.1 | Firmware unveraendert gegenueber Baseline | git-Tag/Commit der Baseline-Firmware = Commit auf beiden XIAO (config_drive.h, config_sensors.h Versionsstrings) | offen |
-| K0.2 | baseline_snapshot reproduzierbar | Erneuter Lauf; Topic-Raten und TF-Baum innerhalb der K0-Toleranz | offen |
-| K0.3 | CAN-Anbindung Pi unveraendert | MCP2515, Overlay-Zeile in config.txt (Oszillator, Interrupt-GPIO) notiert | offen |
+| K0.1 | Firmware unveraendert gegenueber Baseline | git-Tag/Commit der Baseline-Firmware = Commit auf beiden XIAO (config_drive.h, config_sensors.h Versionsstrings) | offen. Nachtrag 2026-12-25: nicht belegt. Das Feld fuer den geflashten Firmware-Commit in `validation/P-CAN2/P-CAN2-A.md` ist leer; auch `validation/P-CAN2/P-CAN2-B.md` vermerkt, dass die Gleichheit mit dem Geflashten nicht belegt ist |
+| K0.2 | baseline_snapshot reproduzierbar | Erneuter Lauf; Topic-Raten und TF-Baum innerhalb der K0-Toleranz | offen. Nachtrag 2026-12-25: vor K2 nicht belegt. Am 2026-12-20 wiederholt (Humble und Jazzy, je 120 s): Raten und TF-Kanten innerhalb der K0-Toleranz, `/cliff` unter Jazzy nur knapp (15,46 Hz bei mindestens 15,0 Hz). Nachweis: `docs/plan/arbeitspaket-jazzy-migration.md`, Abschnitt 4.3 |
+| K0.3 | CAN-Anbindung Pi unveraendert | MCP2515, Overlay-Zeile in config.txt (Oszillator, Interrupt-GPIO) notiert | offen. Nachtrag 2026-12-25: belegt. Die Overlay-Zeile steht in `validation/P-CAN2/P-CAN2-A.md` (Stand 2026-09-03) und war am 2026-12-20 unveraendert (`validation/P-CAN2/P-CAN2-B.md`) |
 | K0.4 | Befundliste vollstaendig | BA-01 bis BA-05 mit Zuordnung (siehe unten) | erledigt mit v2.1 |
 
 Befunde und Besitzer:
@@ -206,6 +207,8 @@ Testtyp: Komponententest ohne Hardware (pytest, laeuft in CI). Abdeckungsziel: j
 | 9 | Tick-Regel: GenMsgCycleTime jeder DRIVE_ECU-Nachricht ist ganzzahliges Vielfaches von 20 ms und jeder SENSOR_ECU-Nachricht von 10 ms; 0x200/0x201 == 40 ms | wahr |
 | 10 | Abdeckung: jede Zeile des Signalbedarfs (P-01 bis P-07, D-01 bis D-06, S-01 bis S-07) ist genau einer Nachricht und einem Signal zugeordnet; keine Nachricht ausser den Radar-Platzhaltern ohne Zeile im Signalbedarf (SA-10) | vollstaendig |
 
+Nachtrag 2026-12-25: Schritt 2 prueft 28 Nachrichten (13 Bestand, 5 neu, 10 Radar-Platzhalter) statt der hier genannten 25. Schritt 4 prueft 0x141 als zyklisch und ereignisgesteuert (1000 ms) statt als reines Ereignis. Die Gruende stehen in Anhang A.8.
+
 Beispiel-Testfall (Schritt 3):
 
 ```python
@@ -262,7 +265,7 @@ dokumentierter S-A-Vorher-Messung gesetzt (G0).
 
 ### 3.8 Ausgangsbedingung K2 (G0)
 
-- T-09 gruen (alle 8 Schritte).
+- T-09 gruen (alle 8 Schritte). Nachtrag 2026-12-25: T-09 hat zehn Schritte mit 65 Testfaellen; alle bestanden im Lauf vom 2026-12-25.
 - P-CAN2 Teil A (S-A vorher) ausgefuellt und abgelegt unter validation/P-CAN2/.
 - Git-Tag k2-dbc-v1.
 - Entscheidung aus S-A (Abschnitt 4.5) im Phasenplan eingetragen (D-01 bestaetigt oder Tauschzeitpunkt verschoben).
@@ -453,7 +456,7 @@ Probelauf in einer temporaeren Umgebung (kein Repo-Eingriff): cantools 43.0.2, M
 
 **Fall 1 bestaetigt** (4.5): Ueberlauf-Error-Frames folgen unmittelbar auf 0x220 bzw. 0x201, Verlust trifft 0x200 als 3. Frame des Fahrkern-Bursts; Terminierung 60 Ohm, keine Busfehler. Fall 5 nicht erfuellt (Gesamtverlust A1 3221, A2 3282 Frames). **Entscheidung D-01: Tausch auf MCP2518FD in K3, kein Schieben; Umpacken bleibt Kuer.** Die Sendeoffsets aus 3.4 gehoeren unabhaengig davon in K4. Offen: Verlust liegt weit ueber K0 (4,58 %), Ursache der Differenz nicht geklaert. Der Eintrag in Phasenplan 8.1 (D-01) liegt mit Phasenplan v2.2 vor (docs/plan/phasenplan-v2.md).
 
-Ausgangsbedingung G0 (3.8): P-CAN2 Teil A abgelegt, Entscheidung getroffen, T-09 gruen (Anhang A.8); offen ist allein der Tag k2-dbc-v1.
+Ausgangsbedingung G0 (3.8): P-CAN2 Teil A abgelegt, Entscheidung getroffen, T-09 gruen (Anhang A.8); offen ist allein der Tag k2-dbc-v1. Nachtrag 2026-12-25: Der annotierte Tag `k2-dbc-v1` ist am 2026-09-03 auf `bd65350` gesetzt und gepusht. G0 ist damit erfuellt.
 
 ### A.8 Umsetzungsstand K2 (2026-09-03)
 
@@ -490,3 +493,8 @@ Abweichungen vom Entwurf dieses Arbeitsplans, jeweils mit K1 begruendet:
 Offen zu G0: allein der Tag `k2-dbc-v1` (nach Freigabe). T-09 ist gruen, P-CAN2
 Teil A liegt unter `validation/P-CAN2/`, und die D-01-Entscheidung steht in
 Phasenplan v2.2 Abschnitt 8.1.
+
+Nachtrag 2026-12-25: Der Tag ist gesetzt (Anhang A.7), G0 ist erfuellt. Seit dem Tag
+sind in der Signaldatenbank zwei Signale dazugekommen, beide mit dem Grund des letzten
+Neustarts: `sensor_reset_cause` in 0x1F0 und `drive_reset_cause` in 0x2F0 (`c9db373`).
+Die Zahl der Nachrichten ist mit 28 unveraendert.
