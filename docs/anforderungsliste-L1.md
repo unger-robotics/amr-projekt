@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.4 (Zeitkette bis zum Stillstand, siehe Abschnitte 11 und 13.5)    |
+| Version             | 1.5 (Einsatzszenario je Fahrfunktion eingeordnet, siehe Abschnitt 11) |
 | Datum               | 2026-12-25 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -54,7 +54,11 @@ Die vorliegende Anforderungsliste orientiert sich an der Denkweise einer Kfz-Typ
 
 ## Einsatzszenario
 
-Der AMR operiert in einer strukturierten Indoor-Umgebung (Buero, Labor, Lager) auf ebenem Boden mit bekannten, kartierbaren Strukturen. Diese Operational Design Domain (ODD) entspricht einem Level-4-Fahrzeug auf einem abgesperrten Betriebsgelaende: Der Roboter navigiert autonom innerhalb der definierten Umgebung, benoetigt jedoch keinen Betrieb auf oeffentlichen Strassen oder unter Witterungseinfluss.
+Der AMR operiert in einer strukturierten Indoor-Umgebung (Buero, Labor, Lager) auf ebenem Boden mit bekannten, kartierbaren Strukturen. Diese Umgebung ist seine Operational Design Domain (ODD): Der Roboter navigiert autonom nur innerhalb der definierten Umgebung, nicht auf oeffentlichen Strassen und nicht unter Witterungseinfluss.
+
+Eingeordnet wird nicht der Roboter, sondern jede Fahrfunktion einzeln (Winner et al. 2024, S. 28). Die Fahrt mit Nav2 fuehrt den Roboter kontinuierlich laengs und quer (Wirkweise B) und ist fuer Level 4 ausgelegt: Sie ist auf den kartierten Innenraum beschraenkt und erwartet keine Uebernahme durch einen Menschen; nachgewiesen ist dieses Level nicht. Der Stopp an Kante und Hindernis greift nur bei Gefahr ein (Wirkweise C) und traegt deshalb kein Level. Bei der Fernsteuerung faehrt der Mensch selbst (Level 0); der Deadman stoppt bei Verbindungsverlust. Die Level sind fuer Kraftfahrzeuge im Strassenverkehr definiert und gelten hier als Analogie.
+
+Quelle: Shi, E.; Gasser, T. M.: Klassifizierung automatisierter Fahrfunktionen. In: Winner, H. et al. (Hrsg.): Handbuch Assistiertes und Automatisiertes Fahren. 4. Aufl. Wiesbaden: Springer Vieweg, 2024, S. 25–35.
 
 | Merkmal              | Auspraegung                                          | Kfz-Vergleich                        |
 |----------------------|------------------------------------------------------|--------------------------------------|
@@ -595,6 +599,7 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | 2 | NFA-18 | Beschreibung "Zeit vom Ausbleiben der aktiven Fahrbefehlsquelle bis zum sicheren Stillstand"; Messgroesse "Zeit bis v = 0 und omega = 0"; Schwellwert "<= 300 ms"; Kfz-Pendant "Sollwert-Timeout Antriebssteuergeraet"; Referenz ohne Abschnitt 13.5 | Beschreibung "Zeit vom Senden des letzten gueltigen Fahrbefehls der aktiven Quelle bis zum sicheren Stillstand"; Messgroesse "Stillstandszeit bis v = 0 und omega = 0 aus Geradeausfahrt mit 0,2 m/s"; Schwellwert "<= Abschaltzeit nach Abschnitt 13.5 + 200 ms" (900 / 900 / 550 ms); Kfz-Pendant "Anhalteweg aus Reaktionsweg und Bremsweg"; Referenz um Abschnitt 13.5 ergaenzt | Widerlegte Annahme: Der Schwellwert von 300 ms war gleich dem Timeout im Modus CAN_PRIMARY; fuer Abschaltung und Auslauf blieb keine Zeit. Beginn der Zeit und Pruefgeschwindigkeit waren nicht festgelegt. Der Timeout (D-05, 300 ms) bleibt unveraendert. Herleitung in Abschnitt 13.5 | 2026-12-25 | — |
 | 3 | SIA-12 | Messgroesse beginnt mit "Erkennungszeit"; Schwellwert "Erkennung <= 200 ms"; Referenz ohne Abschnitt 13.5 | Messgroesse beginnt mit "Abschaltzeit vom Senden des letzten Kantenframes bis Motor-PWM = 0"; Schwellwert "<= Timeout nach Abschnitt 13.3 + 50 ms" (250 ms); Referenz um Abschnitt 13.5 ergaenzt | Gleiches Muster wie Nr. 1: Der Schwellwert war gleich dem Timeout von 200 ms, der Beginn der Zeit war nicht festgelegt. Herleitung in Abschnitt 13.5 | 2026-12-25 | — |
 | — | — | — | — | Version 1.4: drei Anforderungen geaendert (Nr. 1 bis 3), Abschnitt 13.5 neu. Kein Timeout und kein Status geaendert; die Statushinweise von NFA-18, SIA-12 und SIA-17 nennen jetzt das Messraster und was noch zu messen ist. | 2026-12-25 | — |
+| — | — | — | — | Version 1.5: keine Anforderung, kein Schwellwert und kein Status geaendert. Das Einsatzszenario setzte die ODD mit einem "Level-4-Fahrzeug" gleich; die Level gelten aber nur fuer einzelne Fahrfunktionen. Der Text ordnet jetzt die Fahrt mit Nav2, den Stopp an Kante und Hindernis und die Fernsteuerung einzeln ein (VZ-13 in `docs/plan/verzahnung-leitbuch-winner.md`). | 2026-12-25 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 

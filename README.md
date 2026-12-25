@@ -12,7 +12,7 @@ Projektarbeit nach VDI 2206: Ein Autonomer Mobiler Roboter (AMR / Autonomous Mob
 
 ## Kfz-Analogie
 
-Das AMR operiert in einer strukturierten Indoor-Umgebung, vergleichbar mit einem Level-4-Fahrzeug in einem abgesperrten Betriebsgelaende (Operational Design Domain, ODD). Die Dreischicht-Architektur bildet die Steuergeraete-Topologie eines modernen Kfz ab: Fahrkern (Antriebsstrang), Bedien- und Leitstandsebene (Kombiinstrument) und intelligente Interaktion (ADAS). Jede Anforderung benennt eine Funktion, einen messbaren Schwellwert und einen Nachweis — wie ein Kfz-Sicherheitsziel mit Fehlertoleranzzeit und Pruefvorschrift nach ISO 26262.
+Das AMR operiert in einer strukturierten Indoor-Umgebung (Operational Design Domain, ODD). Die SAE-Level gelten nur fuer einzelne Fahrfunktionen und hier als Analogie: Die Fahrt mit Nav2 ist fuer Level 4 ausgelegt, aber nicht nachgewiesen; die Fernsteuerung entspricht Level 0 (Einordnung in `docs/anforderungsliste-L1.md`, Einsatzszenario). Die Dreischicht-Architektur bildet die Steuergeraete-Topologie eines modernen Kfz ab: Fahrkern (Antriebsstrang), Bedien- und Leitstandsebene (Kombiinstrument) und intelligente Interaktion (ADAS). Jede Anforderung benennt eine Funktion, einen messbaren Schwellwert und einen Nachweis — wie ein Kfz-Sicherheitsziel mit Fehlertoleranzzeit und Pruefvorschrift nach ISO 26262.
 
 ## Systemarchitektur
 
@@ -157,7 +157,7 @@ Ablauf und Protokoll: `planung/testanleitung_pr1_100hz.md`.
 
 ## Architekturvergleich AMR vs. Kfz
 
-| Architekturprinzip        | AMR (Option C)                             | Kfz (SAE L3+)                        |
+| Architekturprinzip        | AMR (Option C)                             | Kfz mit Funktionen ab SAE Level 3    |
 |---------------------------|--------------------------------------------|--------------------------------------|
 | Redundante Kommunikation  | UART (micro-ROS) + CAN (Telemetrie, Stopp) | CAN + CAN FD + Ethernet + FlexRay    |
 | Gestaffelte Sicherheit    | 6 Ebenen, CAN-Notstopp ohne Pi 5           | ASIL A–D (ISO 26262), Safety-MCU     |
