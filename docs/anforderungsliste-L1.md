@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.2 (Status und Versionen, siehe Abschnitt 11)                      |
+| Version             | 1.3 (Status und Versionen, siehe Abschnitt 11)                      |
 | Datum               | 2026-12-25 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -296,8 +296,8 @@ Bereits vorhanden und in K0 rein passiv ausgefuehrt: `baseline_snapshot`
 | FA-17 | SV-03 | PF3 | Typgenehmigung | — |
 | NFA-01 | T-01, T-08 | PF1 | Pruefstandtest | P1/P2 |
 | NFA-02 | T-06 | PF2 | Pruefstandtest | P3 |
-| NFA-03 | T-02, T-08 | PF1 | Pruefstandtest | P3 |
-| NFA-04 | T-04 | PF1 | Pruefstandtest | P2 |
+| NFA-03 | T-02, T-08 | PF1 | Pruefstandtest | Dauerlauf 25.12.2026 |
+| NFA-04 | T-04 | PF1 | Pruefstandtest | Dauerlauf 25.12.2026 |
 | NFA-05 | IT-05 | PF2 | Fahrversuch | nav2_params.yaml |
 | NFA-06 | IT-09 | ueberg. | Fahrversuch | Dashboard-Config |
 | NFA-07 | IT-02 | PF2 | Fahrversuch | nav2_params.yaml |
@@ -417,7 +417,7 @@ Die fuenf Phase-5-Testfaelle (cmd_vel-Latenz, Telemetrie-Vollstaendigkeit, Deadm
 
 ### OP-06: Sprachschnittstelle konsolidiert (1 Knoten statt geplante 5)
 
-Die urspruenglich geplanten fuenf Einzelknoten (ReSpeaker DoA, VAD, STT, Intent-Parser, Missionslogik) wurden in einem konsolidierten voice_command_node zusammengefuehrt. Die funktionale Anforderung F07 (KANN) bleibt erfuellt, die Definition-of-Done der Roadmap muss angepasst werden. **Kfz-Analogie:** Konsolidierung von fuenf Steuergeraeten (Lenkung, ESP, ABS, ASR, Bremse) zu einem Zentralrechner — die Funktion bleibt identisch, die Komponentenstruktur aendert sich. **Massnahme:** Roadmap-DoD fuer Meilenstein M-08 aktualisieren.
+Die urspruenglich geplanten fuenf Einzelknoten (ReSpeaker DoA, VAD, STT, Intent-Parser, Missionslogik) wurden in einem konsolidierten voice_command_node zusammengefuehrt. Die funktionale Anforderung F07 (KANN, FA-17) ist umgesetzt, der Nachweis ist offen (kein Testprotokoll). Die Definition-of-Done der Roadmap muss angepasst werden. **Kfz-Analogie:** Konsolidierung von fuenf Steuergeraeten (Lenkung, ESP, ABS, ASR, Bremse) zu einem Zentralrechner — die Funktion bleibt identisch, die Komponentenstruktur aendert sich. **Massnahme:** Roadmap-DoD fuer Meilenstein M-08 aktualisieren.
 
 ### OP-07: Batterie-Laufzeit unbelegt (NFA-08)
 
@@ -590,6 +590,7 @@ Versionsnummer im Kopfbereich wird erhoeht.
 |---|---|---|---|---|---|---|
 | — | — | — | — | In der Erweiterung K1 wurde keine bestehende Anforderung geaendert. Es wurden ausschliesslich neue Anforderungen aufgenommen. | 2026-09-02 | K1 |
 | — | — | — | — | Version 1.2: keine Anforderung und kein Schwellwert geaendert. Aktualisiert sind Status, Istwerte, Firmware-Versionen und Anhang. FA-17, SIA-03, SIA-05 und SIA-17 standen als erfuellt, ohne dass der Schwellwert nachgewiesen ist; sie fuehren jetzt "Umgesetzt, Nachweis offen". | 2026-12-25 | — |
+| — | — | — | — | Version 1.3: keine Anforderung, kein Schwellwert und kein Status geaendert. Redaktionell angeglichen sind OP-06 (F07 umgesetzt, Nachweis offen, wie FA-17) und die Protokollspalte in Abschnitt 8.2 fuer NFA-03 und NFA-04 (Dauerlauf 25.12.2026, wie in Abschnitt 5). | 2026-12-25 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 
