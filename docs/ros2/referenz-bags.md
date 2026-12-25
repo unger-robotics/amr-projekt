@@ -43,7 +43,7 @@ Die Liste steht in `amr/pi5/ros2_ws/src/my_bot/config/reference_bags.yaml` und g
 | `/pose` | geometry_msgs/PoseWithCovarianceStamped | nach verarbeiteten Scans | Pi |
 | `/plan` | nav_msgs/Path | ereignisgetrieben | Pi |
 | `/lookahead_point` | geometry_msgs/PointStamped | waehrend einer Fahrt | Pi |
-| `/cmd_vel` | geometry_msgs/Twist | 20 Hz | ohne Stempel; wirksamer Fahrbefehl mit zwei Publishern |
+| `/cmd_vel` | geometry_msgs/Twist | 20 Hz | ohne Stempel; wirksamer Fahrbefehl |
 | `/nav_cmd_vel`, `/dashboard_cmd_vel` | geometry_msgs/Twist | ereignisgetrieben | ohne Stempel |
 | `/emergency_stop` | std_msgs/Bool | ereignisgetrieben | ohne Stempel |
 

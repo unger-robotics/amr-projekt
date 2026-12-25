@@ -12,13 +12,37 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.1 (Erweiterung K1, siehe Abschnitt 11)                            |
-| Datum               | 2026-09-02 (Erstfassung 2026-03-22)                                 |
+| Version             | 1.2 (Status und Versionen, siehe Abschnitt 11)                      |
+| Datum               | 2026-12-25 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
 | Projektfragen       | PF1 (Echtzeitarchitektur), PF2 (Navigationsgenauigkeit), PF3 (Navigation und Bedien- und Leitstandsebene) |
-| Firmware-Versionen  | config_drive.h v4.0.0, config_sensors.h v3.0.0                     |
+| Firmware-Versionen  | config_drive.h v4.2.0, config_sensors.h v3.2.0                     |
 | Nav2-Konfiguration  | nav2_params.yaml, mapper_params_online_async.yaml                   |
+
+### Stand der Umsetzung
+
+Stand 25.12.2026: ROS 2 Jazzy, Firmware 4.2.0 (Fahrkern) und 3.2.0 (Sensor- und
+Sicherheitsbasis). Die Liste enthaelt auch Anforderungen an Funktionen, die es
+noch nicht gibt. Massgeblich ist die Spalte Status:
+
+| Status | Bedeutung |
+|---|---|
+| Erfuellt | umgesetzt, Schwellwert nachgewiesen oder am Bestand geprueft |
+| Teilweise erfuellt | umgesetzt, Messwert ohne eigenes Protokoll |
+| Umgesetzt, Nachweis offen | im Code vorhanden, Schwellwert nicht oder nicht eindeutig gemessen |
+| Teilweise umgesetzt | nur ein Teil der Anforderung ist vorhanden |
+| Nicht nachgewiesen | Messung oder Pruefmittel fehlt |
+| Nicht erfuellt | gemessen, Schwellwert verfehlt |
+| Nicht umgesetzt | Funktion ist nicht vorhanden |
+
+Mit dem aktuellen Stand gemessen sind NFA-03, NFA-04, SIA-04, SIA-08 und SIA-14
+(25.12.2026, Roboter aufgebockt, `planung/testanleitung_pr1_100hz.md`), dazu
+NFA-02 unter Jazzy (20.12.2026). SIA-04 wurde mit der direkten Vorversion der
+Firmware gemessen (`6b39d14`). Die uebrigen Messwerte mit Status "Erfuellt"
+stammen aus frueheren Pruefungen mit ROS 2 Humble und Firmware 4.0.0 und 3.0.0;
+sie sind mit dem aktuellen Stand nicht wiederholt. Versionen und Nachweise:
+[Hardware und Software](reference/hardware-software.md).
 
 ---
 
@@ -59,7 +83,7 @@ Der AMR operiert in einer strukturierten Indoor-Umgebung (Buero, Labor, Lager) a
 | FA-06 | PF1 | MUSS | Geradeausfahrt 1 m mit reproduzierbarem Ergebnis | Lateralversatz, Heading-Fehler | < 5 cm Drift, < 5 Grad Heading (Ist: 2,1 cm / 0,06 Grad mit IMU) | Spurhaltung LKA | Messprotokoll P1/P2, config_drive.h (wheel_diameter: 65,67 mm) | IT-03 (straight_drive_test) | Erfuellt |
 | FA-07 | PF1 | MUSS | Rotation 360 Grad mit definierter Winkeltreue | Winkelfehler | < 5 Grad (Ist: 1,88 Grad) | Lenkwinkelkalibrierung | Messprotokoll P1/P2, config_drive.h (wheel_base: 178,0 mm) | IT-02 (rotation_test) | Erfuellt |
 | FA-08 | ueberg. | MUSS | Teleop-Fernsteuerung ueber /cmd_vel im manuellen Modus | Maximalgeschwindigkeit | max 0,40 m/s (Joystick) | Manueller Fahrmodus L0 | Dashboard-Konfiguration | IT-09 (dashboard_latency_test) | Erfuellt |
-| FA-09 | PF2 | SOLL | Gespeicherte Karte beim Neustart laden (map_server) | Kartenverfuegbarkeit | Karte nach Neustart nutzbar | Karten-Update Navi | SLAM Toolbox (Serialize/Deserialize) | IT-04 (slam_validation) | Offen |
+| FA-09 | PF2 | SOLL | Gespeicherte Karte beim Neustart laden (map_server) | Kartenverfuegbarkeit | Karte nach Neustart nutzbar | Karten-Update Navi | SLAM Toolbox (Serialize/Deserialize) | IT-04 (slam_validation) | Nicht umgesetzt (Launch startet keinen Kartenserver) |
 | FA-10 | PF2 | MUSS | 10 Zielanfahrten ohne Kollision absolvieren | Kollisionsfreie Anfahrten | 10/10 kollisionsfrei (Ist: 4/4 WP + 10/10 Docking) | Typ-Fahrversuch | Messprotokoll P4, kapitel_03 (F04) | SV-01 | Erfuellt |
 | FA-11 | PF2 | SOLL | Recovery-Verhalten loest Blockaden und Sackgassen | Recovery-Erfolgsquote | >= 80 % (Ist: 80 %, qualitativ) | Ausfallbehandlung | Messung Kap. 6 (kein Protokoll, A-F02) | IT-05 (nav_test) | Teilweise erfuellt |
 
@@ -77,23 +101,23 @@ Der AMR operiert in einer strukturierten Indoor-Umgebung (Buero, Labor, Lager) a
 |---|---|---|---|---|---|---|---|---|---|
 | FA-15 | PF3 | SOLL | Kameraobjekterkennung ueber Hailo-8L und Gemini-Semantik | Inferenzzeit | < 50 ms (Ist: 34 ms) | ADAS-Objekterkennung | Messung Kap. 6 (kein eigenes Protokoll) | SV-02 | Erfuellt |
 | FA-16 | PF3 | MUSS | ArUco-Docking mit reproduzierbarer Genauigkeit | Erfolgsquote, lateraler Versatz | >= 80 % Erfolg, < 2 cm Versatz (Ist: 100 % / 0,73 cm) | Einparken APA | Messprotokoll P4 (Test 4.2) | IT-07 (docking_test) | Erfuellt |
-| FA-17 | PF3 | KANN | Sprachschnittstelle wandelt Sprache in Missionskommandos | Befehlsannahme | Intent-Erkennung und Missionsausloesung | Sprachsteuerung HMI | voice_command_node, kapitel_03 (F07) | SV-03 | Erfuellt |
+| FA-17 | PF3 | KANN | Sprachschnittstelle wandelt Sprache in Missionskommandos | Befehlsannahme | Intent-Erkennung und Missionsausloesung | Sprachsteuerung HMI | voice_command_node, kapitel_03 (F07) | SV-03 | Umgesetzt, Nachweis offen (kein Testprotokoll) |
 
 ### 4.4 Funktionskette automatisiertes Fahren (Erweiterung K1)
 
 Die folgenden Anforderungen bilden die Kette Sensorvorverarbeitung,
 Wahrnehmung, Lokalisierung, Umfeldmodell, Praediktion, Verhaltensentscheidung
-und Trajektorienplanung ab. Sie sind zum Zeitpunkt der Aufnahme saemtlich
-offen; die Umsetzung erfolgt in den Ausbaupaketen K7 bis K10.
+und Trajektorienplanung ab. Keine davon ist umgesetzt (Stand 25.12.2026); die Spalte
+Referenz nennt das vorgesehene Ausbaupaket.
 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| FA-18 | PF2 | MUSS | Sensorvorverarbeitung liefert zeitsynchronisierte und plausibilisierte Sensordaten an die Wahrnehmung | Zeitstempelversatz der fusionierten Quellen | <= 50 ms | Sensor-Preprocessing-Steuergeraet | Ausbaupaket K8 | IT-12 | Offen |
-| FA-19 | PF2 | MUSS | Umfeldmodell fuehrt LiDAR-Cluster, Ultraschall und Kameradetektionen zu einer Objektliste mit stabiler Verfolgungskennung zusammen | Konstanz der Verfolgungskennung bei statischem Objekt ueber 5 s | >= 90 % | Umfeldmodell (Sensorfusion) | Ausbaupaket K8 | IT-12 | Offen |
-| FA-20 | PF2 | SOLL | Praediktion schaetzt Objekttrajektorien ueber einen definierten Horizont; der Nachweis erfolgt eigenstaendig gegen eine vermessene Referenztrajektorie | Prognosehorizont, Positionsfehler nach 1 s gegen die Referenztrajektorie, ausgewiesen als Mittelwert und 95-Prozent-Quantil ueber mindestens 30 Vorhersagen | Horizont >= 2 s, Fehler <= 0,25 m | Objektpraediktion ADAS | Ausbaupaket K9 | IT-15 | Offen |
-| FA-21 | PF2 | MUSS | Verhaltensentscheidung waehlt aus Umfeldmodell und Praediktion ein Fahrmanoever | Anzahl Zustaende, Umschaltzeit | >= 5 Zustaende, Umschaltung <= 200 ms | Manoeverentscheidung SAE L3 | Ausbaupaket K9 | IT-13 | Offen |
-| FA-22 | PF2 | MUSS | Trajektorienplanung erzeugt aus der Verhaltensvorgabe eine kollisionsfreie Solltrajektorie fuer die Fahrzeugbewegungsregelung | Kollisionsereignisse, Planungsrate | 0 Kollisionen bei 10 Zielanfahrten, >= 2 Hz | Trajektorienplaner | Ausbaupaket K9 | IT-14 | Offen |
-| FA-23 | PF3 | KANN | Radarziele werden in das Umfeldmodell fusioniert; der Nachweis erfolgt in K7 mit simulierten und in K10 mit realen Zielen | Fusionsnachweis | Radar- und LiDAR-Detektion desselben Objekts ergeben eine gemeinsame Verfolgungskennung | Radarfusion ADAS | Ausbaupakete K7 und K10 | T-12, T-13 | Offen |
+| FA-18 | PF2 | MUSS | Sensorvorverarbeitung liefert zeitsynchronisierte und plausibilisierte Sensordaten an die Wahrnehmung | Zeitstempelversatz der fusionierten Quellen | <= 50 ms | Sensor-Preprocessing-Steuergeraet | Ausbaupaket K8 | IT-12 | Nicht umgesetzt |
+| FA-19 | PF2 | MUSS | Umfeldmodell fuehrt LiDAR-Cluster, Ultraschall und Kameradetektionen zu einer Objektliste mit stabiler Verfolgungskennung zusammen | Konstanz der Verfolgungskennung bei statischem Objekt ueber 5 s | >= 90 % | Umfeldmodell (Sensorfusion) | Ausbaupaket K8 | IT-12 | Nicht umgesetzt |
+| FA-20 | PF2 | SOLL | Praediktion schaetzt Objekttrajektorien ueber einen definierten Horizont; der Nachweis erfolgt eigenstaendig gegen eine vermessene Referenztrajektorie | Prognosehorizont, Positionsfehler nach 1 s gegen die Referenztrajektorie, ausgewiesen als Mittelwert und 95-Prozent-Quantil ueber mindestens 30 Vorhersagen | Horizont >= 2 s, Fehler <= 0,25 m | Objektpraediktion ADAS | Ausbaupaket K9 | IT-15 | Nicht umgesetzt |
+| FA-21 | PF2 | MUSS | Verhaltensentscheidung waehlt aus Umfeldmodell und Praediktion ein Fahrmanoever | Anzahl Zustaende, Umschaltzeit | >= 5 Zustaende, Umschaltung <= 200 ms | Manoeverentscheidung SAE L3 | Ausbaupaket K9 | IT-13 | Nicht umgesetzt |
+| FA-22 | PF2 | MUSS | Trajektorienplanung erzeugt aus der Verhaltensvorgabe eine kollisionsfreie Solltrajektorie fuer die Fahrzeugbewegungsregelung | Kollisionsereignisse, Planungsrate | 0 Kollisionen bei 10 Zielanfahrten, >= 2 Hz | Trajektorienplaner | Ausbaupaket K9 | IT-14 | Nicht umgesetzt |
+| FA-23 | PF3 | KANN | Radarziele werden in das Umfeldmodell fusioniert; der Nachweis erfolgt in K7 mit simulierten und in K10 mit realen Zielen | Fusionsnachweis | Radar- und LiDAR-Detektion desselben Objekts ergeben eine gemeinsame Verfolgungskennung | Radarfusion ADAS | Ausbaupakete K7 und K10 | T-12, T-13 | Nicht umgesetzt |
 
 ---
 
@@ -102,13 +126,13 @@ offen; die Umsetzung erfolgt in den Ausbaupaketen K7 bis K10.
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | NFA-01 | PF1 | MUSS | PID-Regelfrequenz im Fahrkern deterministisch | Zyklusrate, Jitter | >= 50 Hz, Jitter < 2 ms (Ist: 50 Hz, < 2 ms) | ECU-Zykluszeit | config_drive.h (control_loop_hz: 50), Messprotokoll P1/P2 | T-01 (motor_test) | Erfuellt |
-| NFA-02 | PF2 | MUSS | LiDAR-Scan-Rate genuegt fuer SLAM und Navigation | Scan-Frequenz | >= 5 Hz (Ist-Messwert: 7,7 Hz; Datenblatt: 5,5 Hz typ.) | Lidar-Scanrate | Datenblatt RPLIDAR A1, Messprotokoll P3 | T-06 (rplidar_test) | Erfuellt |
-| NFA-03 | PF1 | MUSS | Odometrie-Publikationsrate genuegt fuer Regelkreis | Odometrie-Rate | >= 10 Hz (Soll: 20 Hz, Ist: 18,3–18,8 Hz) | ABS-Raddrehzahl-Zyklus | config_drive.h (odom_publish_hz: 20), Messprotokoll P3 | T-02 (encoder_test) | Erfuellt |
-| NFA-04 | PF1 | MUSS | IMU-Abtastrate genuegt fuer Sensorfusion | IMU-Rate | >= 20 Hz (Soll: 50 Hz, Ist: 30–35 Hz) | ESP-Sensorrate | config_sensors.h (imu_sample_hz: 50), Messprotokoll P2 | T-04 (imu_test) | Erfuellt |
+| NFA-02 | PF2 | MUSS | LiDAR-Scan-Rate genuegt fuer SLAM und Navigation | Scan-Frequenz | >= 5 Hz (Ist: 7,4 bis 7,7 Hz; Datenblatt: 5,5 Hz typ.) | Lidar-Scanrate | Datenblatt RPLIDAR A1, Messprotokoll P3 | T-06 (rplidar_test) | Erfuellt |
+| NFA-03 | PF1 | MUSS | Odometrie-Publikationsrate genuegt fuer Regelkreis | Odometrie-Rate | >= 10 Hz (Soll: 20 Hz, Ist: 19,7 Hz) | ABS-Raddrehzahl-Zyklus | config_drive.h (odom_publish_hz: 20), Dauerlauf 25.12.2026 | T-02 (encoder_test) | Erfuellt |
+| NFA-04 | PF1 | MUSS | IMU-Abtastrate genuegt fuer Sensorfusion | IMU-Rate | >= 20 Hz (Soll: 50 Hz auf `/imu`, Ist: 48,9 Hz) | ESP-Sensorrate | config_sensors.h (imu_sample_hz: 100, imu_publish_period_ms: 20), Dauerlauf 25.12.2026 | T-04 (imu_test) | Erfuellt |
 | NFA-05 | PF2 | MUSS | Autonome Maximalgeschwindigkeit (RPP-Regler) begrenzt | Lineargeschwindigkeit | <= 0,15 m/s | v_max autonom L4 | nav2_params.yaml (desired_linear_vel: 0,15) | IT-05 (nav_test) | Erfuellt |
 | NFA-06 | ueberg. | MUSS | Manuelle Maximalgeschwindigkeit (Joystick) begrenzt | Lineargeschwindigkeit | <= 0,40 m/s | v_max manuell L0 | Dashboard-Konfiguration | IT-09 (dashboard_latency_test) | Erfuellt |
 | NFA-07 | PF2 | MUSS | Maximale Drehrate begrenzt | Winkelgeschwindigkeit | <= 1,0 rad/s | Lenkgeschwindigkeit | nav2_params.yaml | IT-02 (rotation_test) | Erfuellt |
-| NFA-08 | ueberg. | SOLL | Betriebsdauer unter Last genuegt fuer Validierungszyklus | Laufzeit | >= 30 min unter Last | Reichweite WLTP | Berechnung (Samsung INR18650-35E, 3,35 Ah, 3S1P) | — | Offen |
+| NFA-08 | ueberg. | SOLL | Betriebsdauer unter Last genuegt fuer Validierungszyklus | Laufzeit | >= 30 min unter Last | Reichweite WLTP | Berechnung (Samsung INR18650-35E, 3,35 Ah, 3S1P) | — | Nicht nachgewiesen (OP-07) |
 | NFA-09 | PF1 | SOLL | CPU-Last des Pi 5 laesst Headroom fuer Erweiterungen | CPU-Auslastung | < 80 % (Ist: < 80 %) | Rechenlast ADAS-ECU | Messung Kap. 6 (kein eigenes Protokoll) | SV-03 | Teilweise erfuellt |
 | NFA-10 | PF1 | MUSS | Datenverlust auf micro-ROS-Strecke vernachlaessigbar | Paketverlustrate | < 0,1 % (Ist: < 0,1 %) | CAN-Frameverlust | Messprotokoll P1/P2 | T-08 (serial_latency_logger) | Erfuellt |
 | NFA-11 | PF2 | MUSS | Absolute Trajectory Error (ATE) bei Pfadverfolgung | Mittlerer Positionsfehler | < 0,20 m (Ist: MAE 0,161 m / RMSE 0,190 m (T3.1), RMSE 0,030 m (T3.2)) | Pfadfolgefehler | Messprotokoll P3 (Achtung A-F04: ATE ≠ RMSE) | IT-04 (slam_validation) | Erfuellt |
@@ -118,14 +142,14 @@ offen; die Umsetzung erfolgt in den Ausbaupaketen K7 bis K10.
 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| NFA-13 | PF1 | MUSS | CAN-Buslast laesst im Betriebsbus-Modus Reserve fuer Erweiterungen | Buslast bei 1 Mbit/s | <= 30 % | Buslastbudget CAN | Ausbaupakete K3 und K6 | T-10 | Offen |
-| NFA-14 | PF1 | MUSS | Latenz eines Fahrbefehls vom Pi 5 bis zur Stellgroesse im Fahrkern ueber CAN | Ende-zu-Ende-Latenz, p95 | <= 40 ms | Antriebs-CAN-Latenz | Ausbaupaket K4 | T-11 | Offen |
-| NFA-15 | PF1 | SOLL | Frame-Jitter periodischer CAN-Nachrichten bleibt begrenzt | Standardabweichung der Zwischenankunftszeit | <= 20 % der Nominalperiode | CAN-Zykluszeittreue | Ausbaupaket K3 | T-10 | Offen |
-| NFA-16 | PF1 | MUSS | Transportgleichheit: ein ueber CAN uebertragener Messwert entspricht dem ueber den Referenzpfad uebertragenen Wert desselben Quellzyklus im Rahmen des jeweiligen Encodings | Wertabweichung je Signalklasse (siehe Abschnitt 12) | float32-Signale: 0; quantisierte Signale: <= 1 Quantisierungsstufe | Signalgleichheit redundanter Buspfade | Ausbaupakete K3 und K4, Abschnitt 12 | IT-10 | Offen |
-| NFA-17 | PF2 | SOLL | Ende-zu-Ende-Latenz der Funktionskette von der Sensorzeitmarke bis zur Solltrajektorie | Latenz, p95 | <= 200 ms | ADAS-Verarbeitungskette | Ausbaupaket K9 | IT-14 | Offen |
-| NFA-18 | PF1 | MUSS | Zeit vom Ausbleiben der aktiven Fahrbefehlsquelle bis zum sicheren Stillstand; ein selbsttaetiger Quellenwechsel findet dabei nicht statt | Zeit bis v = 0 und omega = 0 | <= 300 ms | Sollwert-Timeout Antriebssteuergeraet | Ausbaupaket K5, SIA-11 | IT-11 | Offen |
-| NFA-19 | PF1 | MUSS | Frameverlust je periodischer CAN-Nachricht bleibt begrenzt | Anteil fehlender Frames je CAN-ID ueber 120 s | <= 1 % je ID | Uebertragungsguete CAN | Ausbaupaket K3, Gate vor K4 | T-10 | Offen (BA-01: 4,58 % auf 0x200) |
-| NFA-20 | PF1 | MUSS | Zeitversatz zwischen der CAN-Uebertragung und dem Referenzpfad fuer dasselbe Messsignal | Median und 95-Prozent-Quantil des Zeitversatzes zugeordneter Wertepaare | Median <= 25 ms, 95-Prozent-Quantil <= 60 ms (Herleitung in Abschnitt 12.4) | Signallaufzeitunterschied redundanter Buspfade | Ausbaupakete K3 und K4, Abschnitt 12 | IT-10 | Offen |
+| NFA-13 | PF1 | MUSS | CAN-Buslast laesst im Betriebsbus-Modus Reserve fuer Erweiterungen | Buslast bei 1 Mbit/s | <= 30 % | Buslastbudget CAN | Ausbaupakete K3 und K6 | T-10 | Nicht umgesetzt (kein CAN-Betriebsmodus) |
+| NFA-14 | PF1 | MUSS | Latenz eines Fahrbefehls vom Pi 5 bis zur Stellgroesse im Fahrkern ueber CAN | Ende-zu-Ende-Latenz, p95 | <= 40 ms | Antriebs-CAN-Latenz | Ausbaupaket K4 | T-11 | Nicht umgesetzt (kein CAN-Fahrbefehl) |
+| NFA-15 | PF1 | SOLL | Frame-Jitter periodischer CAN-Nachrichten bleibt begrenzt | Standardabweichung der Zwischenankunftszeit | <= 20 % der Nominalperiode | CAN-Zykluszeittreue | Ausbaupaket K3 | T-10 | Nicht nachgewiesen (T-10 fehlt) |
+| NFA-16 | PF1 | MUSS | Transportgleichheit: ein ueber CAN uebertragener Messwert entspricht dem ueber den Referenzpfad uebertragenen Wert desselben Quellzyklus im Rahmen des jeweiligen Encodings | Wertabweichung je Signalklasse (siehe Abschnitt 12) | float32-Signale: 0; quantisierte Signale: <= 1 Quantisierungsstufe | Signalgleichheit redundanter Buspfade | Ausbaupakete K3 und K4, Abschnitt 12 | IT-10 | Nicht nachgewiesen (IT-10 fehlt) |
+| NFA-17 | PF2 | SOLL | Ende-zu-Ende-Latenz der Funktionskette von der Sensorzeitmarke bis zur Solltrajektorie | Latenz, p95 | <= 200 ms | ADAS-Verarbeitungskette | Ausbaupaket K9 | IT-14 | Nicht umgesetzt |
+| NFA-18 | PF1 | MUSS | Zeit vom Ausbleiben der aktiven Fahrbefehlsquelle bis zum sicheren Stillstand; ein selbsttaetiger Quellenwechsel findet dabei nicht statt | Zeit bis v = 0 und omega = 0 | <= 300 ms | Sollwert-Timeout Antriebssteuergeraet | Ausbaupaket K5, SIA-11 | IT-11 | Nicht umgesetzt (Ist: Firmware-Stopp nach 500 ms ohne Fahrbefehl) |
+| NFA-19 | PF1 | MUSS | Frameverlust je periodischer CAN-Nachricht bleibt begrenzt | Anteil fehlender Frames je CAN-ID ueber 120 s | <= 1 % je ID | Uebertragungsguete CAN | Ausbaupaket K3, Gate vor K4 | T-10 | Nicht erfuellt (P-CAN2-A, 03.09.2026: 21,5 % und 27,4 % auf 0x200, OP-10) |
+| NFA-20 | PF1 | MUSS | Zeitversatz zwischen der CAN-Uebertragung und dem Referenzpfad fuer dasselbe Messsignal | Median und 95-Prozent-Quantil des Zeitversatzes zugeordneter Wertepaare | Median <= 25 ms, 95-Prozent-Quantil <= 60 ms (Herleitung in Abschnitt 12.4) | Signallaufzeitunterschied redundanter Buspfade | Ausbaupakete K3 und K4, Abschnitt 12 | IT-10 | Nicht nachgewiesen (IT-10 fehlt) |
 
 ---
 
@@ -147,15 +171,15 @@ offen; die Umsetzung erfolgt in den Ausbaupaketen K7 bis K10.
 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| SA-10 | PF1 | MUSS | Die CAN-Signalmatrix liegt als versionierte Signaldatenbank vor und ist alleinige Quelle fuer Firmware-Konstanten und Pi-seitige Dekodierung | Abweichungen zwischen Signaldatenbank und abgeleiteten Artefakten | 0 Abweichungen | CAN-Datenbank (DBC) | Ausbaupaket K2 | T-09 | Offen |
-| SA-11 | PF1 | MUSS | Das Fahrzeug-CAN-Gateway sendet den zuletzt gueltigen Fahrbefehl zyklisch mit 50 Hz, unabhaengig von der Aktualisierungsrate des ROS-2-Eingangstopics; ein neuer Sollwert aktualisiert den gehaltenen Wert. Zusaetzlich wird der Betriebsmodus uebertragen. | Sendefrequenz auf dem Bus bei beliebiger Eingangsrate, Nutzdatenlaenge | 50 Hz +/- 10 % auch bei ruhendem oder unregelmaessigem Eingangstopic, 8 Byte | Antriebs-CAN Sollwertuebertragung | Ausbaupaket K4, Abschnitt 13 | T-11, IT-11 | Offen |
-| SA-12 | PF1 | MUSS | Genau ein ROS-2-Knoten kapselt den gesamten CAN-Zugriff des Pi 5 in Sende- und Empfangsrichtung | Anzahl Knoten mit SocketCAN-Zugriff | genau 1 | Zentrales Gateway-Steuergeraet | Ausbaupaket K6 | SV-04 | Offen |
-| SA-13 | PF3 | SOLL | Radar-Abstraktionsschnittstelle mit Nachrichtendefinition, Koordinatensystem und abschaltbarem Simulationsmodus; die Abstraktion ist von der Datenquelle unabhaengig | Topic, Transformation, Publikationsrate im Simulationsmodus | `/radar/targets`, `base_link` nach `radar_link`, >= 10 Hz | Sensorabstraktion Restbussimulation | Ausbaupaket K7 | T-12 | Offen |
-| SA-14 | PF2 | MUSS | Die Umfeldmodell-Schnittstelle ist als versionierte ROS-2-Nachricht definiert | Topic, Publikationsrate | `/environment/objects`, >= 5 Hz | Objektliste im Umfeldmodell | Ausbaupakete K7 und K8 | IT-12 | Offen |
-| SA-15 | PF1 | SOLL | Der Gesundheitszustand des CAN-Busses wird nach ROS 2 publiziert | Topic, Publikationsrate, Inhalt | `/can/health`, >= 1 Hz, Busfehlerzustand und Frame-Alter je ID | Bus-Diagnose (OBD) | Ausbaupaket K3 | T-10 | Offen |
-| SA-16 | PF1 | MUSS | Der USB-Pfad ist nach der Umstellung als Service-, Flash- und Debugpfad definiert und nicht mehr Betriebspfad | Rolle des USB-Pfads im Betrieb | keine Betriebsdaten ueber USB im CAN-Betriebsmodus | Diagnoseschnittstelle Werkstatt | Ausbaupaket K6 | SV-04 | Offen |
-| SA-17 | PF3 | SOLL | Reale Anbindung des Radarsensors BGT60TR13C ueber SPI3 an den Pi 5; die Abstraktionsschnittstelle aus SA-13 bleibt dabei unveraendert | Publikationsrate aus der Hardware, Entfernungsfehler | >= 10 Hz, Entfernungsfehler < 5 cm im Bereich 0,5 bis 2,0 m | Radar-Nahbereichssensor | Ausbaupaket K10 | T-13 | Offen |
-| SA-18 | PF1 | MUSS | Rohdatenstroeme der Umfeldsensorik (Radar, Kamera, LiDAR) werden nicht ueber den Classic-CAN-Bus uebertragen; sie sind direkt am Pi 5 angebunden | Anzahl Rohdaten-Nachrichten auf dem CAN-Bus | 0 | Trennung von Sensor- und Steuergeraetebus | Ausbaupakete K7 und K10, `docs/architecture/zielarchitektur.md` | T-12, T-13 | Offen |
+| SA-10 | PF1 | MUSS | Die CAN-Signalmatrix liegt als versionierte Signaldatenbank vor und ist alleinige Quelle fuer Firmware-Konstanten und Pi-seitige Dekodierung | Abweichungen zwischen Signaldatenbank und abgeleiteten Artefakten | 0 Abweichungen | CAN-Datenbank (DBC) | Ausbaupaket K2 | T-09 | Teilweise umgesetzt (DBC und T-09 vorhanden; Firmware und `can_bridge_node` nutzen eigene Definitionen) |
+| SA-11 | PF1 | MUSS | Das Fahrzeug-CAN-Gateway sendet den zuletzt gueltigen Fahrbefehl zyklisch mit 50 Hz, unabhaengig von der Aktualisierungsrate des ROS-2-Eingangstopics; ein neuer Sollwert aktualisiert den gehaltenen Wert. Zusaetzlich wird der Betriebsmodus uebertragen. | Sendefrequenz auf dem Bus bei beliebiger Eingangsrate, Nutzdatenlaenge | 50 Hz +/- 10 % auch bei ruhendem oder unregelmaessigem Eingangstopic, 8 Byte | Antriebs-CAN Sollwertuebertragung | Ausbaupaket K4, Abschnitt 13 | T-11, IT-11 | Nicht umgesetzt |
+| SA-12 | PF1 | MUSS | Genau ein ROS-2-Knoten kapselt den gesamten CAN-Zugriff des Pi 5 in Sende- und Empfangsrichtung | Anzahl Knoten mit SocketCAN-Zugriff | genau 1 | Zentrales Gateway-Steuergeraet | Ausbaupaket K6 | SV-04 | Teilweise umgesetzt (`can_bridge_node` ist der einzige Laufzeitknoten mit SocketCAN; kein Fahrbefehl, SV-04 fehlt) |
+| SA-13 | PF3 | SOLL | Radar-Abstraktionsschnittstelle mit Nachrichtendefinition, Koordinatensystem und abschaltbarem Simulationsmodus; die Abstraktion ist von der Datenquelle unabhaengig | Topic, Transformation, Publikationsrate im Simulationsmodus | `/radar/targets`, `base_link` nach `radar_link`, >= 10 Hz | Sensorabstraktion Restbussimulation | Ausbaupaket K7 | T-12 | Nicht umgesetzt |
+| SA-14 | PF2 | MUSS | Die Umfeldmodell-Schnittstelle ist als versionierte ROS-2-Nachricht definiert | Topic, Publikationsrate | `/environment/objects`, >= 5 Hz | Objektliste im Umfeldmodell | Ausbaupakete K7 und K8 | IT-12 | Nicht umgesetzt |
+| SA-15 | PF1 | SOLL | Der Gesundheitszustand des CAN-Busses wird nach ROS 2 publiziert | Topic, Publikationsrate, Inhalt | `/can/health`, >= 1 Hz, Busfehlerzustand und Frame-Alter je ID | Bus-Diagnose (OBD) | Ausbaupaket K3 | T-10 | Nicht umgesetzt |
+| SA-16 | PF1 | MUSS | Der USB-Pfad ist nach der Umstellung als Service-, Flash- und Debugpfad definiert und nicht mehr Betriebspfad | Rolle des USB-Pfads im Betrieb | keine Betriebsdaten ueber USB im CAN-Betriebsmodus | Diagnoseschnittstelle Werkstatt | Ausbaupaket K6 | SV-04 | Nicht umgesetzt (USB ist der Betriebspfad) |
+| SA-17 | PF3 | SOLL | Reale Anbindung des Radarsensors BGT60TR13C ueber SPI3 an den Pi 5; die Abstraktionsschnittstelle aus SA-13 bleibt dabei unveraendert | Publikationsrate aus der Hardware, Entfernungsfehler | >= 10 Hz, Entfernungsfehler < 5 cm im Bereich 0,5 bis 2,0 m | Radar-Nahbereichssensor | Ausbaupaket K10 | T-13 | Nicht umgesetzt (kein Radar verbaut) |
+| SA-18 | PF1 | MUSS | Rohdatenstroeme der Umfeldsensorik (Radar, Kamera, LiDAR) werden nicht ueber den Classic-CAN-Bus uebertragen; sie sind direkt am Pi 5 angebunden | Anzahl Rohdaten-Nachrichten auf dem CAN-Bus | 0 | Trennung von Sensor- und Steuergeraetebus | Ausbaupakete K7 und K10, `docs/architecture/zielarchitektur.md` | T-12, T-13 | Teilweise umgesetzt (LiDAR und Kamera direkt am Pi 5; kein Radar verbaut) |
 
 ---
 
@@ -165,26 +189,26 @@ offen; die Umsetzung erfolgt in den Ausbaupaketen K7 bis K10.
 |---|---|---|---|---|---|---|---|---|---|
 | SIA-01 | PF1 | MUSS | Cliff-Erkennung stoppt Motoren innerhalb definierter Latenz | End-to-End-Latenz, Bremsweg | < 50 ms (Ist: 2,0 ms), Bremsweg 1,0 cm bei 0,2 m/s | AEB-Ansprechzeit | Messprotokoll P2 (Test 2.1), cliff_safety_node.py | T-07 (cliff_latency_test) | Erfuellt |
 | SIA-02 | PF1 | MUSS | Ultraschall-Naeherungsstopp mit Hysterese gegen Flattern | Stopp-Schwelle, Freigabe-Schwelle | Stopp < 100 mm, Freigabe > 140 mm | AEB-Schwellen | cliff_safety_node.py (_obstacle_stop_m: 0,10) | T-05 (sensor_test) | Erfuellt |
-| SIA-03 | PF1 | MUSS | CAN-Direktpfad leitet Cliff-Signal ohne ROS 2 an Fahrkern | CAN-Latenz | < 20 ms (ohne ROS 2) | Redundanter Bremskreis | config_sensors.h (id_cliff: 0x120), config_drive.h (id_cliff_rx: 0x120) | IT-08 (can_validation_test) | Erfuellt |
+| SIA-03 | PF1 | MUSS | CAN-Direktpfad leitet Cliff-Signal ohne ROS 2 an Fahrkern | CAN-Latenz | < 20 ms (ohne ROS 2) | Redundanter Bremskreis | config_sensors.h (id_cliff: 0x120), config_drive.h (id_cliff_rx: 0x120) | IT-08 (can_validation_test) | Umgesetzt, Nachweis offen (Motor-PWM 0 nach 48 / 48 / 38 ms ab 0x120, obere Schranke, 25.12.2026; < 20 ms nicht einzeln gemessen) |
 | SIA-04 | PF1 | MUSS | Failsafe-Timeout stoppt Motoren bei Verbindungsverlust | Timeout-Dauer | 500 ms → Motorenstopp (v=0, omega=0) | Watchdog-Timeout ECU | config_drive.h (failsafe_timeout_ms: 500) | T-01 (motor_test) | Erfuellt |
-| SIA-05 | PF1 | MUSS | Watchdog-Alive-Counter erkennt Kommunikationsausfall | Fehlende Zyklen | 50 Zyklen → Verbindungsverlust | Alive-Counter CAN | config_drive.h (watchdog_miss_limit: 50) | T-01 (motor_test) | Erfuellt |
+| SIA-05 | PF1 | MUSS | Watchdog-Alive-Counter erkennt Kommunikationsausfall | Fehlende Zyklen | 50 Zyklen → Verbindungsverlust | Alive-Counter CAN | config_drive.h (watchdog_miss_limit: 50) | T-01 (motor_test) | Umgesetzt, Nachweis offen (Ausloesung nicht gemessen) |
 | SIA-06 | PF2 | MUSS | Costmap-Inflation haelt Sicherheitsabstand um Hindernisse | Inflationsradius | >= 0,25 m | Sicherheitsabstand StVO | nav2_params.yaml (inflation_radius: 0,25) | IT-05 (nav_test) | Erfuellt |
 | SIA-07 | PF1 | MUSS | Firmware begrenzt Geschwindigkeit auf Hardware-Ebene | Geschwindigkeitslimit | Hardware-Limit im ESP32-Fahrkern | Geschwindigkeitsbegrenzer | config_drive.h (motor_max: 255, deadzone: 35) | T-01 (motor_test) | Erfuellt |
 | SIA-08 | ueberg. | MUSS | Motor-Shutdown bei Unterspannung schuetzt Batterie | Abschaltspannung | < 9,5 V → Motorenstopp | Unterspannungsschutz BMS | config_sensors.h (threshold_motor_shutdown_v: 9,5) | T-05 (sensor_test) | Erfuellt |
-| SIA-09 | ueberg. | MUSS | System- und BMS-Shutdown bei kritischer Unterspannung | Abschaltspannungen | < 9,0 V → System-Shutdown, < 7,5 V → BMS-Trennung | Tiefentlade-/Trennschutz | nicht umgesetzt: kein System-Shutdown, kein BMS verbaut (OP-13) | T-05 (sensor_test) | Offen |
+| SIA-09 | ueberg. | MUSS | System- und BMS-Shutdown bei kritischer Unterspannung | Abschaltspannungen | < 9,0 V → System-Shutdown, < 7,5 V → BMS-Trennung | Tiefentlade-/Trennschutz | nicht umgesetzt: kein System-Shutdown, kein BMS verbaut (OP-13) | T-05 (sensor_test) | Nicht umgesetzt (OP-13) |
 | SIA-10 | ueberg. | MUSS | Hauptsicherung begrenzt maximalen Strom | Sicherungswert | 10 A (Audit P-F05: nicht 15 A) | Kfz-Sicherung | config_sensors.h (fuse_rating_a: 10,0) | — | Erfuellt |
 
 ### 7.1 Sicherheitsanforderungen der Steuergeraetearchitektur (Erweiterung K1)
 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| SIA-11 | PF1 | MUSS | Der Fahrkern arbeitet in genau einem explizit gesetzten Betriebsmodus. In jedem Modus ist genau eine Fahrbefehlsquelle aktiv; bei deren Ausbleiben geht der Fahrkern in den sicheren Stillstand und wechselt die Quelle **nicht** selbsttaetig. Ein Quellenwechsel erfolgt ausschliesslich durch expliziten Moduswechsel. | Anzahl gleichzeitig aktiver Quellen, Zustand nach Timeout, Ausloeser eines Quellenwechsels | genau 1 aktive Quelle; Timeout der aktiven Quelle fuehrt zu v = 0 und omega = 0; kein selbsttaetiger Wechsel | Betriebsartensteuerung Steuergeraet | Ausbaupaket K5, Abschnitt 13 | IT-11 | Offen |
-| SIA-12 | PF1 | MUSS | Der Fahrkern erkennt das Ausbleiben des Kantensignals ueber CAN und sperrt die Vorwaertsfahrt; die Ueberwachung wird erst nach dem ersten empfangenen Kantenframe scharf geschaltet | Erkennungszeit, Verhalten ohne CAN-Verkabelung | Erkennung <= 200 ms, ohne CAN-Bus unveraendertes Verhalten | Signal-Timeout-Ueberwachung | Ausbaupaket K5 | IT-11 | Offen |
-| SIA-13 | PF1 | MUSS | Ein Notstopp ueber CAN stoppt beide Steuergeraete ohne Mitwirkung von micro-ROS oder der Anwendungsschicht des Pi 5 | Reaktionszeit | <= 50 ms | Redundanter Notabschaltkreis | Ausbaupaket K5 | IT-11 | Offen |
-| SIA-14 | PF1 | MUSS | Der Batterie-Abschaltframe wird unabhaengig vom micro-ROS-Agenten gesendet | Sendefaehigkeit ohne verbundenen Agenten | Frame erscheint auf dem Bus | Fail-safe ohne Zentralrechner | Ausbaupaket K5 | IT-11 | Offen |
-| SIA-15 | PF2 | MUSS | Auf dem Fahrbefehls-Topic des Fahrkerns publiziert ausschliesslich die Sicherheitslogik; Verhaltensentscheidung und Trajektorienplanung wirken nur ueber deren Eingaenge | Anzahl Publisher auf dem Fahrbefehls-Topic | genau 1 | Sicherheitsgerichtete Priorisierung | Ausbaupaket K9 | IT-13 | Offen (BA-03: 2 Publisher im Ausgangszustand) |
-| SIA-16 | PF1 | SOLL | Der Modus SERIAL_REFERENCE bleibt ohne erneutes Flashen der Firmware erreichbar | Mittel des Moduswechsels | Startparameter, kein Neubau und kein Flashvorgang | Rueckfallbetrieb Werkstattmodus | Ausbaupaket K6, Abschnitt 13 | SV-04 | Offen |
-| SIA-17 | PF1 | MUSS | Die Raddrehzahlregelung haelt einen ausgebliebenen Fahrzeug-Sollwert nur bis zum Ablauf des Failsafe-Timeouts und geht danach in den Stillstand | Haltezeit ohne neuen Sollwert | <= 500 ms bis v = 0 und omega = 0 | Sollwert-Timeout Antriebssteuergeraet | config_drive.h (failsafe_timeout_ms), Ausbaupaket K5 | T-01, IT-11 | Erfuellt (Bestand, in K5 erneut nachzuweisen) |
+| SIA-11 | PF1 | MUSS | Der Fahrkern arbeitet in genau einem explizit gesetzten Betriebsmodus. In jedem Modus ist genau eine Fahrbefehlsquelle aktiv; bei deren Ausbleiben geht der Fahrkern in den sicheren Stillstand und wechselt die Quelle **nicht** selbsttaetig. Ein Quellenwechsel erfolgt ausschliesslich durch expliziten Moduswechsel. | Anzahl gleichzeitig aktiver Quellen, Zustand nach Timeout, Ausloeser eines Quellenwechsels | genau 1 aktive Quelle; Timeout der aktiven Quelle fuehrt zu v = 0 und omega = 0; kein selbsttaetiger Wechsel | Betriebsartensteuerung Steuergeraet | Ausbaupaket K5, Abschnitt 13 | IT-11 | Nicht umgesetzt |
+| SIA-12 | PF1 | MUSS | Der Fahrkern erkennt das Ausbleiben des Kantensignals ueber CAN und sperrt die Vorwaertsfahrt; die Ueberwachung wird erst nach dem ersten empfangenen Kantenframe scharf geschaltet | Erkennungszeit, Verhalten ohne CAN-Verkabelung | Erkennung <= 200 ms, ohne CAN-Bus unveraendertes Verhalten | Signal-Timeout-Ueberwachung | Ausbaupaket K5 | IT-11 | Umgesetzt, Nachweis offen (Firmware 4.2.0 sperrt nach 200 ms jede Fahrt; Motor-PWM 0 nach 275 / 278 / 278 ms, obere Schranke, 25.12.2026; Verhalten ohne CAN-Bus nicht geprueft) |
+| SIA-13 | PF1 | MUSS | Ein Notstopp ueber CAN stoppt beide Steuergeraete ohne Mitwirkung von micro-ROS oder der Anwendungsschicht des Pi 5 | Reaktionszeit | <= 50 ms | Redundanter Notabschaltkreis | Ausbaupaket K5 | IT-11 | Nicht umgesetzt |
+| SIA-14 | PF1 | MUSS | Der Batterie-Abschaltframe wird unabhaengig vom micro-ROS-Agenten gesendet | Sendefaehigkeit ohne verbundenen Agenten | Frame erscheint auf dem Bus | Fail-safe ohne Zentralrechner | Ausbaupaket K5 | IT-11 | Erfuellt (Firmware 3.2.0, ohne laufenden Stack geprueft, 25.12.2026) |
+| SIA-15 | PF2 | MUSS | Auf dem Fahrbefehls-Topic des Fahrkerns publiziert ausschliesslich die Sicherheitslogik; Verhaltensentscheidung und Trajektorienplanung wirken nur ueber deren Eingaenge | Anzahl Publisher auf dem Fahrbefehls-Topic | genau 1 | Sicherheitsgerichtete Priorisierung | Ausbaupaket K9 | IT-13 | Teilweise umgesetzt (seit Jazzy publiziert Nav2 nur auf `/nav_cmd_vel`, Topic-Graph im dev-Container geprueft; Verhaltensentscheidung und Trajektorienplanung fehlen, IT-13 fehlt) |
+| SIA-16 | PF1 | SOLL | Der Modus SERIAL_REFERENCE bleibt ohne erneutes Flashen der Firmware erreichbar | Mittel des Moduswechsels | Startparameter, kein Neubau und kein Flashvorgang | Rueckfallbetrieb Werkstattmodus | Ausbaupaket K6, Abschnitt 13 | SV-04 | Nicht umgesetzt |
+| SIA-17 | PF1 | MUSS | Die Raddrehzahlregelung haelt einen ausgebliebenen Fahrzeug-Sollwert nur bis zum Ablauf des Failsafe-Timeouts und geht danach in den Stillstand | Haltezeit ohne neuen Sollwert | <= 500 ms bis v = 0 und omega = 0 | Sollwert-Timeout Antriebssteuergeraet | config_drive.h (failsafe_timeout_ms), Ausbaupaket K5 | T-01, IT-11 | Umgesetzt, Nachweis offen (Timeout 500 ms umgesetzt; Motor-PWM 0 nach hoechstens 521 ms, 25.12.2026) |
 
 ---
 
@@ -197,11 +221,11 @@ das zugehoerige Pruefmittel bereits vorliegt:
 
 | Zustand | Anzahl | Bedeutung |
 |---|---|---|
-| implementiert | 20 | Skript vorhanden und als Entry-Point in `setup.py` eingetragen |
-| spezifiziert | 13 | in Ausbaupaket K1 definiert; das Pruefmittel entsteht erst im jeweils genannten Ausbaupaket |
+| implementiert | 21 | Skript vorhanden und als Entry-Point in `setup.py` eingetragen; T-09 als pytest auf dem Host |
+| spezifiziert | 12 | in Ausbaupaket K1 definiert, Pruefmittel nicht vorhanden |
 | **Summe definierter IDs** | **33** | |
 
-Die folgende Tabelle ordnet jedem Testfall eine V-Modell-Pruefebene und eine Kfz-Testkategorie zu. Die Entry-Points der implementierten Testfaelle stammen aus setup.py (30 Eintraege: 13 Runtime-Knoten + 17 Validierungsskripte).
+Die folgende Tabelle ordnet jedem Testfall eine V-Modell-Pruefebene und eine Kfz-Testkategorie zu. Die Entry-Points der implementierten Testfaelle stammen aus setup.py (31 Eintraege: 12 Laufzeitknoten und 19 Pruef- und Messprogramme).
 
 | Testfall-ID | Skript (setup.py Entry-Point) | V-Modell | Kfz-Testkategorie |
 |---|---|---|---|
@@ -213,6 +237,7 @@ Die folgende Tabelle ordnet jedem Testfall eine V-Modell-Pruefebene und eine Kfz
 | T-06 | rplidar_test | R1 (Komponente) | Pruefstandtest |
 | T-07 | cliff_latency_test | R1 (Komponente) | Pruefstandtest |
 | T-08 | serial_latency_logger | R1 (Komponente) | Pruefstandtest |
+| T-09 | `tests/test_can_dbc_check.py` (pytest, kein Entry-Point) | R1 (Komponente) | Pruefstandtest |
 | IT-01 | kinematic_test | R2 (Integration) | Fahrversuch |
 | IT-02 | rotation_test | R2 (Integration) | Fahrversuch |
 | IT-03 | straight_drive_test | R2 (Integration) | Fahrversuch |
@@ -226,14 +251,12 @@ Die folgende Tabelle ordnet jedem Testfall eine V-Modell-Pruefebene und eine Kfz
 | SV-02 | docking_test + host_hailo_runner | R3 (System) | Typgenehmigung |
 | SV-03 | Gesamtsystem (alle Phasen) | R3 (System) | Typgenehmigung |
 
-Die folgenden 13 Testfall-IDs sind in Ausbaupaket K1 **spezifiziert, aber noch
-nicht implementiert**. Das jeweilige Pruefmittel entsteht erst im genannten
-Ausbaupaket; die Spalte nennt den vorgesehenen Entry-Point. In K1 wird keine
-Testimplementierung vorgezogen.
+Die folgenden 12 Testfall-IDs sind in Ausbaupaket K1 **spezifiziert, aber nicht
+implementiert**. Die Tabelle nennt den vorgesehenen Entry-Point und das
+vorgesehene Ausbaupaket.
 
-| Testfall-ID | Skript (vorgesehener Entry-Point) | V-Modell | Kfz-Testkategorie | Angelegt in |
+| Testfall-ID | Skript (vorgesehener Entry-Point) | V-Modell | Kfz-Testkategorie | Vorgesehen in |
 |---|---|---|---|---|
-| T-09 | can_dbc_check | R1 (Komponente) | Pruefstandtest | K2 |
 | T-10 | can_bus_load_test | R1 (Komponente) | Pruefstandtest | K3 |
 | T-11 | can_cmd_latency_test | R1 (Komponente) | Pruefstandtest | K4 |
 | T-12 | radar_sim_test | R1 (Komponente) | Pruefstandtest | K7 |
@@ -270,7 +293,7 @@ Bereits vorhanden und in K0 rein passiv ausgefuehrt: `baseline_snapshot`
 | FA-14 | SV-03 | ueberg. | Typgenehmigung | P5 |
 | FA-15 | SV-02 | PF3 | Typgenehmigung | Kap. 6 |
 | FA-16 | IT-07 | PF3 | Fahrversuch | P4 |
-| FA-17 | SV-03 | PF3 | Typgenehmigung | P5 |
+| FA-17 | SV-03 | PF3 | Typgenehmigung | — |
 | NFA-01 | T-01, T-08 | PF1 | Pruefstandtest | P1/P2 |
 | NFA-02 | T-06 | PF2 | Pruefstandtest | P3 |
 | NFA-03 | T-02, T-08 | PF1 | Pruefstandtest | P3 |
@@ -303,7 +326,8 @@ Bereits vorhanden und in K0 rein passiv ausgefuehrt: `baseline_snapshot`
 | SIA-09 | T-05 | ueberg. | Pruefstandtest | OP-13 |
 | SIA-10 | — | ueberg. | — | config_sensors.h |
 
-Erweiterung K1 (Umsetzung in K2 bis K10, alle Nachweise stehen aus):
+Erweiterung K1. Messprotokoll und Ausbaupaket sind die vorgesehene Zuordnung; was
+umgesetzt ist, steht in der Spalte Status der Abschnitte 4 bis 7:
 
 | Anforderung | Testfall-IDs | PF | Kfz-Testkategorie | Messprotokoll | Ausbaupaket |
 |---|---|---|---|---|---|
@@ -352,8 +376,20 @@ K8), P-AD2 (K9), P-AD3 (K10).
 
 Gesamtzahl: 78 Anforderungen (23 FA, 20 NFA, 18 SA, 17 SIA). Von der
 Erweiterung K1 stammen 30 (FA-18 bis FA-23, NFA-13 bis NFA-20, SA-10 bis SA-18,
-SIA-11 bis SIA-17); davon ist eine im Bestand bereits erfuellt (SIA-17), 29 sind
-offen.
+SIA-11 bis SIA-17).
+
+Verteilung nach Status, Stand 25.12.2026:
+
+| Status | alle Anforderungen | davon Erweiterung K1 |
+|---|---|---|
+| Erfuellt | 39 | 1 |
+| Teilweise erfuellt | 4 | 0 |
+| Umgesetzt, Nachweis offen | 5 | 2 |
+| Teilweise umgesetzt | 4 | 4 |
+| Nicht nachgewiesen | 4 | 3 |
+| Nicht erfuellt | 1 | 1 |
+| Nicht umgesetzt | 21 | 19 |
+| **Summe** | **78** | **30** |
 
 ---
 
@@ -394,8 +430,8 @@ micro-ROS vor CAN vor Firmware-Stopp. Diese Arbitrierung existiert im
 Ausgangszustand nicht: Es gibt keine CAN-Nachricht fuer den Fahrbefehl, keinen
 Empfangspfad im Fahrkern und keine Pfadumschaltung. **Kfz-Analogie:** Ein
 Pruefbericht beschreibt einen redundanten Bremskreis, der im Fahrzeug nicht
-verbaut ist. **Massnahme:** SIA-11 setzt die Arbitrierung in K5 um; danach sind
-Dokument und Code deckungsgleich zu bringen.
+verbaut ist. **Stand 25.12.2026:** weiterhin nicht umgesetzt; `README.md`
+beschreibt die Priorisierung nicht mehr. **Massnahme:** SIA-11, vorgesehen in K5.
 
 ### OP-09: Radar bis zur Beschaffung nur simuliert nachweisbar
 
@@ -416,6 +452,10 @@ ermittelt; genannte Erklaerungsansaetze sind ausdruecklich ungeprueft.
 vor der Freigabe des Steuergeraets geklaert, nicht danach. **Massnahme:**
 Untersuchung in K3, Nachweis ueber NFA-19 und T-10. Das Freigabe-Gate vor K4
 ist in `planung/baseline_k0_referenzwerte.md` Abschnitt 11.2 festgelegt.
+**Stand 03.09.2026** (`validation/P-CAN2/P-CAN2-A.md`): Ursache ist ein
+Empfangsueberlauf des MCP2515 am Pi 5, ohne Fehler auf dem Bus. Der Verlust auf
+0x200 betrug 21,5 % und 27,4 %; NFA-19 ist damit nicht erfuellt. Der MCP2515 ist
+weiterhin eingebaut.
 
 ### OP-11: Kantensignal waehrend der Baseline-Aufnahme dauerhaft aktiv
 
@@ -549,6 +589,7 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | Nr. | Anforderung | Alte Fassung | Neue Fassung | Begruendung | Datum | Paket |
 |---|---|---|---|---|---|---|
 | — | — | — | — | In der Erweiterung K1 wurde keine bestehende Anforderung geaendert. Es wurden ausschliesslich neue Anforderungen aufgenommen. | 2026-09-02 | K1 |
+| — | — | — | — | Version 1.2: keine Anforderung und kein Schwellwert geaendert. Aktualisiert sind Status, Istwerte, Firmware-Versionen und Anhang. FA-17, SIA-03, SIA-05 und SIA-17 standen als erfuellt, ohne dass der Schwellwert nachgewiesen ist; sie fuehren jetzt "Umgesetzt, Nachweis offen". | 2026-12-25 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 
@@ -559,9 +600,8 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | Schnittstellen | SA-10 bis SA-18 | 9 | Signaldatenbank, CAN-Kommandopfad, Gateway, Radar-Abstraktion, Umfeldmodell, Busdiagnose, Servicepfad, reale Radaranbindung, Rohdatentrennung |
 | Sicherheit | SIA-11 bis SIA-17 | 7 | Betriebsmodi, Zeitueberwachung, Notstopp, Abschaltframe, Publisher-Hoheit, Rueckfallbetrieb, Sollwert-Timeout |
 
-Von diesen 30 Aufnahmen ist SIA-17 im Ausgangszustand bereits erfuellt
-(Failsafe-Timeout der Firmware) und wird in K5 erneut nachgewiesen. Die
-uebrigen 29 sind offen.
+Bei der Aufnahme am 02.09.2026 war davon nur der Failsafe-Timeout (SIA-17) in der
+Firmware vorhanden. Den heutigen Stand zeigt Abschnitt 8.3.
 
 Zwei Aufnahmen halten Befunde der K0-Baseline als Anforderung fest:
 
@@ -576,7 +616,9 @@ Zwei Aufnahmen halten Befunde der K0-Baseline als Anforderung fest:
 
 Grundlage von NFA-16 und NFA-20. Die Schwellen sind **nicht** geschaetzt, sondern
 aus dem tatsaechlich implementierten Encoding abgeleitet
-(`mcu_firmware/*/include/twai_can.hpp`, Stand v4.0.0 und v3.0.0).
+(`mcu_firmware/*/include/twai_can.hpp`). Die Kodierung dieser Signale ist in
+Firmware 4.2.0 und 3.2.0 dieselbe wie in 4.0.0 und 3.0.0. Gemessen ist die
+Transportgleichheit nicht, das Pruefmittel IT-10 fehlt.
 
 ### 12.1 Klasse A: unveraendert uebertragene Gleitkommazahl
 
@@ -660,7 +702,12 @@ Encoding-Bewertung ausgeschlossen und gesondert gezaehlt.
 
 ## 13 Betriebsmodi des Fahrbefehlspfads
 
-Grundlage von SIA-11 und SIA-16. Der Fahrkern kennt fuenf Betriebsmodi. Zu
+**Nicht umgesetzt (Stand 25.12.2026).** Dieser Abschnitt ist eine Spezifikation.
+Firmware 4.2.0 kennt keine Betriebsmodi und keinen Fahrbefehl ueber CAN;
+Fahrbefehle kommen nur ueber micro-ROS. Vorhanden sind der Stopp nach 500 ms ohne
+Fahrbefehl und die Sperre nach 200 ms ohne Kantensignal ueber CAN.
+
+Grundlage von SIA-11 und SIA-16. Vorgesehen sind fuenf Betriebsmodi. Zu
 jedem Zeitpunkt ist genau einer aktiv, und in jedem Modus ist genau eine
 Fahrbefehlsquelle wirksam.
 
@@ -753,7 +800,7 @@ Moduswechsel und kein Automatismus (SIA-16).
 
 Die folgenden kanonischen Parameter stammen aus den Firmware-Konfigurationsdateien und bilden die Grundlage fuer die quantitativen Schwellwerte dieser Anforderungsliste.
 
-### A.1 Fahrkern (config_drive.h v4.0.0)
+### A.1 Fahrkern (config_drive.h v4.2.0)
 
 | Parameter | Wert | Einheit | Kfz-Pendant |
 |---|---|---|---|
@@ -761,6 +808,7 @@ Die folgenden kanonischen Parameter stammen aus den Firmware-Konfigurationsdatei
 | wheel_base | 178,0 | mm (kalibriert) | Radstand |
 | ticks_per_rev_left | 748,6 | Ticks/U | Inkrementalgeber-Aufloesung |
 | ticks_per_rev_right | 747,2 | Ticks/U | Inkrementalgeber-Aufloesung |
+| base_hz | 100 | Hz | Grundtakt Steuergeraet |
 | control_loop_hz | 50 | Hz | ECU-Regelfrequenz |
 | odom_publish_hz | 20 | Hz | CAN-Zykluszeit Radsensor |
 | kp / ki / kd | 0,4 / 0,1 / 0,0 | PID-Koeffizienten | Motorsteller-Regelung |
@@ -769,17 +817,20 @@ Die folgenden kanonischen Parameter stammen aus den Firmware-Konfigurationsdatei
 | deadzone | 35 | PWM (0–255) | Totbereich Stellglied |
 | motor_freq_hz | 20000 | Hz | PWM-Frequenz Inverter |
 | failsafe_timeout_ms | 500 | ms | Watchdog-Timeout ECU |
+| cliff_timeout_ms | 200 | ms | Signal-Timeout Kante (0x120) |
+| battery_status_timeout_ms | 1500 | ms | Signal-Timeout Batteriestatus |
 | watchdog_miss_limit | 50 | Zyklen | Alive-Counter CAN |
 
-### A.2 Sensor- und Sicherheitsbasis (config_sensors.h v3.0.0)
+### A.2 Sensor- und Sicherheitsbasis (config_sensors.h v3.2.0)
 
 | Parameter | Wert | Einheit | Kfz-Pendant |
 |---|---|---|---|
-| imu_sample_hz | 50 (eff. 30–35) | Hz | Abtastrate Beschleunigungssensor |
+| imu_sample_hz | 100 | Hz | Abtastrate Beschleunigungssensor |
+| imu_publish_period_ms | 20 (gemessen 48,9 Hz) | ms | Zykluszeit Inertialdaten |
 | cliff_publish_hz | 20 | Hz | Zykluszeit Kantenerkennung |
 | us_publish_hz | 10 | Hz | PDC-Abtastrate |
 | battery_publish_hz | 2 | Hz | Batterie-Telemetrie |
-| complementary_alpha | 0,98 | Gyro-Gewicht | Sensorfusionsfilter |
+| complementary_alpha | 0,98995 | Gyro-Gewicht je 10-ms-Schritt | Sensorfusionsfilter |
 | threshold_motor_shutdown_v | 9,5 | V | Unterspannungs-Abschaltung |
 | soc_empty_v | 7,5 | V | Nullpunkt der Ladestandsschaetzung |
 | pack_charge_max_v | 12,60 | V | Ladeschlussspannung |
@@ -787,4 +838,4 @@ Die folgenden kanonischen Parameter stammen aus den Firmware-Konfigurationsdatei
 
 ---
 
-*Erstellt nach VDI 2206, Stufe L1 (Lastenheft). Alle Schwellwerte gegen config_drive.h v4.0.0, config_sensors.h v3.0.0, nav2_params.yaml und Messprotokolle Phase 1–5 verifiziert. Kfz-Analogien dienen der didaktischen Einordnung und ersetzen keine formale ASIL-Einstufung nach ISO 26262.*
+*Erstellt nach VDI 2206, Stufe L1 (Lastenheft). Anhang am 25.12.2026 mit config_drive.h v4.2.0 und config_sensors.h v3.2.0 abgeglichen. Kfz-Analogien dienen der didaktischen Einordnung und ersetzen keine formale ASIL-Einstufung nach ISO 26262.*
