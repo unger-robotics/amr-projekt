@@ -66,7 +66,8 @@ Fahrbefehle erreichen den Fahrkern ausschliesslich ueber micro-ROS. Gestoppt wir
 ```
 Pfad 1: Sicherheitslogik auf dem Pi 5 (micro-ROS / UART 921600 Baud)
   cliff_safety_node sperrt bei Kante oder Ultraschall < 100 mm
-  (nur Vorwaertsfahrt) und gibt einen Null-Sollwert auf /cmd_vel aus
+  oder Sensorwerten aelter als 0,5 s (die letzten beiden nur Vorwaertsfahrt)
+  und gibt einen Null-Sollwert auf /cmd_vel aus
 
 Pfad 2: CAN-Direktpfad Sensor-Knoten → Drive-Knoten (ohne Pi 5)
   0x120 Kante, 0x141 Batterieabschaltung → tv=0, tw=0
@@ -81,27 +82,21 @@ Ein CAN-Fahrbefehlspfad mit Arbitrierung (micro-ROS → CAN → Firmware-Stopp) 
 
 ## Dual-Core-Architektur (Kfz: ECU-Partitionierung)
 
-Beide ESP32-S3 nutzen FreeRTOS mit strikter Core-Trennung:
+Beide ESP32-S3 verwenden auf Core 1 einen **Grundtakt von 100 Hz (10 ms)**.
+Auf Core 0 läuft micro-ROS unabhängig davon. Die Angaben sind Sollwerte.
 
-```
-Drive-Knoten (ECM)                    Sensor-Knoten (ESC)
-──────────────────                    ───────────────────
-Core 0 — Kommunikation                Core 0 — Kommunikation
-  micro-ROS spin_some (~500 Hz)         micro-ROS spin_some (~500 Hz)
-  Sub: /cmd_vel, /hardware_cmd,         Sub: /servo_cmd, /hardware_cmd, /odom
-       /battery_shutdown                Pub: /cliff /range /imu /battery (82 Msg/s)
-  Pub: /odom (20 Hz)                    PCA9685 I2C Write (Deferred Pattern)
-  LED State Machine
+| Aufgabe | Drive-Knoten | Sensor-Knoten |
+|---|---|---|
+| 100 Hz | CAN-Empfang, Fahrfreigabe, Stopp | Kante, CAN, MPU6050 |
+| 50 Hz | Encoderfenster, PID, Rampe, Odometrie-Berechnung | Servo-Rampe und PCA9685 mit Rücklesen, IMU-Ausgabe |
+| 20 Hz | Odometrie-Ausgabe | INA260, Kantenausgabe |
+| 10 Hz | Encoder- und Motor-Telemetrie | Ultraschall |
+| 2 Hz | Empfang des Batteriestatus über ROS | Batterieausgabe |
+| 1 Hz | Heartbeat | Heartbeat und CAN 0x141 |
 
-Core 1 — Echtzeit                     Core 1 — Echtzeit
-  PID-Regelung 50 Hz (20 ms)            MPU6050 I2C Read (50 Hz)
-  Encoder-Quadratur (ISR)               Cliff GPIO-Poll (20 Hz)
-  Sollwert-Timeout 500 ms               HC-SR04 Trigger/Read (10 Hz)
-  CAN RX: 0x120, 0x141 (Stopp)          INA260 I2C Read (2 Hz)
-  CAN TX: 0x200–0x2F0                   CAN TX: 0x110–0x1F0, RX: 0x150
-
-Synchronisation: SharedData-Mutex     Synchronisation: SharedData + i2c_mutex
-```
+Änderungen an Kante und Batteriesperre gehen zusätzlich sofort auf den CAN-Bus.
+Die [FreeRTOS-Dokumentation](docs/firmware/freertos.md) beschreibt den einzelnen
+I²C-Task, die Start- und Abschaltbedingungen und die Prüfungen ohne Hardware.
 
 ## Hardware
 

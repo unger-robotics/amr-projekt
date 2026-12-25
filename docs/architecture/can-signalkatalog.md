@@ -224,10 +224,15 @@ S-07 Lebenszeichen der Sensorbasis mit Fehlerzaehlern.
 | sensor_pca9685_ok | 2 | 1 | uint1 | 1 | 0 | 0 bis 1 | - |
 | sensor_bat_shutdown_flag | 3 | 1 | uint1 | 1 | 0 | 0 bis 1 | - |
 | sensor_core1_ok | 4 | 1 | uint1 | 1 | 0 | 0 bis 1 | - |
+| sensor_reset_cause | 6 | 2 | uint2 | 1 | 0 | 0 bis 3 | - |
 | sensor_uptime_mod256 | 8 | 8 | uint8 | 1 | 0 | 0 bis 255 | s |
 | sensor_i2c_err | 16 | 16 | uint16 | 1 | 0 | 0 bis 65535 | - |
 | sensor_servo_err | 32 | 16 | uint16 | 1 | 0 | 0 bis 65535 | - |
 | sensor_servo_ok | 48 | 16 | uint16 | 1 | 0 | 0 bis 65535 | - |
+
+Wertetabelle `sensor_reset_cause`: 0 NORMAL, 1 PANIC, 2 WATCHDOG, 3 BROWNOUT
+
+Hinweis `sensor_reset_cause`: Grund des letzten Neustarts, unveraendert bis zum naechsten. NORMAL umfasst Einschalten, Reset ueber USB oder Software und unbekannte Gruende.
 
 ### 0x200 DRIVE_ODOM_XY
 
@@ -300,7 +305,12 @@ D-06 Lebenszeichen des Fahrkerns. Die Bits drive_encoder_ok, drive_motor_ok und 
 | drive_bat_shutdown | 3 | 1 | uint1 | 1 | 0 | 0 bis 1 | - |
 | drive_core1_ok | 4 | 1 | uint1 | 1 | 0 | 0 bis 1 | - |
 | drive_failsafe_active | 5 | 1 | uint1 | 1 | 0 | 0 bis 1 | - |
+| drive_reset_cause | 6 | 2 | uint2 | 1 | 0 | 0 bis 3 | - |
 | drive_uptime_mod256 | 8 | 8 | uint8 | 1 | 0 | 0 bis 255 | s |
+
+Wertetabelle `drive_reset_cause`: 0 NORMAL, 1 PANIC, 2 WATCHDOG, 3 BROWNOUT
+
+Hinweis `drive_reset_cause`: Grund des letzten Neustarts, unveraendert bis zum naechsten. NORMAL umfasst Einschalten, Reset ueber USB oder Software und unbekannte Gruende.
 
 ### 0x300 RADAR_LIST_HEADER
 

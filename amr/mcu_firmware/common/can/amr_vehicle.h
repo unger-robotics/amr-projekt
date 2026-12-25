@@ -183,6 +183,11 @@ extern "C" {
 #define AMR_VEHICLE_VCU_HEARTBEAT_VCU_STATE_SERVICE_CHOICE (3u)
 #define AMR_VEHICLE_VCU_HEARTBEAT_VCU_STATE_FAILSAFE_CHOICE (4u)
 
+#define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_RESET_CAUSE_NORMAL_CHOICE (0u)
+#define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_RESET_CAUSE_PANIC_CHOICE (1u)
+#define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_RESET_CAUSE_WATCHDOG_CHOICE (2u)
+#define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_RESET_CAUSE_BROWNOUT_CHOICE (3u)
+
 #define AMR_VEHICLE_DRIVE_PATH_STATUS_PATH_ACTIVE_SOURCE_NONE_CHOICE (0u)
 #define AMR_VEHICLE_DRIVE_PATH_STATUS_PATH_ACTIVE_SOURCE_SERIAL_REFERENCE_CHOICE (1u)
 #define AMR_VEHICLE_DRIVE_PATH_STATUS_PATH_ACTIVE_SOURCE_CAN_CHOICE (2u)
@@ -192,6 +197,11 @@ extern "C" {
 #define AMR_VEHICLE_DRIVE_PATH_STATUS_PATH_OPERATING_MODE_CAN_PRIMARY_CHOICE (2u)
 #define AMR_VEHICLE_DRIVE_PATH_STATUS_PATH_OPERATING_MODE_SERVICE_CHOICE (3u)
 #define AMR_VEHICLE_DRIVE_PATH_STATUS_PATH_OPERATING_MODE_FAILSAFE_CHOICE (4u)
+
+#define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_RESET_CAUSE_NORMAL_CHOICE (0u)
+#define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_RESET_CAUSE_PANIC_CHOICE (1u)
+#define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_RESET_CAUSE_WATCHDOG_CHOICE (2u)
+#define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_RESET_CAUSE_BROWNOUT_CHOICE (3u)
 
 #define AMR_VEHICLE_VCU_DRIVE_COMMAND_OPERATING_MODE_SERIAL_REFERENCE_CHOICE (0u)
 #define AMR_VEHICLE_VCU_DRIVE_COMMAND_OPERATING_MODE_CAN_SHADOW_CHOICE (1u)
@@ -258,6 +268,7 @@ extern "C" {
 #define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_PCA9685_OK_NAME "sensor_pca9685_ok"
 #define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_BAT_SHUTDOWN_FLAG_NAME "sensor_bat_shutdown_flag"
 #define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_CORE1_OK_NAME "sensor_core1_ok"
+#define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_RESET_CAUSE_NAME "sensor_reset_cause"
 #define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_UPTIME_MOD256_NAME "sensor_uptime_mod256"
 #define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_I2C_ERR_NAME "sensor_i2c_err"
 #define AMR_VEHICLE_SENSOR_HEARTBEAT_SENSOR_SERVO_ERR_NAME "sensor_servo_err"
@@ -286,6 +297,7 @@ extern "C" {
 #define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_BAT_SHUTDOWN_NAME "drive_bat_shutdown"
 #define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_CORE1_OK_NAME "drive_core1_ok"
 #define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_FAILSAFE_ACTIVE_NAME "drive_failsafe_active"
+#define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_RESET_CAUSE_NAME "drive_reset_cause"
 #define AMR_VEHICLE_DRIVE_HEARTBEAT_DRIVE_UPTIME_MOD256_NAME "drive_uptime_mod256"
 #define AMR_VEHICLE_RADAR_LIST_HEADER_RADAR_FRAME_COUNTER_NAME "radar_frame_counter"
 #define AMR_VEHICLE_RADAR_LIST_HEADER_RADAR_OBJECT_COUNT_NAME "radar_object_count"
@@ -641,6 +653,15 @@ struct amr_vehicle_sensor_heartbeat_t {
     uint8_t sensor_core1_ok;
 
     /**
+     * Grund des letzten Neustarts, unveraendert bis zum naechsten. NORMAL umfasst Einschalten, Reset ueber USB oder Software und unbekannte Gruende.
+     *
+     * Range: 0..3 (0..3 -)
+     * Scale: 1
+     * Offset: 0
+     */
+    uint8_t sensor_reset_cause;
+
+    /**
      * Range: 0..255 (0..255 s)
      * Scale: 1
      * Offset: 0
@@ -891,6 +912,15 @@ struct amr_vehicle_drive_heartbeat_t {
      * Offset: 0
      */
     uint8_t drive_failsafe_active;
+
+    /**
+     * Grund des letzten Neustarts, unveraendert bis zum naechsten. NORMAL umfasst Einschalten, Reset ueber USB oder Software und unbekannte Gruende.
+     *
+     * Range: 0..3 (0..3 -)
+     * Scale: 1
+     * Offset: 0
+     */
+    uint8_t drive_reset_cause;
 
     /**
      * Range: 0..255 (0..255 s)
@@ -2908,6 +2938,46 @@ bool amr_vehicle_sensor_heartbeat_sensor_core1_ok_is_in_phys_range(double value)
  *
  * @return Encoded signal.
  */
+uint8_t amr_vehicle_sensor_heartbeat_sensor_reset_cause_encode(double value);
+
+/**
+ * Decode given signal by applying scaling and offset.
+ *
+ * @param[in] value Signal to decode.
+ *
+ * @return Decoded signal.
+ */
+double amr_vehicle_sensor_heartbeat_sensor_reset_cause_decode(uint8_t value);
+
+/**
+ * Check that given signal is in allowed range.
+ *
+ * @param[in] value Signal to check.
+ *
+ * @return true if in range, false otherwise.
+ */
+bool amr_vehicle_sensor_heartbeat_sensor_reset_cause_is_in_range(uint8_t value);
+
+/**
+ * Check that given physical value is in allowed range before encoding.
+ *
+ * Use this BEFORE calling _encode() to avoid silent integer overflow:
+ *   encode(-1.0) on a [0,100] signal wraps to 255 and passes is_in_range().
+ *   is_in_phys_range(-1.0) correctly returns false.
+ *
+ * @param[in] value Physical signal value to check.
+ *
+ * @return true if in range, false otherwise.
+ */
+bool amr_vehicle_sensor_heartbeat_sensor_reset_cause_is_in_phys_range(double value);
+
+/**
+ * Encode given signal by applying scaling and offset.
+ *
+ * @param[in] value Signal to encode.
+ *
+ * @return Encoded signal.
+ */
 uint8_t amr_vehicle_sensor_heartbeat_sensor_uptime_mod256_encode(double value);
 
 /**
@@ -4242,6 +4312,46 @@ bool amr_vehicle_drive_heartbeat_drive_failsafe_active_is_in_range(uint8_t value
  * @return true if in range, false otherwise.
  */
 bool amr_vehicle_drive_heartbeat_drive_failsafe_active_is_in_phys_range(double value);
+
+/**
+ * Encode given signal by applying scaling and offset.
+ *
+ * @param[in] value Signal to encode.
+ *
+ * @return Encoded signal.
+ */
+uint8_t amr_vehicle_drive_heartbeat_drive_reset_cause_encode(double value);
+
+/**
+ * Decode given signal by applying scaling and offset.
+ *
+ * @param[in] value Signal to decode.
+ *
+ * @return Decoded signal.
+ */
+double amr_vehicle_drive_heartbeat_drive_reset_cause_decode(uint8_t value);
+
+/**
+ * Check that given signal is in allowed range.
+ *
+ * @param[in] value Signal to check.
+ *
+ * @return true if in range, false otherwise.
+ */
+bool amr_vehicle_drive_heartbeat_drive_reset_cause_is_in_range(uint8_t value);
+
+/**
+ * Check that given physical value is in allowed range before encoding.
+ *
+ * Use this BEFORE calling _encode() to avoid silent integer overflow:
+ *   encode(-1.0) on a [0,100] signal wraps to 255 and passes is_in_range().
+ *   is_in_phys_range(-1.0) correctly returns false.
+ *
+ * @param[in] value Physical signal value to check.
+ *
+ * @return true if in range, false otherwise.
+ */
+bool amr_vehicle_drive_heartbeat_drive_reset_cause_is_in_phys_range(double value);
 
 /**
  * Encode given signal by applying scaling and offset.

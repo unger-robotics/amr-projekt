@@ -1,7 +1,7 @@
 /**
  * @file config_drive.h
  * @brief Zentrale Konfiguration fuer AMR Drive-Node (ESP32-S3 #1 - Antriebsebene)
- * @version 4.1.0
+ * @version 4.2.0
  * @date 2026-12-20
  *
  * @note HINWEIS: Die aktuelle Kommunikation zwischen dem Raspberry Pi 5,
@@ -117,8 +117,15 @@ inline constexpr float stillstand_threshold = 0.01f; // PID umgehen
 // ==========================================================================
 
 namespace amr::timing {
+inline constexpr uint32_t base_hz = 100;
+inline constexpr uint32_t base_period_ms = 1000 / base_hz;
+static_assert(base_period_ms == 10);
 
-inline constexpr uint32_t control_loop_hz = 50;
+inline constexpr uint32_t control_loop_hz = 50; // PID und Encoderfenster
+static_assert(base_hz % control_loop_hz == 0);
+inline constexpr uint32_t pid_divider = base_hz / control_loop_hz;
+inline constexpr uint32_t battery_status_timeout_ms = 1500;
+inline constexpr uint32_t cliff_timeout_ms = 200;
 inline constexpr uint32_t control_loop_period_ms = 1000 / control_loop_hz; // 20 ms
 
 inline constexpr uint32_t odom_publish_hz = 20;
@@ -142,7 +149,7 @@ inline constexpr uint32_t time_sync_timeout_ms = 10;
 namespace amr::can {
 
 inline constexpr uint32_t bitrate = 1000000; // 1 Mbit/s (ISO 11898)
-inline constexpr uint32_t tx_timeout_ms = 10;
+inline constexpr uint32_t tx_timeout_ms = 0; // Kein Warten auf die TX-Queue
 
 // CAN-IDs (11-Bit Standard-Frame, Bereich 0x200..0x2FF)
 // Kein Overlap mit Sensor-Node (0x110..0x1F0)
@@ -157,7 +164,7 @@ inline constexpr uint32_t encoder_can_period_ms = 100; // 10 Hz
 inline constexpr uint32_t motor_can_period_ms = 100;   // 10 Hz
 
 // Empfangs-IDs (Sensor-Node → Drive-Node, Sicherheitspfad)
-inline constexpr uint32_t id_cliff_rx = 0x120;           // Cliff-Signal vom Sensor-Node
+inline constexpr uint32_t id_cliff_rx = 0x120;            // Cliff-Signal vom Sensor-Node
 inline constexpr uint32_t id_battery_shutdown_rx = 0x141; // Battery-Shutdown vom Sensor-Node
 
 } // namespace amr::can

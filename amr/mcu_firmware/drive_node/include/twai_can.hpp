@@ -15,6 +15,7 @@
 #include <cstring>
 #include <driver/twai.h>
 #include "config_drive.h"
+#include "node_health.hpp"
 
 namespace amr::drivers {
 
@@ -23,6 +24,8 @@ class TwaiCan {
     bool init() {
         twai_general_config_t g_config = TWAI_GENERAL_CONFIG_DEFAULT(
             (gpio_num_t)amr::hal::pin_can_tx, (gpio_num_t)amr::hal::pin_can_rx, TWAI_MODE_NORMAL);
+        g_config.tx_queue_len = 12;
+        g_config.rx_queue_len = 16;
         g_config.intr_flags = 0; // Automatische Interrupt-Auswahl (Level 1 kann belegt sein)
         twai_timing_config_t t_config = TWAI_TIMING_CONFIG_1MBITS();
         twai_filter_config_t f_config = TWAI_FILTER_CONFIG_ACCEPT_ALL();
@@ -88,7 +91,7 @@ class TwaiCan {
 
     /** Heartbeat: Status-Flags [uint8] + Uptime [uint8, s mod 256], 2 Bytes
      *  Bit0=EncoderOK, Bit1=MotorOK, Bit2=PID-Active, Bit3=BatShutdown,
-     *  Bit4=Core1OK, Bit5=FailsafeActive */
+     *  Bit4=Core1OK, Bit5=FailsafeActive, Bit6-7=Neustartgrund */
     void sendHeartbeat(bool encoder_ok, bool motor_ok, bool pid_active, bool bat_shutdown,
                        bool core1_ok, bool failsafe_active) {
         twai_message_t msg = {};
@@ -107,7 +110,8 @@ class TwaiCan {
             flags |= (1 << 4);
         if (failsafe_active)
             flags |= (1 << 5);
-        msg.data[0] = flags;
+        static const uint8_t reset_bits = amr::health::resetCauseBits(esp_reset_reason());
+        msg.data[0] = flags | reset_bits;
         msg.data[1] = (uint8_t)((millis() / 1000) & 0xFF);
         transmit(msg);
     }
@@ -119,8 +123,12 @@ class TwaiCan {
         return twai_receive(&rx_msg, pdMS_TO_TICKS(0)) == ESP_OK;
     }
 
+    /** Nach bus-off wieder anlaufen, je Taskzyklus aufrufen. true: gerade neu gestartet. */
+    bool recover(uint32_t now) { return initialized_ && recovery_.poll(now); }
+
   private:
     bool initialized_ = false;
+    amr::health::BusRecovery recovery_;
 
     void transmit(twai_message_t &msg) {
         if (!initialized_)

@@ -1,7 +1,7 @@
 /**
  * @file config_sensors.h
  * @brief Zentrale Konfiguration fuer AMR Sensor-Node (ESP32-S3 #2)
- * @version 3.1.0
+ * @version 3.2.0
  * @date 2026-12-20
  *
  * @note HINWEIS: Die aktuelle Kommunikation zwischen dem Raspberry Pi 5,
@@ -54,6 +54,7 @@ inline constexpr uint8_t addr_ina260 = 0x40;  // Leistungsmonitor (A0=GND, A1=GN
 inline constexpr uint8_t addr_pca9685 = 0x41; // Servo-PWM (Loetbruecke A0 geschlossen)
 inline constexpr uint8_t addr_mpu6050 = 0x68; // IMU (AD0=GND)
 
+inline constexpr uint32_t timeout_ms = 3;
 inline constexpr uint32_t master_freq_hz = 400000; // Fast-mode 400 kHz
 
 } // namespace amr::i2c
@@ -65,7 +66,8 @@ inline constexpr uint32_t master_freq_hz = 400000; // Fast-mode 400 kHz
 namespace amr::imu {
 
 // Yaw-Fusion: 98 % Gyro-Integration, 2 % Encoder-Heading
-inline constexpr float complementary_alpha = 0.98f;
+inline constexpr float complementary_alpha =
+    0.98994949f; // sqrt(0.98), gleiche Zeitkonstante bei 100 Hz
 inline constexpr float gyro_sensitivity = 131.0f;
 inline constexpr float accel_sensitivity = 16384.0f;
 inline constexpr uint16_t calibration_samples = 500;
@@ -81,7 +83,10 @@ namespace amr::battery {
 inline constexpr float threshold_motor_shutdown_v = 9.5f; // Motoren und Servos aus
 inline constexpr float soc_empty_v = 7.5f;                // SOC 0 %, keine Abschaltung
 inline constexpr float threshold_hysteresis_v = 0.3f;
-inline constexpr float pack_charge_max_v = 12.60f;
+inline constexpr float pack_charge_max_v = 12.60f; // SOC 100 %, Ladeschlussspannung
+// Plausibilitaet der Messung, kein Ueberladeschutz. Abstand zur Ladeschlussspannung noetig:
+// Der INA260 weicht bei 12,6 V bis ca. 20 mV ab, ein voller Akku darf nicht sperren.
+inline constexpr float measurement_max_v = 13.0f;
 inline constexpr float capacity_design_ah = 3.35f;
 inline constexpr float fuse_rating_a = 10.0f; // KFZ-Flachsicherung 10 A
 
@@ -139,7 +144,7 @@ inline constexpr float tilt_limit_max_deg = 135.0f;
 namespace amr::can {
 
 inline constexpr uint32_t bitrate = 1000000; // 1 Mbit/s (ISO 11898)
-inline constexpr uint32_t tx_timeout_ms = 3; // Kurz halten: 1-Mbit/s Frame ~130 us
+inline constexpr uint32_t tx_timeout_ms = 0; // Kein Warten auf die TX-Queue
 
 // CAN-IDs (11-Bit Standard-Frame, Bereich 0x110..0x1FF)
 inline constexpr uint32_t id_range = 0x110;
@@ -163,6 +168,9 @@ inline constexpr uint32_t heartbeat_period_ms = 1000;
 // ==========================================================================
 
 namespace amr::timing {
+inline constexpr uint32_t base_hz = 100;
+inline constexpr uint32_t base_period_ms = 1000 / base_hz;
+static_assert(base_period_ms == 10);
 
 inline constexpr uint32_t us_publish_hz = 10;
 inline constexpr uint32_t us_publish_period_ms = 1000 / us_publish_hz; // 100 ms
@@ -174,12 +182,18 @@ inline constexpr uint32_t cliff_publish_period_ms = 1000 / cliff_publish_hz; // 
 // 20.000 µs entsprechen ca. 3,4 m Hin- und Rueckweg (> us_max_range_m).
 inline constexpr uint32_t us_timeout_us = 20000;
 
-// IMU-Timing (50 Hz)
-inline constexpr uint32_t imu_sample_hz = 50;
+// IMU intern 100 Hz, CAN und ROS 50 Hz
+inline constexpr uint32_t imu_sample_hz = base_hz;
 inline constexpr uint32_t imu_sample_period_ms = 1000 / imu_sample_hz;
 inline constexpr uint32_t imu_publish_period_ms = 20;
 
-// Batterie-Timing (2 Hz)
+inline constexpr uint32_t servo_period_ms = 20;
+inline constexpr uint32_t battery_sample_period_ms = 50;
+inline constexpr uint32_t battery_stale_ms = 150;
+inline constexpr uint32_t recovery_samples = 3;
+static_assert(battery_sample_period_ms % base_period_ms == 0);
+static_assert(servo_period_ms % base_period_ms == 0);
+// Batterie-Telemetrie (2 Hz)
 inline constexpr uint32_t battery_publish_hz = 2;
 inline constexpr uint32_t battery_publish_period_ms = 500;
 
@@ -238,6 +252,8 @@ static_assert(amr::imu::complementary_alpha > 0.0f && amr::imu::complementary_al
 static_assert(amr::imu::calibration_samples > 0, "Kalibrierproben > 0");
 
 // --- Batterie ---
+static_assert(amr::battery::measurement_max_v > amr::battery::pack_charge_max_v,
+              "Messgrenze > Charge-Max");
 static_assert(amr::battery::pack_charge_max_v > amr::battery::threshold_motor_shutdown_v,
               "Charge-Max > Motor-Shutdown");
 static_assert(amr::battery::threshold_motor_shutdown_v > amr::battery::soc_empty_v,

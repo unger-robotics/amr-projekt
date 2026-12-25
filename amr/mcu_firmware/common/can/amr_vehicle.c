@@ -1090,6 +1090,7 @@ int amr_vehicle_sensor_heartbeat_pack(
     dst_p[0] |= pack_left_shift_u8(src_p->sensor_pca9685_ok, 2u, 0x04u);
     dst_p[0] |= pack_left_shift_u8(src_p->sensor_bat_shutdown_flag, 3u, 0x08u);
     dst_p[0] |= pack_left_shift_u8(src_p->sensor_core1_ok, 4u, 0x10u);
+    dst_p[0] |= pack_left_shift_u8(src_p->sensor_reset_cause, 6u, 0xc0u);
     dst_p[1] |= pack_left_shift_u8(src_p->sensor_uptime_mod256, 0u, 0xffu);
     dst_p[2] |= pack_left_shift_u16(src_p->sensor_i2c_err, 0u, 0xffu);
     dst_p[3] |= pack_right_shift_u16(src_p->sensor_i2c_err, 8u, 0xffu);
@@ -1115,6 +1116,7 @@ int amr_vehicle_sensor_heartbeat_unpack(
     dst_p->sensor_pca9685_ok = unpack_right_shift_u8(src_p[0], 2u, 0x04u);
     dst_p->sensor_bat_shutdown_flag = unpack_right_shift_u8(src_p[0], 3u, 0x08u);
     dst_p->sensor_core1_ok = unpack_right_shift_u8(src_p[0], 4u, 0x10u);
+    dst_p->sensor_reset_cause = unpack_right_shift_u8(src_p[0], 6u, 0xc0u);
     dst_p->sensor_uptime_mod256 = unpack_right_shift_u8(src_p[1], 0u, 0xffu);
     dst_p->sensor_i2c_err = unpack_right_shift_u16(src_p[2], 0u, 0xffu);
     dst_p->sensor_i2c_err |= unpack_left_shift_u16(src_p[3], 8u, 0xffu);
@@ -1233,6 +1235,26 @@ bool amr_vehicle_sensor_heartbeat_sensor_core1_ok_is_in_range(uint8_t value)
 bool amr_vehicle_sensor_heartbeat_sensor_core1_ok_is_in_phys_range(double value)
 {
     return ((value >= 0.0) && (value <= 1.0));
+}
+
+uint8_t amr_vehicle_sensor_heartbeat_sensor_reset_cause_encode(double value)
+{
+    return (uint8_t)(value);
+}
+
+double amr_vehicle_sensor_heartbeat_sensor_reset_cause_decode(uint8_t value)
+{
+    return ((double)value);
+}
+
+bool amr_vehicle_sensor_heartbeat_sensor_reset_cause_is_in_range(uint8_t value)
+{
+    return (value <= 3u);
+}
+
+bool amr_vehicle_sensor_heartbeat_sensor_reset_cause_is_in_phys_range(double value)
+{
+    return ((value >= 0.0) && (value <= 3.0));
 }
 
 uint8_t amr_vehicle_sensor_heartbeat_sensor_uptime_mod256_encode(double value)
@@ -2011,6 +2033,7 @@ int amr_vehicle_drive_heartbeat_pack(
     dst_p[0] |= pack_left_shift_u8(src_p->drive_bat_shutdown, 3u, 0x08u);
     dst_p[0] |= pack_left_shift_u8(src_p->drive_core1_ok, 4u, 0x10u);
     dst_p[0] |= pack_left_shift_u8(src_p->drive_failsafe_active, 5u, 0x20u);
+    dst_p[0] |= pack_left_shift_u8(src_p->drive_reset_cause, 6u, 0xc0u);
     dst_p[1] |= pack_left_shift_u8(src_p->drive_uptime_mod256, 0u, 0xffu);
 
     return (2);
@@ -2031,6 +2054,7 @@ int amr_vehicle_drive_heartbeat_unpack(
     dst_p->drive_bat_shutdown = unpack_right_shift_u8(src_p[0], 3u, 0x08u);
     dst_p->drive_core1_ok = unpack_right_shift_u8(src_p[0], 4u, 0x10u);
     dst_p->drive_failsafe_active = unpack_right_shift_u8(src_p[0], 5u, 0x20u);
+    dst_p->drive_reset_cause = unpack_right_shift_u8(src_p[0], 6u, 0xc0u);
     dst_p->drive_uptime_mod256 = unpack_right_shift_u8(src_p[1], 0u, 0xffu);
 
     return (0);
@@ -2163,6 +2187,26 @@ bool amr_vehicle_drive_heartbeat_drive_failsafe_active_is_in_range(uint8_t value
 bool amr_vehicle_drive_heartbeat_drive_failsafe_active_is_in_phys_range(double value)
 {
     return ((value >= 0.0) && (value <= 1.0));
+}
+
+uint8_t amr_vehicle_drive_heartbeat_drive_reset_cause_encode(double value)
+{
+    return (uint8_t)(value);
+}
+
+double amr_vehicle_drive_heartbeat_drive_reset_cause_decode(uint8_t value)
+{
+    return ((double)value);
+}
+
+bool amr_vehicle_drive_heartbeat_drive_reset_cause_is_in_range(uint8_t value)
+{
+    return (value <= 3u);
+}
+
+bool amr_vehicle_drive_heartbeat_drive_reset_cause_is_in_phys_range(double value)
+{
+    return ((value >= 0.0) && (value <= 3.0));
 }
 
 uint8_t amr_vehicle_drive_heartbeat_drive_uptime_mod256_encode(double value)

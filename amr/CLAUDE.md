@@ -158,6 +158,6 @@ Validierung erfolgt experimentell ueber ROS2-Nodes auf dem Pi 5 (V-Modell-Phasen
 
 - Zwei separate micro-ROS Agents: `/dev/amr_drive` (Drive-Node) und `/dev/amr_sensor` (Sensor-Node), 921600 Baud
 - XRCE-DDS MTU = 512 Bytes. Best-Effort hat KEINE Fragmentierung
-- Odometrie (~725 Bytes, Drive-Node) MUSS mit Reliable QoS publiziert werden (`rclc_publisher_init_default()`)
-- Alle Sensor-Node Publisher (`Range`, `Bool`, `Imu`, `BatteryState`) nutzen `rclc_publisher_init_default()` = Reliable QoS
+- Odometrie (~725 Bytes, Drive-Node) MUSS mit Reliable QoS publiziert werden (`amr::ros::advertise()`)
+- Alle Sensor-Node Publisher (`Range`, `Bool`, `Imu`, `BatteryState`) nutzen `amr::ros::advertise()` = Reliable QoS, Wartezeit hoechstens 150 ms
 - Nachrichten > 2048 Bytes (MTU * STREAM_HISTORY) sind nicht moeglich

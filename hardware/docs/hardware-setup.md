@@ -101,7 +101,7 @@ Fahrbefehle laufen nur ueber micro-ROS. Der CAN-Bus dient der Telemetrie und dem
 | --- | ---: | --- |
 | Voll geladen | 12,6 V | 3 x 4,2 V (`pack_charge_max_v`) |
 | Nennspannung | 11,1 V | 3 x 3,7 V |
-| Motorabschaltung | 9,5 V | `/battery_shutdown` und CAN 0x141, Motoren und Servos aus; Rueckkehr oberhalb 9,8 V (Hysterese 0,3 V) |
+| Motorabschaltung | < 9,5 V | Bei Unterspannung oder Messausfall sperren. Freigabe nach drei neuen Messungen über 9,8 V. |
 | Entladeschlussspannung | 7,95 V | 3 x 2,65 V laut Datenblatt; ohne BMS trennt hier nichts die Last |
 | Ladestand 0 % | 7,5 V | `soc_empty_v`, nur Nullpunkt der Ladestandsschaetzung, keine Abschaltung |
 
@@ -174,9 +174,9 @@ D3, D8, D9 und D10 sind weder in `config_sensors.h` noch im Schaltplan belegt.
 
 | Adresse | Geraet | Adresswahl | Zugriff in der Firmware |
 | --- | --- | --- | --- |
-| 0x40 | INA260 (Spannung, Strom, Leistung) | A0 = GND, A1 = GND | Core 1, lesen mit 2 Hz |
-| 0x41 | PCA9685 (Servo-PWM) | Loetbruecke A0 geschlossen | Core 0, schreiben mit 10 Hz, bis zu 3 Versuche |
-| 0x68 | MPU6050 / GY-521 (IMU) | AD0 = GND | Core 1, lesen mit 50 Hz |
+| 0x40 | INA260 (Spannung, Strom, Leistung) | A0 = GND, A1 = GND | Core 1, 20 Hz |
+| 0x41 | PCA9685 (Servo-PWM) | Loetbruecke A0 geschlossen | Core 1, schreiben und rücklesen mit 50 Hz |
+| 0x68 | MPU6050 / GY-521 (IMU) | AD0 = GND | Core 1, 100 Hz |
 
 - Takt 400 kHz (Fast-mode), Versorgung und Pegel 3,3 V.
 - Wirksamer Pull-up laut Schaltplan ca. 2,42 kΩ; er entsteht aus den parallel liegenden Pull-ups der drei Breakouts. Zusaetzliche externe Pull-ups sind nicht noetig.
@@ -238,7 +238,7 @@ Farben nach `cytron-mdd3a-jga25-370-dokumentation.md` (Abschnitt 3.4) und Schalt
 
 ### 6.2 Cliff-Sensor MH-B (YL-63)
 
-- Digitaler Ausgang an D2: LOW = Boden erkannt, HIGH = Kante; Abfrage mit 20 Hz.
+- Digitaler Ausgang an D2. LOW bedeutet Boden, HIGH bedeutet Kante. Abfrage mit 100 Hz, CAN bei Änderung und mit 20 Hz.
 - Der Ausgang liegt ohne Teiler am ESP32-S3; sein High-Pegel darf 3,3 V nicht ueberschreiten (Modul an 3,3 V betreiben oder den Pegel anpassen).
 - Die Schaltschwelle wird am Potentiometer des Moduls eingestellt. Der Sensor erkennt nur eine nahe Flaeche: aufgebockt meldet er eine Kante; fuer Pruefungen ohne Fahrt den Sensor mit einer nahen Flaeche (z. B. Karton) abdecken.
 - Das Kantensignal geht zusaetzlich per CAN (0x120) direkt an den Drive-Knoten, der ohne Pi 5 stoppt.
@@ -246,14 +246,14 @@ Farben nach `cytron-mdd3a-jga25-370-dokumentation.md` (Abschnitt 3.4) und Schalt
 ### 6.3 IMU MPU6050 (GY-521)
 
 - I2C 0x68 (AD0 = GND), Versorgung 3,3 V; Messbereiche ±2 g und ±250 °/s.
-- Abtastung 50 Hz, durch den I2C-Bus begrenzt (J4 am 20.12.2026: `/imu` mit 37,0 Hz).
+- Abtastung mit 100 Hz, Ausgabe mit 50 Hz geplant. Die 37,0 Hz auf `/imu` bei J4 am 20.12.2026 stammen vom vorherigen Firmwarestand.
 - Beim Start kalibriert die Firmware den Gyro-Bias mit 500 Proben: den Roboter dabei nicht bewegen.
 - Einbau nahe am Drehzentrum, Achsen parallel zum Roboter-Koordinatensystem, vibrationsentkoppelt, mindestens 3 cm Abstand zu den Motoren (`mpu6050-imu-dokumentation.md`, Abschnitt 5.3).
 
 ### 6.4 Leistungsmonitor INA260
 
 - I2C 0x40, Hochseitenmessung von Packspannung und Strom (Vin+ zur Quelle, Vin- zur Last), Messbereich bis 15 A.
-- Abfrage mit 2 Hz; liefert `/battery` und die Unterspannungslogik (Abschnitt 2.1).
+- Abfrage mit 20 Hz für die Unterspannungslogik, Ausgabe auf `/battery` mit 2 Hz (Abschnitt 2.1).
 
 ---
 
@@ -264,9 +264,9 @@ Farben nach `cytron-mdd3a-jga25-370-dokumentation.md` (Abschnitt 3.4) und Schalt
 - PWM ca. 50 Hz (`pca_prescale = 121`), 123 bis 492 Ticks fuer 0 bis 180° (ca. 0,6 bis 2,4 ms).
 - Zulaessiger Bereich (logisch, vor Offset): Pan 45 bis 135°, Tilt 80 bis 135°; Offsets Pan +8°, Tilt +1° (90° = geradeaus).
 - Stromspitzen: blockiert bis ca. 2,5 A je MG996R. An V+ einen Stuetzkondensator vorsehen (typisch 1000 µF, `pca9685-mg996r-servo-dokumentation.md`, Abschnitt 7.3); Servo-Wandler, PCA9685 und ESP32-S3 brauchen eine gemeinsame Masse.
-- Bei Unterspannung (unter 9,5 V) schaltet die Firmware alle Servokanaele ab (`allOff()`).
+- Bei Unterspannung oder Messfehler fordert die Firmware `allOff()` an und prüft beide PWM-Kanäle. Bei blockiertem I²C kann die letzte PWM erhalten bleiben. V+ bleibt versorgt.
 - Sollwerte kommen ueber `/servo_cmd` (micro-ROS) oder CAN 0x150 (Redundanzpfad ueber `can_bridge_node`).
-- **Stand 20.12.2026:** Mit `pio run -e servo_test` bewegen sich die Servos, mit der Firmware `sensor_node` nicht, obwohl der PCA9685 laut Heartbeat (0x1F0) beschrieben wird. Ursache offen (Abschnitt 12.5).
+- **Vor dem 100-Hz-Umbau am 20.12.2026.** Mit `servo_test` bewegen sich die Servos, mit der Firmware `sensor_node` nicht, obwohl der PCA9685 laut Heartbeat (0x1F0) beschrieben wird. Ursache offen (Abschnitt 12.5).
 
 ---
 
@@ -464,7 +464,7 @@ Diese Werte definieren indirekt Hardware-Annahmen (Tuning/Mechanik). Quelle: `co
 
 ### 11.5 Timing und Sicherheit (`amr::timing`)
 
-- Regelschleife: `control_loop_hz = 50` (20 ms, Core 1)
+- Der 100-Hz-Grundtakt auf Core 1 prüft die Freigabe alle 10 ms. Der PID-Regler läuft weiter mit `control_loop_hz = 50` (20 ms).
 - Odometrie: `odom_publish_hz = 20` (50 ms, Core 0)
 - Failsafe: `failsafe_timeout_ms = 500` (Motoren stoppen nach 500 ms ohne `/cmd_vel`)
 - Inter-Core-Watchdog: `watchdog_miss_limit = 50`
@@ -482,9 +482,9 @@ Diese Werte definieren indirekt Hardware-Annahmen (Tuning/Mechanik). Quelle: `co
 | Bereich | Parameter |
 |---|---|
 | Ultraschall | 10 Hz, Timeout 20 ms, Bereich 0,02 bis 4,0 m, Schallgeschwindigkeit 343,2 m/s (20 °C) |
-| Cliff | 20 Hz |
-| IMU | 50 Hz, Komplementaerfilter 0,98 (Gyro) / 0,02 (Encoder-Heading), 500 Kalibrierproben, ±250 °/s, ±2 g |
-| Batterie | 2 Hz, INA260-Konfiguration `0x6527`, Schwellen siehe Abschnitt 2.1 |
+| Cliff | Abfrage mit 100 Hz, Ausgabe mit 20 Hz und CAN bei Änderung |
+| IMU | 100 Hz, Filtergewicht 0,98995 je 10 ms, 500 Kalibrierproben, ±250 °/s, ±2 g |
+| Batterie | Abfrage 20 Hz, Ausgabe 2 Hz, INA260-Konfiguration `0x6527`, Schwellen siehe Abschnitt 2.1 |
 | Servo | Prescaler 121 (ca. 50 Hz), 123 bis 492 Ticks, Rampe 2° je Schritt, Grenzen und Offsets siehe Abschnitt 7 |
 | I2C | 400 kHz, Adressen siehe Abschnitt 3.3 |
 

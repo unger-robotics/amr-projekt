@@ -1,192 +1,70 @@
 #pragma once
-/**
- * @file pca9685.hpp
- * @brief Header-only I2C-Treiber fuer NXP PCA9685 16-Kanal PWM (Servo-Steuerung)
- * @details Datenblatt: NXP PCA9685 Rev. 4
- */
-#include <Wire.h>
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 #include "config_sensors.h"
+#include "i2c_bus.hpp"
 
 namespace amr::drivers {
-
 class PCA9685 {
-  private:
-    static constexpr uint8_t REG_MODE1 = 0x00;
-    static constexpr uint8_t REG_MODE2 = 0x01;
-    static constexpr uint8_t REG_LED0_ON_L = 0x06;
-    static constexpr uint8_t REG_ALL_LED_OFF_H = 0xFD;
-    static constexpr uint8_t REG_PRESCALE = 0xFE;
+    static constexpr uint8_t addr = i2c::addr_pca9685;
+    static constexpr uint8_t mode1 = 0, mode2 = 1, prescale = 0xfe, first = 0x06;
+    static constexpr uint8_t sleep_bit = 0x10, increment = 0x20, off = 0x10;
 
-    // MODE1 bits
-    static constexpr uint8_t MODE1_RESTART = 0x80;
-    static constexpr uint8_t MODE1_SLEEP = 0x10;
-    static constexpr uint8_t MODE1_AI = 0x20; // Auto-Increment
-
-    uint8_t addr_;
-
-    // Rampen-State pro Kanal (nur Pan + Tilt)
-    static constexpr uint8_t NUM_SERVO_CH = 2;
-    float current_angle_[NUM_SERVO_CH];
-    float target_angle_[NUM_SERVO_CH];
-    float ramp_deg_per_step_; // Runtime-konfigurierbar via setRampSpeed()
-
-    void writeRegister(uint8_t reg, uint8_t val) {
-        Wire.beginTransmission(addr_);
-        Wire.write(reg);
-        Wire.write(val);
-        Wire.endTransmission();
-    }
-
-    uint8_t readRegister(uint8_t reg) {
-        Wire.beginTransmission(addr_);
-        Wire.write(reg);
-        Wire.endTransmission(false);
-        Wire.requestFrom(addr_, (uint8_t)1);
-        return Wire.read();
-    }
-
-    void setPWM(uint8_t channel, uint16_t on, uint16_t off) {
-        uint8_t reg = REG_LED0_ON_L + 4 * channel;
-        Wire.beginTransmission(addr_);
-        Wire.write(reg);
-        Wire.write((uint8_t)(on & 0xFF));
-        Wire.write((uint8_t)(on >> 8));
-        Wire.write((uint8_t)(off & 0xFF));
-        Wire.write((uint8_t)(off >> 8));
-        Wire.endTransmission();
-    }
-
-    uint16_t angleToPWM(float angle_deg) {
-        // Winkel begrenzen
-        angle_deg = std::clamp(angle_deg, amr::servo::angle_min_deg, amr::servo::angle_max_deg);
-        // Linear interpolieren: angle -> ticks
-        float fraction = (angle_deg - amr::servo::angle_min_deg) / amr::servo::angle_range_deg;
-        return amr::servo::ticks_min +
-               static_cast<uint16_t>(fraction * (amr::servo::ticks_max - amr::servo::ticks_min));
+    static uint16_t ticks(float angle) {
+        return servo::ticks_min +
+               uint16_t(angle / servo::angle_range_deg * (servo::ticks_max - servo::ticks_min));
     }
 
   public:
-    PCA9685()
-        : addr_(amr::i2c::addr_pca9685)
-        , current_angle_{90.0f, 90.0f}
-        , target_angle_{90.0f, 90.0f}
-        , ramp_deg_per_step_(amr::servo::ramp_deg_per_step) {}
+    // ALL_LED_OFF_H kopiert in alle Kanaele. Status am jeweiligen Kanal pruefen.
+    bool allOff() {
+        uint8_t pan, tilt;
+        return i2c::writeByte(addr, 0xfd, off) && i2c::read(addr, first + 3, &pan, 1) &&
+               (pan & off) && i2c::read(addr, first + 7, &tilt, 1) && (tilt & off);
+    }
 
     bool init() {
-        // Sleep -> Prescaler -> Wake -> Restart (Datenblatt Abschnitt 7.3.1.1)
-        uint8_t mode1 = readRegister(REG_MODE1);
-
-        // Sleep-Modus aktivieren (noetig vor Prescaler-Aenderung)
-        writeRegister(REG_MODE1, (mode1 & ~MODE1_RESTART) | MODE1_SLEEP);
+        if (!allOff() || !i2c::writeByte(addr, mode1, sleep_bit))
+            return false;
         delay(1);
-
-        // Prescaler setzen (nur im Sleep-Modus moeglich)
-        writeRegister(REG_PRESCALE, amr::servo::pca_prescale);
-
-        // Aufwachen: Sleep-Bit loeschen, Auto-Increment aktivieren
-        writeRegister(REG_MODE1, MODE1_AI);
-        delay(1); // Oszillator-Stabilisierung (min. 500 us)
-
-        // Restart (falls zuvor aktiv)
-        mode1 = readRegister(REG_MODE1);
-        if (mode1 & MODE1_RESTART) {
-            writeRegister(REG_MODE1, mode1 | MODE1_RESTART);
-        }
-
-        // MODE2: Output-Treiber totem-pole (Default)
-        writeRegister(REG_MODE2, 0x04);
-
-        // Prescaler-Verifizierung
-        uint8_t prescale = readRegister(REG_PRESCALE);
-        if (prescale != amr::servo::pca_prescale) {
+        if (!i2c::writeByte(addr, prescale, servo::pca_prescale) ||
+            !i2c::writeByte(addr, mode1, increment))
             return false;
-        }
-
-        return true;
+        delay(1);
+        uint8_t value;
+        return i2c::writeByte(addr, mode2, 0x04) && i2c::read(addr, mode1, &value, 1) &&
+               (value & (sleep_bit | increment)) == increment &&
+               i2c::read(addr, prescale, &value, 1) && value == servo::pca_prescale && allOff();
     }
 
-    // Kalibrierungs-Offset pro Kanal (Pan/Tilt)
-    static float calibrationOffset(uint8_t channel) {
-        if (channel == amr::servo::ch_pan)
-            return amr::servo::pan_offset_deg;
-        if (channel == amr::servo::ch_tilt)
-            return amr::servo::tilt_offset_deg;
-        return 0.0f;
-    }
-
-    void setAngle(uint8_t channel, float angle_deg) {
-        float hw_angle = angle_deg + calibrationOffset(channel);
-        uint16_t off_ticks = angleToPWM(hw_angle);
-        setPWM(channel, 0, off_ticks);
-        // State aktualisieren (nur fuer Rampen-Kanaele)
-        if (channel < NUM_SERVO_CH) {
-            current_angle_[channel] = angle_deg;
-            target_angle_[channel] = angle_deg;
-        }
-    }
-
-    void setTargetAngle(uint8_t channel, float angle_deg) {
-        float lo = amr::servo::angle_min_deg;
-        float hi = amr::servo::angle_max_deg;
-        if (channel == amr::servo::ch_pan) {
-            lo = amr::servo::pan_limit_min_deg;
-            hi = amr::servo::pan_limit_max_deg;
-        } else if (channel == amr::servo::ch_tilt) {
-            lo = amr::servo::tilt_limit_min_deg;
-            hi = amr::servo::tilt_limit_max_deg;
-        }
-        angle_deg = std::clamp(angle_deg, lo, hi);
-        if (channel < NUM_SERVO_CH) {
-            target_angle_[channel] = angle_deg;
-        }
-    }
-
-    // Prueft ob ein Kanal eine Rampenfahrt benoetigt (kein I2C, kein Mutex noetig)
-    bool needsRamp(uint8_t channel) const {
-        if (channel >= NUM_SERVO_CH)
+    // Beide Kanaele in einer Transaktion. Vollstaendiger Rueckvergleich vor OK.
+    bool writePair(float pan, float tilt) {
+        static_assert(servo::ch_pan == 0 && servo::ch_tilt == 1);
+        if (!std::isfinite(pan) || !std::isfinite(tilt))
             return false;
-        return fabsf(target_angle_[channel] - current_angle_[channel]) >= 0.5f;
+        uint16_t a = ticks(std::clamp(pan, servo::pan_limit_min_deg, servo::pan_limit_max_deg) +
+                           servo::pan_offset_deg);
+        uint16_t b = ticks(std::clamp(tilt, servo::tilt_limit_min_deg, servo::tilt_limit_max_deg) +
+                           servo::tilt_offset_deg);
+        return writeTicks(a, b);
     }
 
-    // Nicht-blockierende Rampenfahrt: 1 Schritt pro Aufruf
-    // Rueckgabe: true wenn Ziel erreicht
-    // WICHTIG: Nutzt setPWM() direkt statt setAngle(), da setAngle()
-    // target_angle_ zuruecksetzt und damit die Rampe bricht.
-    bool updateRamp(uint8_t channel) {
-        if (channel >= NUM_SERVO_CH)
-            return true;
-        float diff = target_angle_[channel] - current_angle_[channel];
-        if (fabsf(diff) < 0.5f) {
-            current_angle_[channel] = target_angle_[channel];
-            setPWM(channel, 0, angleToPWM(current_angle_[channel] + calibrationOffset(channel)));
-            return true;
-        }
-        if (diff > 0) {
-            current_angle_[channel] += ramp_deg_per_step_;
-            if (current_angle_[channel] > target_angle_[channel]) {
-                current_angle_[channel] = target_angle_[channel];
-            }
-        } else {
-            current_angle_[channel] -= ramp_deg_per_step_;
-            if (current_angle_[channel] < target_angle_[channel]) {
-                current_angle_[channel] = target_angle_[channel];
-            }
-        }
-        setPWM(channel, 0, angleToPWM(current_angle_[channel] + calibrationOffset(channel)));
-        return false;
+    // Nur fuer das eigenstaendige Kalibrierprogramm, ohne Fahrzeug-Offsets.
+    bool calibrate(float pan, float tilt) {
+        if (!(pan >= 45 && pan <= 135 && tilt >= 45 && tilt <= 135))
+            return false;
+        return writeTicks(ticks(pan), ticks(tilt));
     }
 
-    // Notfall-Abschaltung: ALL_LED_OFF_H Bit 4 = Full OFF
-    void allOff() { writeRegister(REG_ALL_LED_OFF_H, 0x10); }
-
-    // Alle Ausgaenge wieder aktivieren (Full-OFF zuruecksetzen)
-    void clearAllOff() { writeRegister(REG_ALL_LED_OFF_H, 0x00); }
-
-    void setRampSpeed(float deg_per_step) {
-        deg_per_step = std::clamp(deg_per_step, 0.1f, 10.0f);
-        ramp_deg_per_step_ = deg_per_step;
+  private:
+    bool writeTicks(uint16_t a, uint16_t b) {
+        const uint8_t pair[] = {0, 0, uint8_t(a), uint8_t(a >> 8),
+                                0, 0, uint8_t(b), uint8_t(b >> 8)};
+        uint8_t actual[sizeof(pair)];
+        return i2c::write(addr, first, pair, sizeof(pair)) &&
+               i2c::read(addr, first, actual, sizeof(actual)) &&
+               std::memcmp(actual, pair, sizeof(pair)) == 0;
     }
 };
-
 } // namespace amr::drivers

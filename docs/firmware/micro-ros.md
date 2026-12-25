@@ -39,11 +39,15 @@ Beide werden automatisch ueber `full_stack.launch.py` gestartet.
 
 ### Publisher-Seite (Firmware)
 
-Alle MCU-Publisher verwenden **Reliable** QoS (`rclc_publisher_init_default()`):
+Alle MCU-Publisher verwenden **Reliable** QoS. `amr::ros::advertise()` (`common/ros_topics.hpp`) legt sie an und begrenzt die Wartezeit auf die Bestaetigung auf 150 ms:
 
 - `/odom` (~725 Bytes) — ueberschreitet XRCE-DDS MTU (512 B), erfordert Fragmentierung
 - `/imu` (~550 Bytes) — ebenfalls fragmentiert
 - `/battery`, `/cliff`, `/range/front`, `/battery_shutdown` — kleiner, aber einheitlich Reliable
+
+### Subscriber-Seite (Firmware)
+
+Alle MCU-Abos entstehen ueber `amr::ros::subscribeLatest()`: Reliable, Tiefe 1. Die Bibliothek hat vier Empfangspuffer fuer alle Abos eines Knotens zusammen. Mit der Vorgabe (Tiefe 10) belegt ein schnelles Topic alle vier, sobald der Knoten kurz nichts abholt; weitere Nachrichten verwirft sie ohne Meldung. Ein Knoten darf deshalb hoechstens vier Abos haben (`static_assert` in `main.cpp`). Folge fuer Sender: Von zwei schnell aufeinanderfolgenden Nachrichten auf demselben Topic kommt unter Umstaenden nur die zweite an.
 
 ### Subscriber-Seite (ROS2)
 

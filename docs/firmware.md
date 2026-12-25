@@ -10,19 +10,18 @@ description: >-
 
 Die MCU-Firmware laeuft auf zwei Seeed Studio XIAO ESP32-S3 (Dual-Core Xtensa LX7, 240 MHz, 8 MB Flash, 8 MB PSRAM). Jeder Knoten ist ein eigenstaendiges PlatformIO-Projekt mit statisch kompilierter micro-ROS-Library. Kommunikation mit dem Raspberry Pi 5 ueber micro-ROS/UART (921600 Baud).
 
-| Knoten | Verzeichnis | Funktion | Regelfrequenz |
+| Knoten | Verzeichnis | Funktion | Grundtakt |
 |--------|-------------|----------|---------------|
-| **Drive-Knoten** | `amr/mcu_firmware/drive_node/` | Antrieb, PID, Encoder, Odometrie, LED | 50 Hz |
-| **Sensor-Knoten** | `amr/mcu_firmware/sensor_node/` | IMU, Ultraschall, Cliff, Batterie, Servo | 10–50 Hz |
+| **Drive-Knoten** | `amr/mcu_firmware/drive_node/` | Antrieb, PID, Encoder, Odometrie, LED | 100 Hz (PID 50 Hz) |
+| **Sensor-Knoten** | `amr/mcu_firmware/sensor_node/` | IMU, Ultraschall, Cliff, Batterie, Servo | 100 Hz |
 
 ## Dual-Core-Pattern (FreeRTOS)
 
-Beide Knoten verwenden dasselbe Dual-Core-Pattern:
-
-- **Core 0** (Arduino `loop()`): micro-ROS Executor (`spin_some()`), Servo-I2C-Writes (nur Sensor-Knoten), circa 500 Hz Zyklusrate
-- **Core 1** (FreeRTOS Task): Echtzeit-Datenerfassung und CAN-Bus-Sends, Mutex-geschuetzt
-
-CAN-Sends laufen auf Core 1, damit sie unabhaengig vom micro-ROS Agent funktionieren. Ein Inter-Core-Watchdog auf Core 0 prueft den Heartbeat von Core 1 und loest bei Ausbleiben einen Failsafe-Stopp aus.
+Core 0 führt micro-ROS und die LED-Anzeige aus. Core 1 übernimmt CAN und die
+zeitkritischen Aufgaben im 10-ms-Raster. Auf dem Sensor-Knoten ist `busTask`
+nach dem Start allein für I²C zuständig. `sensorTask` prüft mit höherer Priorität
+Kante und Alter der Batteriespannung. Auf dem Drive-Knoten prüft `controlTask`
+die Freigabe vor jeder Ausgabe und regelt jeden zweiten Takt.
 
 ## Zeitstempel und Zeitabgleich
 
@@ -51,7 +50,7 @@ Beide Knoten: `twai_can.hpp` — CAN 2.0B Sender (TWAI, 1 Mbit/s). Drive-Knoten 
 - **C++17** (`-std=gnu++17`), `inline constexpr` Konfiguration mit `static_assert`
 - **Keine dynamische Allokation** zur Laufzeit
 - **ISR:** `IRAM_ATTR`, globaler Scope, volatile Globals
-- **Kein I2C in Callbacks:** Deferred-Pattern (Callback → RAM-Struct → `loop()`/`sensorTask` → I2C)
+- **Kein I2C in Callbacks:** Deferred-Pattern (Callback → RAM-Struct → `busTask` → I2C)
 - **micro-ROS QoS:** Reliable fuer Nachrichten > 512 Bytes (XRCE-DDS MTU, keine Best-Effort-Fragmentierung)
 
 ---

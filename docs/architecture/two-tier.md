@@ -41,7 +41,7 @@ Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die ersten vier liege
 | 2 | Batterie-Unterspannung | < 9.5 V (Hysterese +0.3 V) | Sofort | Sensor- und Sicherheitsbasis, INA260 |
 | 3 | CAN-Notstopp | Cliff (0x120) oder Battery-Shutdown (0x141) | < 20 ms | CAN-Bus, kein Pi 5 noetig |
 | 4 | Inter-Core-Watchdog | 50 Zyklen (~1 s) ohne Core-1-Heartbeat | ~1 s | Lokal auf Fahrkern |
-| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` OR `/range/front` < 100 mm | ~50 ms | Pi 5, Docker, micro-ROS |
+| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` OR `/range/front` < 100 mm OR Sensorwert aelter als 0,5 s (nur Vorwaertsfahrt) | ~50 ms, bei Sensorausfall ~550 ms | Pi 5, Docker, micro-ROS |
 | 6 | Dashboard Deadman-Timer | Kein Heartbeat > 300 ms | 300 ms | Netzwerk, Browser |
 
 Zusaetzliche MCU-Schutzmechanismen:

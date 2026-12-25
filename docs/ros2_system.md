@@ -117,7 +117,7 @@ Alle Parameter fuer `full_stack.launch.py`:
 | `use_rviz` | `False` | RViz2 Visualisierung |
 | `drive_serial_port` | `/dev/amr_drive` | Serieller Port Drive-Node (USB-CDC) |
 | `sensor_serial_port` | `/dev/amr_sensor` | Serieller Port Sensor-Node (USB-CDC) |
-| `use_sensors` | `True` | Sensor-Node ESP32-S3 |
+| `use_sensors` | `True` | Sensor-Node ESP32-S3. Mit `False` und aktiver Cliff-Safety bleibt die Vorwaertsfahrt gesperrt |
 | `params_file` | `config/nav2_params.yaml` | Nav2-Parameter |
 | `slam_params_file` | `config/mapper_params_online_async.yaml` | SLAM-Parameter |
 | `use_camera` | `False` | Kamera-Knoten (v4l2loopback) |
@@ -235,7 +235,8 @@ cliff_safety_node ──→ /audio/play ──→ audio_feedback_node (einmalige
 **Funktionsweise:**
 - Normalbetrieb: Twist-Nachrichten werden an `/cmd_vel` weitergeleitet
 - Cliff (`/cliff` = true): Blockiert alle Fahrbefehle, sendet Null-Twist (20 Hz)
-- Ultraschall < 100 mm: Blockiert, Freigabe > 140 mm (Hysterese)
+- Ultraschall < 100 mm: Blockiert Vorwaertsfahrt, Freigabe > 140 mm (Hysterese)
+- `/cliff` oder `/range/front` aelter als 0,5 s oder noch nie empfangen: Blockiert Vorwaertsfahrt, Rueckwaerts und Drehung bleiben frei. Eine laufende Vorwaertsfahrt endet mit einem Null-Twist. Nach der Rueckkehr der Werte faehrt der Roboter erst mit einem neuen Fahrbefehl weiter
 - Audio-Alarm (`cliff_alarm`) einmalig bei Blockierung
 
 **Remapping:**
@@ -288,7 +289,8 @@ self.create_subscription(Bool, "/cliff", self.cliff_callback, qos_sensor)
 
 ### micro-ROS QoS-Regeln
 
-- **Reliable** (`rclc_publisher_init_default()`): Alle MCU-Publisher (`/odom`, `/imu`, `/battery`, `/cliff`, `/range/front`, `/battery_shutdown`).
+- **Reliable** (`amr::ros::advertise()`): Alle MCU-Publisher (`/odom`, `/imu`, `/battery`, `/cliff`, `/range/front`, `/battery_shutdown`), Wartezeit auf die Bestaetigung hoechstens 150 ms.
+- **Reliable, Tiefe 1** (`amr::ros::subscribeLatest()`): Alle MCU-Abos (`/cmd_vel`, `/servo_cmd`, `/hardware_cmd`, `/battery_shutdown`, `/odom`). Es zaehlt der neueste Wert, siehe [micro-ROS](firmware/micro-ros.md).
 - Maximale Nachrichtengroesse: 2048 Bytes (MTU * STREAM_HISTORY).
 
 ---

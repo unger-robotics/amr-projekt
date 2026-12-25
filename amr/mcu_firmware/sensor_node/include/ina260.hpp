@@ -1,87 +1,50 @@
 #pragma once
-/**
- * @file ina260.hpp
- * @brief Header-only I2C-Treiber fuer TI INA260 Leistungsmonitor
- * @details Datenblatt: SBOS656C, Rev. C
- */
-#include <Wire.h>
 #include "config_sensors.h"
+#include "i2c_bus.hpp"
 
 namespace amr::drivers {
-
 class INA260 {
-  private:
-    static constexpr uint8_t REG_CONFIG = 0x00;
-    static constexpr uint8_t REG_CURRENT = 0x01;
-    static constexpr uint8_t REG_VOLTAGE = 0x02;
-    static constexpr uint8_t REG_POWER = 0x03;
-    static constexpr uint8_t REG_MASK_ENABLE = 0x06;
-    static constexpr uint8_t REG_ALERT_LIMIT = 0x07;
-    static constexpr uint8_t REG_MANUFACTURER = 0xFE;
-    static constexpr uint8_t REG_DIE_ID = 0xFF;
+    static constexpr uint8_t addr = i2c::addr_ina260;
+    static constexpr uint8_t config = 0x00, mask = 0x06, limit = 0x07;
+    static constexpr uint16_t under_voltage = 0x1000, ready = 0x0008;
 
-    static constexpr uint16_t MANUFACTURER_ID = 0x5449; // "TI"
-    static constexpr uint16_t DIE_ID = 0x2270;
-
-    // Alert Mask: Under-Voltage (Bit 12)
-    static constexpr uint16_t MASK_UNDER_VOLTAGE = 0x1000;
-
-    uint8_t addr_;
-
-    uint16_t readRegister16(uint8_t reg) {
-        Wire.beginTransmission(addr_);
-        Wire.write(reg);
-        Wire.endTransmission(false);
-        Wire.requestFrom(addr_, (uint8_t)2);
-        uint16_t val = (uint16_t)(Wire.read() << 8);
-        val |= Wire.read();
-        return val;
+    static bool read16(uint8_t reg, uint16_t &out) {
+        uint8_t bytes[2];
+        if (!i2c::read(addr, reg, bytes, 2))
+            return false;
+        out = (uint16_t(bytes[0]) << 8) | bytes[1];
+        return true;
     }
 
-    void writeRegister16(uint8_t reg, uint16_t val) {
-        Wire.beginTransmission(addr_);
-        Wire.write(reg);
-        Wire.write((uint8_t)(val >> 8));
-        Wire.write((uint8_t)(val & 0xFF));
-        Wire.endTransmission();
+    static bool write16(uint8_t reg, uint16_t value) {
+        uint8_t bytes[] = {uint8_t(value >> 8), uint8_t(value)};
+        return i2c::write(addr, reg, bytes, 2);
     }
 
   public:
-    INA260()
-        : addr_(amr::i2c::addr_ina260) {}
-
     bool init() {
-        // Verify Manufacturer ID
-        uint16_t mfr = readRegister16(REG_MANUFACTURER);
-        if (mfr != MANUFACTURER_ID) {
-            return false;
-        }
-
-        // Konfiguration schreiben (CT=1.1ms, AVG=4, continuous)
-        writeRegister16(REG_CONFIG, amr::ina260::config_register);
-
-        // Alert: Unterspannung
-        writeRegister16(REG_MASK_ENABLE, MASK_UNDER_VOLTAGE);
-        writeRegister16(REG_ALERT_LIMIT, amr::ina260::alert_voltage_limit);
-
-        return true;
+        uint16_t value;
+        // 16 Messpaare mit je 2 x 1,1 ms. Initiales CVRF beim Lesen loeschen.
+        return read16(0xfe, value) && value == 0x5449 && read16(0xff, value) &&
+               (value & 0xfff0) == 0x2270 && write16(config, ina260::config_register) &&
+               read16(config, value) && value == ina260::config_register &&
+               write16(limit, ina260::alert_voltage_limit) && write16(mask, under_voltage) &&
+               read16(mask, value) && (value & under_voltage);
     }
 
     bool read(float &voltage, float &current, float &power) {
-        // Strom: vorzeichenbehaftet (int16_t), LSB = 1.25 mA
-        int16_t raw_current = (int16_t)readRegister16(REG_CURRENT);
-        current = raw_current * amr::ina260::current_lsb_ma / 1000.0f; // [A]
-
-        // Spannung: vorzeichenlos, LSB = 1.25 mV
-        uint16_t raw_voltage = readRegister16(REG_VOLTAGE);
-        voltage = raw_voltage * amr::ina260::voltage_lsb_mv / 1000.0f; // [V]
-
-        // Leistung: vorzeichenlos, LSB = 10 mW
-        uint16_t raw_power = readRegister16(REG_POWER);
-        power = raw_power * amr::ina260::power_lsb_mw / 1000.0f; // [W]
-
+        uint16_t flags, v, i, p;
+        // CVRF quittieren. Kein mehrfaches Freigeben anhand derselben Wandlung.
+        if (!read16(mask, flags) || !(flags & ready) || !(flags & under_voltage) ||
+            !read16(0x02, v) || !read16(0x01, i) || !read16(0x03, p))
+            return false;
+        float volts = v * ina260::voltage_lsb_mv / 1000.0f;
+        if (!(volts > 0 && volts <= battery::measurement_max_v))
+            return false;
+        voltage = volts;
+        current = static_cast<int16_t>(i) * ina260::current_lsb_ma / 1000.0f;
+        power = p * ina260::power_lsb_mw / 1000.0f;
         return true;
     }
 };
-
 } // namespace amr::drivers

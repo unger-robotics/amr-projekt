@@ -53,7 +53,7 @@ informativ und beschreibt den Ist-Zustand.
 | D-03 | Raddrehzahl links und rechts | 10 Hz | Aufloesung mindestens 0,01 rad/s | D | Nachweis der Raddrehzahlregelung, Grundlage fuer die Reglerabstimmung |
 | D-04 | Stellgroesse links und rechts | 10 Hz | ganzzahlig, Bereich -255 bis +255 | D | Nachweis, dass der Regler wirkt; Eingangsgroesse fuer die Latenzmessung nach NFA-14 |
 | D-05 | Status des aktiven Fahrbefehlspfads | 5 Hz | aktive Quelle, Alter des Referenzpfad-Befehls, Alter des CAN-Befehls, Zustandsbits | S | **Neu erforderlich.** Ohne dieses Signal ist die Arbitrierung von aussen nicht beobachtbar, und ein Failover waere nicht nachweisbar. Traegt zusaetzlich die Bits fuer scharf geschaltete Kantenueberwachung, Kantenzeitueberschreitung und gehaltenen Notstopp. SIA-11, SIA-12, NFA-18 |
-| D-06 | Lebenszeichen des Fahrkerns | 1 Hz | Zustandsbits fuer Encoder, Motortreiber, Regleraktivitaet, Batterieabschaltung, Echtzeitkern, Failsafe; Laufzeit | D | vorhanden; die Zustandsbits muessen kuenftig echte Zustaende fuehren statt fester Werte |
+| D-06 | Lebenszeichen des Fahrkerns | 1 Hz | Zustandsbits fuer Encoder, Motortreiber, Regleraktivitaet, Batterieabschaltung, Echtzeitkern, Failsafe; Grund des letzten Neustarts; Laufzeit | D | vorhanden; die Zustandsbits muessen kuenftig echte Zustaende fuehren statt fester Werte |
 
 ---
 
@@ -67,7 +67,7 @@ informativ und beschreibt den Ist-Zustand.
 | S-04 | Beschleunigung in drei Achsen und Gierrate | Pi 5 | 50 Hz | Beschleunigung mindestens 0,01 m/s^2, Gierrate mindestens 0,01 rad/s | B | Eingangsgroesse fuer Lokalisierung und Odometriekorrektur. NFA-04 fordert mindestens 20 Hz |
 | S-05 | Gierwinkel aus Komplementaerfilter | Pi 5 | 50 Hz | Aufloesung mindestens 0,001 rad | B | wird von der Firmware bereits gefiltert bereitgestellt |
 | S-06 | Batteriespannung, Strom und Leistung | Pi 5 | 2 Hz | Spannung mindestens 1 mV, Strom mindestens 1 mA, Leistung ausreichend fuer mindestens 100 W | D | **Aenderungsbedarf:** Die heutige Aufloesung der Leistung erreicht ihre Obergrenze bei 65,5 W, waehrend der Betriebspunkt bei rund 60 W liegt. Der Wertebereich ist in K2 anzupassen oder der Wert zu begrenzen |
-| S-07 | Lebenszeichen der Sensorbasis | Pi 5 | 1 Hz | Zustandsbits fuer IMU, Strommessung, Servotreiber, Batterieabschaltung, Echtzeitkern; Laufzeit; Fehlerzaehler | D | vorhanden; die Fehlerzaehler sollen kuenftig nach ROS 2 gelangen statt nur protokolliert zu werden. SA-15 |
+| S-07 | Lebenszeichen der Sensorbasis | Pi 5 | 1 Hz | Zustandsbits fuer IMU, Strommessung, Servotreiber, Batterieabschaltung, Echtzeitkern; Grund des letzten Neustarts; Laufzeit; Fehlerzaehler | D | vorhanden; die Fehlerzaehler sollen kuenftig nach ROS 2 gelangen statt nur protokolliert zu werden. SA-15 |
 
 ---
 
