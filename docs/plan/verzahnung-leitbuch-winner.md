@@ -6,11 +6,11 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Verzahnungsdokument (Planung): ordnet Leitbuch, Anforderungsliste, Phasenplan, Entwicklungsumgebung und Weiterbildungsplan einander zu |
-| Version | 1.2 (Entwurf) |
+| Version | 1.3 (Entwurf) |
 | Datum | 2026-12-25 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
 | Projektstand | `main` = `f67ccd8` (2026-12-25): ROS 2 Jazzy, Firmware 4.2.0 (Fahrkern) und 3.2.0 (Sensor- und Sicherheitsbasis) |
-| Bezug | `docs/anforderungsliste-L1.md` (v1.3), `docs/plan/phasenplan-v2.md` (v2.4), `docs/reference/hardware-software.md`, `planung/testanleitung_pr1_100hz.md`, `transfer/auftrag-k7v.md`. Ausserhalb des Repositorys: Weiterbildungsplan Ausgabe 6, ARM64-Dokument (Stand 25.12.2026), To-do-Liste Lyrical und ARM64 (Version 1.6), Orientierung zum Winner-Handbuch in der Fachbibliothek |
+| Bezug | `docs/anforderungsliste-L1.md` (v1.4), `docs/plan/phasenplan-v2.md` (v2.5), `docs/reference/hardware-software.md`, `planung/testanleitung_pr1_100hz.md`, `transfer/auftrag-k7v.md`. Ausserhalb des Repositorys: Weiterbildungsplan Ausgabe 6, ARM64-Dokument (Stand 25.12.2026), To-do-Liste Lyrical und ARM64 (Version 1.6), Orientierung zum Winner-Handbuch in der Fachbibliothek |
 | Abgrenzung | Neues Dokument. Der Lernplan `Verzahnung-Winner-AMR.md` mit den Transferpaketen, den `transfer/auftrag-k7v.md` und `docs/plan/bericht-k7v-phase0.md` zitieren, liegt nicht im Repository und lag bei der Erstellung nicht vor. Seine Kennungen (O6, A1/A3/A4, T1) werden hier weder verwendet noch neu vergeben |
 | Zweck | Eine Stelle, an der steht, welche Unterlage wofuer gilt, welches Winner-Kapitel zu welcher Stufe der Funktionskette, welchem Ausbaupaket und welcher Anforderung gehoert und in welcher Reihenfolge gelesen wird. Liefert die Kapitelzuordnung, auf die Annahme A4 des Phasenplans verweist |
 
@@ -19,7 +19,7 @@
 - **Rahmen.** Das V-Modell aus Winner, Kapitel 4, ordnet die Unterlagen: Die Anforderungsliste L1 steht oben, der Phasenplan in der Mitte, Quelltext und Mac-Labor unten. Auf gleicher Hoehe steht rechts der Test (Abschnitt 3).
 - **Funktionskette.** Neun der zwoelf Stufen aus Ziel Z2 des Phasenplans sind im Handbuch durch Abb. 20.1 belegt. Environment, Trajectory Control und Vehicle sind ueber andere Kapitel zugeordnet. Jede Stufe hat jetzt Kapitel, Seiten, Paket und Anforderungen (Abschnitt 4).
 - **Lernweg.** Gelesen wird in der Reihenfolge der naechsten Projektschritte, nicht in Buchreihenfolge (Abschnitt 5).
-- **Offen.** Zwoelf Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, drei davon sind erledigt. Vor K3 zu entscheiden sind die doppelt belegten Kennungen (VZ-2). Die Radaranbindung (VZ-3) ist seit dem 2026-12-25 zurueckgestellt, weil keine Radar-Hardware vorhanden ist.
+- **Offen.** Zwoelf Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, fuenf davon sind erledigt. Vor K3 zu entscheiden sind die doppelt belegten Kennungen (VZ-2). Die Radaranbindung (VZ-3) ist seit dem 2026-12-25 zurueckgestellt, weil keine Radar-Hardware vorhanden ist.
 
 ## 2 Unterlagen und ihre Aufgabe
 
@@ -27,8 +27,8 @@ Jede Unterlage hat genau eine Aufgabe:
 
 | Unterlage | Ort | Aufgabe | Stand |
 | --- | --- | --- | --- |
-| Anforderungsliste L1 | `docs/anforderungsliste-L1.md` | Was das System koennen muss, mit Schwellwert, Testfall und Status | v1.3 vom 2026-12-25: 78 Anforderungen, davon 39 "Erfuellt" und 21 "Nicht umgesetzt" |
-| Phasenplan v2 | `docs/plan/phasenplan-v2.md` | Reihenfolge der Ausbaupakete K0–K10 in zwei Makrozyklen, Gates G0–G4 | v2.4 vom 2026-12-25: K0 und K1 abgeschlossen; zu K2 liegen DBC, T-09 und der Tag `k2-dbc-v1` vor; Vorarbeiten K7-V umgesetzt, Referenzaufnahmen und Tag `k7v-refbags-v1` offen; K3 bis K10 seit dem 21.12.2026 zurueckgestellt (To-do-Liste 1.6) |
+| Anforderungsliste L1 | `docs/anforderungsliste-L1.md` | Was das System koennen muss, mit Schwellwert, Testfall und Status | v1.4 vom 2026-12-25: 78 Anforderungen, davon 39 "Erfuellt" und 21 "Nicht umgesetzt" |
+| Phasenplan v2 | `docs/plan/phasenplan-v2.md` | Reihenfolge der Ausbaupakete K0–K10 in zwei Makrozyklen, Gates G0–G4 | v2.5 vom 2026-12-25: K0 und K1 abgeschlossen; zu K2 liegen DBC, T-09 und der Tag `k2-dbc-v1` vor; Vorarbeiten K7-V umgesetzt, Referenzaufnahmen und Tag `k7v-refbags-v1` offen; K3 bis K10 seit dem 21.12.2026 zurueckgestellt (To-do-Liste 1.6) |
 | Hardware, Software und Nachweise | `docs/reference/hardware-software.md` | Verbauter Stand, Versionen, aktuelle und fruehere Messwerte | 2026-12-25 |
 | ARM64-Dokument | `AMR-Mac-Lyrical-Start/`, von Git ignoriert | Entwicklungsumgebung, Umstieg auf Lyrical, Wartungsfristen bis 2031 | Stand 25.12.2026 |
 | Lyrical-Mac-Arbeitsplan | ebenda | Aufbau des Mac-Labors | 20.12.2026; laut To-do-Liste 1.6 abgeschlossen, gilt damit als Nachweis und nicht mehr als Anleitung |
@@ -101,7 +101,7 @@ Die deutschen Begriffe aus Abb. 20.1 entsprechen weitgehend denen in L1, Abschni
 
 ### 4.2 Zuordnung Stufe → Kapitel → Plattform → Paket → Anforderung
 
-Kennungen nach L1 v1.3. Der Phasenplan vergibt in den Abschnitten 4 und 5 Kennungen als "(neu)", die in L1 zum Teil anders belegt sind. Hier gilt immer die Bedeutung aus L1 (Abschnitt 6, VZ-2). Die Pakete K8a bis K9c nennt der Phasenplan, L1 nennt nur K8 und K9.
+Kennungen nach L1 v1.4. Der Phasenplan vergibt in den Abschnitten 4 und 5 Kennungen als "(neu)", die in L1 zum Teil anders belegt sind. Hier gilt immer die Bedeutung aus L1 (Abschnitt 6, VZ-2). Die Pakete K8a bis K9c nennt der Phasenplan, L1 nennt nur K8 und K9.
 
 | Stufe (Phasenplan Z2) | In Abb. 20.1 | Winner: Kapitel und Seiten | AMR: Ort und Bestand | Paket | L1 |
 | --- | --- | --- | --- | --- | --- |
@@ -166,8 +166,8 @@ Die Kennung VZ gilt nur in diesem Dokument. Stand der Befunde: 2026-12-25.
 | VZ-8 | Die Herkunft der zwoelfstufigen englischen Kette ist nicht belegt | Phasenplan, Abschnitt 1 (Z2) | Quelle nachtragen oder die Stufen nach Abb. 20.1 benennen | offen |
 | VZ-9 | Im Lernplan der Orientierung fehlt der Haken am Exzerpt zu Kapitel 14. Das Exzerpt liegt vor | Fachbibliothek, Orientierung zum Winner-Handbuch | Haken setzen | offen |
 | VZ-10 | Sieben zitierte Commits gibt es seit der Bereinigung der Historie im Repository nicht mehr: `dad529a`, `7dd12bf`, `1c8feb5`, `a247c7b`, `3b0de35`, `73b0198` und `18cc7bb` | `dad529a`: `planung/baseline_k0.md`, `planung/baseline_k0_a.md`, `planung/baseline_k0_b.md`, `planung/baseline_k0_referenzwerte.md`, `planung/baseline_k0.json`, `planung/baseline_k0_a.json`, `planung/baseline_k0_b.json`. `7dd12bf`: `docs/plan/bericht-k7v-phase0.md`, `transfer/auftrag-k7v.md`. `1c8feb5`, `a247c7b`, `3b0de35`: `docs/plan/bericht-k7v-phase1-4.md`. `73b0198`: `docs/plan/bericht-k7v-phase1-4.md` und die beiden Aufnahmen unter `validation/P-AD1/`. `18cc7bb`: `validation/P-CAN2/P-CAN2-A.md` und die beiden `meta.txt` unter `validation/P-CAN2/` | Zuordnung alt nach neu ueber Commit-Titel und Datum als Tabelle nachtragen. Fuer `dad529a` gilt der Tag `baseline-k0` (`343de9c`), fuer `7dd12bf` der Tag `k2-dbc-v1` (`bd65350`). Berichte, JSON- und meta-Dateien bleiben unveraendert | offen |
-| VZ-11 | D-05 (Timeout des CAN-Kommandos) ist seit dem 2026-09-03 mit 300 ms entschieden: Arbeitsplan K0–K2 (K1.4 in Anhang A.5, Anhang A.8), L1 Abschnitt 13.3, Signalkatalog und CAN-Signaldatenbank. Der Phasenplan fuehrt D-05 in Abschnitt 8.2 weiter als offen und rechnet in Abschnitt 4 bei SIA-13 (neu) mit 60 ms | Phasenplan, Abschnitte 4 und 8.2 | Zusammen mit D-06 (VZ-2) nachziehen | offen |
-| VZ-12 | L1 widerspricht sich bei der Zeit bis zum Stillstand. Abschnitt 13.3 setzt den Timeout in `CAN_PRIMARY` auf 300 ms, NFA-18 verlangt den Stillstand hoechstens 300 ms nach dem Ausbleiben der Quelle. Fuer das Anhalten bleibt keine Zeit. Dasselbe Muster zeigt SIA-17: Timeout 500 ms, gefordert hoechstens 500 ms bis zum Stillstand, gemessen hoechstens 521 ms (25.12.2026, obere Schranke) | L1, Abschnitt 13.3, NFA-18 und SIA-17 | Vor K5 den Timeout oder den Schwellwert nach dem Verfahren in L1 Abschnitt 11 aendern; Messwerte aus K4 abwarten | offen |
+| VZ-11 | D-05 (Timeout des CAN-Kommandos) ist seit dem 2026-09-03 mit 300 ms entschieden: Arbeitsplan K0–K2 (K1.4 in Anhang A.5, Anhang A.8), L1 Abschnitt 13.3, Signalkatalog und CAN-Signaldatenbank. Der Phasenplan fuehrt D-05 in Abschnitt 8.2 weiter als offen und rechnet in Abschnitt 4 bei SIA-13 (neu) mit 60 ms | Phasenplan, Abschnitte 4 und 8.2 | Zusammen mit D-06 (VZ-2) nachziehen | erledigt 2026-12-25 (Phasenplan v2.5) |
+| VZ-12 | L1 widerspricht sich bei der Zeit bis zum Stillstand. Abschnitt 13.3 setzt den Timeout in `CAN_PRIMARY` auf 300 ms, NFA-18 verlangt den Stillstand hoechstens 300 ms nach dem Ausbleiben der Quelle. Fuer das Anhalten bleibt keine Zeit. Dasselbe Muster zeigt SIA-17: Timeout 500 ms, gefordert hoechstens 500 ms bis zum Stillstand, gemessen hoechstens 521 ms (25.12.2026, obere Schranke) | L1, Abschnitt 13.3, NFA-18 und SIA-17 | Vor K5 den Timeout oder den Schwellwert nach dem Verfahren in L1 Abschnitt 11 aendern; Messwerte aus K4 abwarten | erledigt 2026-12-25 (L1 v1.4, Abschnitt 13.5) |
 
 ## 7 Naechste Schritte
 
@@ -183,8 +183,8 @@ Erledigt am 2026-12-25: Dokument nach `docs/plan/` uebernommen, A4 im Phasenplan
 
 | Kuerzel | Quelle | Verwendung |
 | --- | --- | --- |
-| L1 | Anforderungsliste L1 v1.3, 2026-12-25 (`docs/anforderungsliste-L1.md`) | Kennungen, Status, Schwellwerte, Testebenen R1 bis R3 |
-| PLAN | Phasenplan v2.4, 2026-12-25 (`docs/plan/phasenplan-v2.md`) | Ziele Z1 und Z2, Pakete, Annahmen A3 und A4, Entscheidungen D-02 und D-06 |
+| L1 | Anforderungsliste L1 v1.4, 2026-12-25 (`docs/anforderungsliste-L1.md`) | Kennungen, Status, Schwellwerte, Testebenen R1 bis R3 |
+| PLAN | Phasenplan v2.5, 2026-12-25 (`docs/plan/phasenplan-v2.md`) | Ziele Z1 und Z2, Pakete, Annahmen A3 und A4, Entscheidungen D-02 und D-06 |
 | IST | `docs/reference/hardware-software.md`, 2026-12-25 | Aktueller und frueherer Nachweisstand, 113 Host-Tests (25.12.2026) |
 | PR1 | `planung/testanleitung_pr1_100hz.md` | Messwerte vom 24. und 25.12.2026 |
 | K7-V | `transfer/auftrag-k7v.md`, `docs/plan/bericht-k7v-phase0.md` | Bezug auf den Lernplan, Befund B-V8, Winner 20.2.5 und 47.3.1 |

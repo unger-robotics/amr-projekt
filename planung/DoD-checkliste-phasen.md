@@ -121,7 +121,7 @@ technischen Erweiterung und werden getrennt gefuehrt.
 * **Testfall 4 (Fahrbefehl ueber CAN, K4):** Skript `can_cmd_latency_test`. 100 Sollwertspruenge bei aufgebocktem Fahrzeug mit freien Raedern, Modus CAN_SHADOW.
 * **Kriterium 4:** Sendefrequenz 50 Hz mit hoechstens 10 Prozent Abweichung, Latenz bis zur Stellgroesse hoechstens 40 ms im 95-Prozent-Quantil, im Modus CAN_SHADOW ohne jede Wirkung auf den Stellpfad (SA-11, NFA-14).
 * **Testfall 5 (Betriebsmodi und Zeitueberwachung, K5):** Skript `can_mode_test`. Nacheinander: Timeout der aktiven Quelle im Modus SERIAL_REFERENCE, expliziter Wechsel nach CAN_PRIMARY, Timeout der aktiven Quelle dort, Ausbleiben des Kantensignals, Notstopp ueber CAN, Betrieb ohne angeschlossenen CAN-Bus.
-* **Kriterium 5:** Zu jedem Zeitpunkt ist genau eine Fahrbefehlsquelle aktiv; ein Timeout der aktiven Quelle fuehrt innerhalb von 300 ms in den sicheren Stillstand und **nicht** zu einem selbsttaetigen Quellenwechsel; ein Quellenwechsel erfolgt ausschliesslich durch expliziten Moduswechsel; Sperrung der Vorwaertsfahrt innerhalb von 200 ms nach Ausbleiben des Kantensignals; Notstopp in weniger als 50 ms; ohne angeschlossenen CAN-Bus unveraendertes Verhalten (SIA-11 bis SIA-14, NFA-18).
+* **Kriterium 5:** Zu jedem Zeitpunkt ist genau eine Fahrbefehlsquelle aktiv; ein Timeout der aktiven Quelle fuehrt in den sicheren Stillstand und **nicht** zu einem selbsttaetigen Quellenwechsel (im Modus `CAN_PRIMARY`: Motor-PWM 0 nach hoechstens 350 ms, Stillstand aus 0,2 m/s nach hoechstens 550 ms, jeweils ab dem Senden des letzten gueltigen Fahrbefehls; L1 Abschnitt 13.5); ein Quellenwechsel erfolgt ausschliesslich durch expliziten Moduswechsel; Sperrung der Vorwaertsfahrt hoechstens 250 ms nach dem Senden des letzten Kantenframes; Notstopp in weniger als 50 ms; ohne angeschlossenen CAN-Bus unveraendertes Verhalten (SIA-11 bis SIA-14, NFA-18).
 * **Testfall 6 (Betriebsumstellung, K6):** Skript `nav_square_test` im Modus CAN_PRIMARY, anschliessend Rueckkehr nach SERIAL_REFERENCE allein ueber den Startparameter.
 * **Kriterium 6:** Genau ein Knoten haelt den Buszugriff; die Zielgenauigkeit aus Phase 4 wird reproduziert; der Moduswechsel gelingt ohne Neubau und ohne Flashvorgang (SA-12, SA-16, SIA-16).
 
@@ -144,7 +144,7 @@ technischen Erweiterung und werden getrennt gefuehrt.
 * **Testfall 4 (Trajektorienplanung und Gesamtkette, K9):** Skript `trajectory_test` ueber mindestens 100 Zyklen, anschliessend `nav_square_test` als Regressionsnachweis.
 * **Kriterium 4:** Planungsrate mindestens 2 Hz, keine Kollision bei zehn Zielanfahrten, Ende-zu-Ende-Latenz von der Sensorzeitmarke bis zur Solltrajektorie hoechstens 200 ms im 95-Prozent-Quantil, Zielgenauigkeit aus Phase 4 reproduziert (FA-22, NFA-17).
 * **Testfall 5 (Zweistufigkeit der Regelung, K9):** Auswertung der Regelraten beider Stufen waehrend einer Zielanfahrt.
-* **Kriterium 5:** Die Fahrzeugbewegungsregelung auf dem Pi 5 und die Raddrehzahlregelung mit 50 Hz auf dem Fahrkern sind getrennt belegt; nach Ausbleiben des Fahrzeug-Sollwerts geht der Fahrkern innerhalb des Failsafe-Timeouts in den Stillstand (SIA-17).
+* **Kriterium 5:** Die Fahrzeugbewegungsregelung auf dem Pi 5 und die Raddrehzahlregelung mit 50 Hz auf dem Fahrkern sind getrennt belegt; nach dem letzten gueltigen Fahrzeug-Sollwert schaltet der Fahrkern den Antrieb ab, im Modus `SERIAL_REFERENCE` hoechstens 700 ms nach dem Senden (SIA-17, L1 Abschnitt 13.5).
 
 ## Ausbaupakete K7 und K10: Radar
 

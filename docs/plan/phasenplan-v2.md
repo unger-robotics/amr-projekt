@@ -1,4 +1,4 @@
-# Phasenplan v2.4 – Ausbau nach VDI 2206 in zwei Makrozyklen
+# Phasenplan v2.5 – Ausbau nach VDI 2206 in zwei Makrozyklen
 
 ## Kopfbereich
 
@@ -6,11 +6,11 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Phasenplan (Ausbauplan) nach VDI 2206, zwei Makrozyklen |
-| Version | 2.4 (Entwurf) |
+| Version | 2.5 (Entwurf) |
 | Datum | 2026-12-25 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Ersetzt | Phasenplan v2.3 (2026-12-20), v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
-| Bezugsdokumente | Anforderungsliste L1 v1.3 (2026-12-25), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
+| Ersetzt | Phasenplan v2.4 (2026-12-25), v2.3 (2026-12-20), v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
+| Bezugsdokumente | Anforderungsliste L1 v1.4 (2026-12-25), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
 | Projektfragen | PF1 (Echtzeitarchitektur), PF2 (Navigationsgenauigkeit), PF3 (Bedien- und Leitstandsebene, intelligente Interaktion); Zuordnung fuer Makrozyklus 2 offen (D-04) |
 
 ## 1 Ziel und Abgrenzung
@@ -88,6 +88,18 @@ Kein Paketinhalt, kein Schwellwert und keine Entscheidung geaendert.
 | 6 | K3: Arbiter twist_mux unter "ROS 2 Humble" | twist_mux unter ROS 2 Jazzy | Seit 2026-12-20 nur noch Jazzy (WP-J); Abschnitt 9 nennt bereits Jazzy |
 | 7 | Kein Zeitpunkt fuer die Klaerung der Radaranbindung | Zurueckgestellt am 2026-12-25: Entscheidung vor der Beschaffung des Radars, spaetestens vor S-B und K10 (8.2, "ID offen") | Keine Radar-Hardware vorhanden. Bis dahin gilt nur der Simulationsmodus nach SA-13 (L1, OP-09); fuer K7 ist die Entscheidung keine Voraussetzung (VZ-3) |
 
+### 1.6 Aenderungen v2.4 → v2.5 (Zeitkette bis zum Stillstand, 2026-12-25)
+
+Kein Paketinhalt geaendert und keine Entscheidung neu getroffen: D-05 ist seit dem 2026-09-03 entschieden und hier nachgetragen.
+
+| Nr. | v2.4 | v2.5 | Grund |
+| --- | --- | --- | --- |
+| 1 | D-05 offen (8.2) | D-05 entschieden (8.1): 300 ms | In K1 entschieden, im Phasenplan nicht nachgezogen (VZ-11) |
+| 2 | SIA-13 (neu): t_timeout 60 ms als Vorschlag | 300 ms, Abschaltzeit und Stillstandszeit nach L1 Abschnitt 13.5 | Folge aus D-05 |
+| 3 | SIA-13 (neu): Degraded Mode mit Stopp-Rampe | Motor-PWM 0 ohne Rampe | Mit der Rampe von 5 rad/s^2 dauert der Halt aus 0,2 m/s rund 1,2 s; L1 Abschnitt 13.5 laesst fuer den Auslauf hoechstens 200 ms zu |
+| 4 | A1 ohne Hinweis auf den Timeout aus K1 | Nachtrag zu A1 | Der Wert liegt in L1 Abschnitt 13.3 vor |
+| 5 | Bezug auf L1 v1.3 | Bezug auf L1 v1.4 | Versionsstand nachgezogen |
+
 ## 2 Begriffe, Annahmen, Randbedingungen
 
 ### 2.1 Begriffe
@@ -108,7 +120,7 @@ Kein Paketinhalt, kein Schwellwert und keine Entscheidung geaendert.
 
 | ID | Annahme | Folge bei Nichtzutreffen |
 | --- | --- | --- |
-| A1 | docs/architecture/signalbedarf.md (K1) enthaelt Signalliste, Betriebsmodi und Safety-Regeln, aber keine numerischen Latenz- und Timeout-Vorgaben fuer den CAN-Kommandopfad | Falls vorhanden: Werte aus K1 ersetzen die Vorschlagswerte in Abschnitt 4 |
+| A1 | docs/architecture/signalbedarf.md (K1) enthaelt Signalliste, Betriebsmodi und Safety-Regeln, aber keine numerischen Latenz- und Timeout-Vorgaben fuer den CAN-Kommandopfad. **Nachtrag 2026-12-25:** Fuer den Timeout liegt der Wert aus K1 vor (300 ms, L1 Abschnitt 13.3), Abschnitt 4 ist angeglichen | Falls vorhanden: Werte aus K1 ersetzen die Vorschlagswerte in Abschnitt 4 |
 | A2 | P-CAN1 = passive CAN-Messung aus K0, P-CAN2 = naechstes Messprotokoll der CAN-Reihe (Plan v1: "P-CAN2 vorbereiten") | Protokoll-IDs anpassen |
 | A3 | Neue Anforderungs- und Testfall-IDs setzen die Reihen der Anforderungsliste L1 fort (FA-18 ff., NFA-13 ff., SA-10 ff., SIA-11 ff., T-09 ff., IT-10 ff., SV-04 ff.). T-09 = can_dbc_check ist aus Plan v1 bekannt und passt in die Reihe | Hat K1 bereits IDs vergeben, gelten die K1-IDs; hier vergebene IDs werden umbenannt (D-06) |
 | A4 | Winner-Funktionskette nach Winner et al., Handbuch Assistiertes und Automatisiertes Fahren, 4. Aufl. 2024. **Geschlossen am 2026-12-25:** Kapitelzuordnung geprueft, siehe `docs/plan/verzahnung-leitbuch-winner.md`, Abschnitt 4. Die zwoelfstufige englische Benennung aus Z2 steht so nicht im Handbuch, ihre Herkunft ist offen (VZ-8) | Zuordnung im Verzahnungsdokument berichtigen |
@@ -304,7 +316,7 @@ G1 umfasst NFA-13 und NFA-15 (BA-05, Tabelle K3): Ein Shadow Mode gegen ein Refe
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | FA-20 (neu) | PF1 | MUSS | CAN-Kommandopfad liefert im Shadow Mode dieselben Sollwerte wie der micro-ROS-Pfad | Sollwertabweichung nach Skalierung, Versatz | Abweichung 0 Quantisierungsschritte in >= 99,9 % der Ticks; Versatz <= 1 Tick (20 ms); Frameverlust < 0,1 % | Schattenbetrieb neuer Funktion vor Freigabe | amr_vehicle.dbc, NFA-01; Hardware-Zeitstempel des MCP2518FD nutzen (Treiberstand mcp251xfd pruefen) | IT-12 (neu, drive_shadow_test) |
 | SIA-12 (neu) | PF1 | MUSS | E2E-Fehler (CRC, Counter-Sprung, Wiederholung) werden erkannt; im Shadow Mode nur gezaehlt, keine Fahrreaktion | Erkennungsrate bei Fehlerinjektion | 100/100 injizierte Fehler erkannt; 0 Fahrreaktionen | E2E-Fehlererkennung | SA-11 | T-10 (neu, can_e2e_test) |
-| SIA-13 (neu) | PF1 | MUSS | Kommando-Timeout auf CAN: kein gueltiges VCU_DRIVE_COMMAND fuer t_timeout → Degraded Mode (v=0, omega=0, Stopp-Rampe) | t_timeout, Reaktionszeit | t_timeout = 3 Ticks = 60 ms *(Vorschlag, D-05)*; SIA-04 (500 ms) bleibt uebergeordnet | Steuergeraete-Notlauf / E2E-Timeout | NFA-01, SIA-04, SIA-05 | T-11 (neu, can_cmd_timeout_test) |
+| SIA-13 (neu) | PF1 | MUSS | Kommando-Timeout auf CAN: kein gueltiges VCU_DRIVE_COMMAND fuer t_timeout → Degraded Mode (v=0, omega=0, Motor-PWM 0 ohne Rampe) | t_timeout, Reaktionszeit | t_timeout = 300 ms (15 ausbleibende Nachrichten bei 50 Hz; D-05, entschieden am 2026-09-03); Abschaltzeit und Stillstandszeit nach L1 Abschnitt 13.5; SIA-04 (500 ms) bleibt uebergeordnet | Steuergeraete-Notlauf / E2E-Timeout | NFA-01, SIA-04, SIA-05 | T-11 (neu, can_cmd_timeout_test) |
 | SIA-15 (neu) | PF1 | MUSS | alive_counter und crc8 der Kommandoframes werden ausschliesslich im Gateway-Prozess (vehicle_can_gateway, erhoehte Prioritaet) erzeugt; die Bedien- und Leitstandsebene liefert nur Sollwerte | Herkunft des Zaehlers; Verhalten bei blockierter Bridge | Bei kuenstlich blockierter dashboard_bridge (5 s) laeuft der alive_counter lueckenlos weiter; der Fahrkern haelt den letzten gueltigen Sollwert oder geht nach SIA-13 in Degraded Mode — keine SIA-04-Ausloesung durch UI-Last | Gateway-/VCU-Alive-Counter statt Infotainment | BA-05, SA-11, SA-15 | T-10, IT-12 |
 
 ### K5 – CAN_PRIMARY
@@ -512,6 +524,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | --- | --- | --- | --- |
 | D-01 | MCP2518FD-Breakout an SPI0 des Pi 5 (kein HAT), klassisches CAN 2.0B, 1 Mbit/s, Abtastpunkt 80 % auf allen Knoten | Radar-Objektliste = Burst bis 8 Frames (ca. 1 ms); MCP2515 hat 2 RX-Puffer und verlangt Abholung alle ca. 260 us; MCP2518FD hat 31 FIFOs und Hardware-Zeitstempel. Buslast (2 %) war nie das Problem. CAN FD scheidet aus, weil TWAI nur CAN 2.0 spricht; HAT scheidet aus wegen Hailo-8L/M.2. **Bestaetigt durch S-A vorher 2026-09-03 (Fall 1):** rx_over_errors Delta 6674 (A1) / 6001 (A2) je 10 min, bus_error 0, Verlust auf dem dritten Frame im Burst, 0x200 21,5 / 27,4 %. Umfang: genau 1 Modul am Pi; ESP32 behalten TWAI (Pinbudget +3 je Knoten nicht vorhanden, Bestandsfirmware inkl. Notstopppfad bliebe sonst nicht unangetastet) | G0, S-A, K3; SA-12 nur noch innerhalb eines Senders |
 | D-02 | Dritter XIAO ESP32-S3 als Radar-ECU, reiner CAN-Knoten, Objektliste ueber CAN | Drive-ECU 11/11 Pins, Sensor-ECU >= 7/11; Radar braucht 5. Alle USB-Ports belegt → Knoten ohne USB, Versorgung aus 5-V-Rail, Flashen am Laptop. Entspricht dem Kfz-Muster Radarsteuergeraet mit Objektliste | K2 (Node RADAR_ECU, 0x300 ff.), S-B, K10 |
+| D-05 | Timeout des CAN-Kommandos im Modus `CAN_PRIMARY`: 300 ms. Entschieden in K1 am 2026-09-03 (Arbeitsplan K0–K2, K1.4), hier nachgetragen am 2026-12-25 | Der Fahrbefehl kommt zyklisch mit 50 Hz; 15 ausbleibende Nachrichten in Folge gelten als Ausfall der Quelle. Der Wert liegt unter dem Failsafe-Timeout von 500 ms, damit der schnellere Pfad schneller abgesichert ist (L1 Abschnitt 13.3) → 300 ms. Bestaetigung mit den Ankunftsluecken von 0x400 aus dem Modus `CAN_SHADOW` in K4 | Abschnitt 4, SIA-13 (neu); L1 SIA-17 und NFA-18 mit Abschnitt 13.5 |
 
 ### 8.2 Offen
 
@@ -519,7 +532,6 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | --- | --- | --- | --- | --- |
 | D-03 | Ebene der Winner-Kette in der Anforderungsliste | (a) neue Ebene D "Automatisiertes Fahren"; (b) Erweiterung Ebene A und C | K7 | Anforderungsliste, Terminologie-Norm |
 | D-04 | Projektfrage fuer MZ2 | (a) Zuordnung zu PF1–PF3; (b) neue Projektfrage | K7 | Abdeckungstabelle 8.3 der L1 |
-| D-05 | t_timeout CAN-Kommando | (a) 60 ms (3 Ticks); (b) 500 ms wie SIA-04; (c) anderer Wert aus K1 | K4 | SIA-13, T-11 |
 | D-06 | ID-Vergabe | Abgleich der hier vergebenen IDs (FA-18 ff., SA-10 ff., SIA-11 ff., NFA-13 ff., T-09 ff., IT-10 ff., SV-04) mit K1. Umfang der doppelt belegten Kennungen: `docs/plan/verzahnung-leitbuch-winner.md`, VZ-2; betrifft auch Makrozyklus 1 und ist daher vor K3 zu klaeren | Merge | Alle Tabellen |
 | D-07 | Schnitt der Kommandoframes | (a) VCU_DRIVE_COMMAND + VCU_SENSOR_COMMAND wie hier; (b) zusaetzlich VCU_HARDWARE_COMMAND fuer LED-PWM und Motor-Limit (heute /hardware_cmd an beide Knoten) | K2 | DBC, SA-11, SA-15 |
 | D-08 | Debug-UART der Radar-ECU an die GPIO-UART des Pi 5 | (a) ja (9/11 Pins); (b) nein, Diagnose nur ueber 0x3F0 | S-B | K10 |
@@ -530,7 +542,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 
 | Kuerzel | Quelle | Verwendung |
 | --- | --- | --- |
-| L1 | Anforderungsliste L1 v1.3, 2026-12-25 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
+| L1 | Anforderungsliste L1 v1.4, 2026-12-25 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
 | COMM | docs/architecture/communication.md | Dual-Path-Bestand, CAN-Notstopp 0x120/0x141, Latenz < 20 ms |
 | K1 | docs/architecture/signalbedarf.md | Signalbedarf, Betriebsmodi, Safety-Regeln (A1) |
 | PLAN-v1 | Ausbauplan K0–K10, Gesamtueberblick nach K0 und K1 | Paketinhalte, Befunde BA-01–BA-04, T-09, P-CAN2 |

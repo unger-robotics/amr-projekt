@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.3 (Status und Versionen, siehe Abschnitt 11)                      |
+| Version             | 1.4 (Zeitkette bis zum Stillstand, siehe Abschnitte 11 und 13.5)    |
 | Datum               | 2026-12-25 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -147,7 +147,7 @@ Referenz nennt das vorgesehene Ausbaupaket.
 | NFA-15 | PF1 | SOLL | Frame-Jitter periodischer CAN-Nachrichten bleibt begrenzt | Standardabweichung der Zwischenankunftszeit | <= 20 % der Nominalperiode | CAN-Zykluszeittreue | Ausbaupaket K3 | T-10 | Nicht nachgewiesen (T-10 fehlt) |
 | NFA-16 | PF1 | MUSS | Transportgleichheit: ein ueber CAN uebertragener Messwert entspricht dem ueber den Referenzpfad uebertragenen Wert desselben Quellzyklus im Rahmen des jeweiligen Encodings | Wertabweichung je Signalklasse (siehe Abschnitt 12) | float32-Signale: 0; quantisierte Signale: <= 1 Quantisierungsstufe | Signalgleichheit redundanter Buspfade | Ausbaupakete K3 und K4, Abschnitt 12 | IT-10 | Nicht nachgewiesen (IT-10 fehlt) |
 | NFA-17 | PF2 | SOLL | Ende-zu-Ende-Latenz der Funktionskette von der Sensorzeitmarke bis zur Solltrajektorie | Latenz, p95 | <= 200 ms | ADAS-Verarbeitungskette | Ausbaupaket K9 | IT-14 | Nicht umgesetzt |
-| NFA-18 | PF1 | MUSS | Zeit vom Ausbleiben der aktiven Fahrbefehlsquelle bis zum sicheren Stillstand; ein selbsttaetiger Quellenwechsel findet dabei nicht statt | Zeit bis v = 0 und omega = 0 | <= 300 ms | Sollwert-Timeout Antriebssteuergeraet | Ausbaupaket K5, SIA-11 | IT-11 | Nicht umgesetzt (Ist: Firmware-Stopp nach 500 ms ohne Fahrbefehl) |
+| NFA-18 | PF1 | MUSS | Zeit vom Senden des letzten gueltigen Fahrbefehls der aktiven Quelle bis zum sicheren Stillstand; ein selbsttaetiger Quellenwechsel findet dabei nicht statt | Stillstandszeit bis v = 0 und omega = 0 aus Geradeausfahrt mit 0,2 m/s | <= Abschaltzeit nach Abschnitt 13.5 + 200 ms: SERIAL_REFERENCE und CAN_SHADOW <= 900 ms, CAN_PRIMARY <= 550 ms | Anhalteweg aus Reaktionsweg und Bremsweg | Abschnitt 13.5, Ausbaupaket K5, SIA-11 | IT-11 | Nicht umgesetzt (Ist: Firmware-Stopp nach 500 ms ohne Fahrbefehl; Stillstandszeit am Boden nicht gemessen) |
 | NFA-19 | PF1 | MUSS | Frameverlust je periodischer CAN-Nachricht bleibt begrenzt | Anteil fehlender Frames je CAN-ID ueber 120 s | <= 1 % je ID | Uebertragungsguete CAN | Ausbaupaket K3, Gate vor K4 | T-10 | Nicht erfuellt (P-CAN2-A, 03.09.2026: 21,5 % und 27,4 % auf 0x200, OP-10) |
 | NFA-20 | PF1 | MUSS | Zeitversatz zwischen der CAN-Uebertragung und dem Referenzpfad fuer dasselbe Messsignal | Median und 95-Prozent-Quantil des Zeitversatzes zugeordneter Wertepaare | Median <= 25 ms, 95-Prozent-Quantil <= 60 ms (Herleitung in Abschnitt 12.4) | Signallaufzeitunterschied redundanter Buspfade | Ausbaupakete K3 und K4, Abschnitt 12 | IT-10 | Nicht nachgewiesen (IT-10 fehlt) |
 
@@ -203,12 +203,12 @@ Referenz nennt das vorgesehene Ausbaupaket.
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | SIA-11 | PF1 | MUSS | Der Fahrkern arbeitet in genau einem explizit gesetzten Betriebsmodus. In jedem Modus ist genau eine Fahrbefehlsquelle aktiv; bei deren Ausbleiben geht der Fahrkern in den sicheren Stillstand und wechselt die Quelle **nicht** selbsttaetig. Ein Quellenwechsel erfolgt ausschliesslich durch expliziten Moduswechsel. | Anzahl gleichzeitig aktiver Quellen, Zustand nach Timeout, Ausloeser eines Quellenwechsels | genau 1 aktive Quelle; Timeout der aktiven Quelle fuehrt zu v = 0 und omega = 0; kein selbsttaetiger Wechsel | Betriebsartensteuerung Steuergeraet | Ausbaupaket K5, Abschnitt 13 | IT-11 | Nicht umgesetzt |
-| SIA-12 | PF1 | MUSS | Der Fahrkern erkennt das Ausbleiben des Kantensignals ueber CAN und sperrt die Vorwaertsfahrt; die Ueberwachung wird erst nach dem ersten empfangenen Kantenframe scharf geschaltet | Erkennungszeit, Verhalten ohne CAN-Verkabelung | Erkennung <= 200 ms, ohne CAN-Bus unveraendertes Verhalten | Signal-Timeout-Ueberwachung | Ausbaupaket K5 | IT-11 | Umgesetzt, Nachweis offen (Firmware 4.2.0 sperrt nach 200 ms jede Fahrt; Motor-PWM 0 nach 275 / 278 / 278 ms, obere Schranke, 25.12.2026; Verhalten ohne CAN-Bus nicht geprueft) |
+| SIA-12 | PF1 | MUSS | Der Fahrkern erkennt das Ausbleiben des Kantensignals ueber CAN und sperrt die Vorwaertsfahrt; die Ueberwachung wird erst nach dem ersten empfangenen Kantenframe scharf geschaltet | Abschaltzeit vom Senden des letzten Kantenframes bis Motor-PWM = 0, Verhalten ohne CAN-Verkabelung | <= Timeout nach Abschnitt 13.3 + 50 ms: Kantensignal <= 250 ms; ohne CAN-Bus unveraendertes Verhalten | Signal-Timeout-Ueberwachung | Abschnitt 13.5, Ausbaupaket K5 | IT-11 | Umgesetzt, Nachweis offen (Firmware 4.2.0 sperrt nach 200 ms jede Fahrt; Motor-PWM 0 nach 275 / 278 / 278 ms, obere Schranke bei 100-ms-Raster, 25.12.2026; Verhalten ohne CAN-Bus nicht geprueft) |
 | SIA-13 | PF1 | MUSS | Ein Notstopp ueber CAN stoppt beide Steuergeraete ohne Mitwirkung von micro-ROS oder der Anwendungsschicht des Pi 5 | Reaktionszeit | <= 50 ms | Redundanter Notabschaltkreis | Ausbaupaket K5 | IT-11 | Nicht umgesetzt |
 | SIA-14 | PF1 | MUSS | Der Batterie-Abschaltframe wird unabhaengig vom micro-ROS-Agenten gesendet | Sendefaehigkeit ohne verbundenen Agenten | Frame erscheint auf dem Bus | Fail-safe ohne Zentralrechner | Ausbaupaket K5 | IT-11 | Erfuellt (Firmware 3.2.0, ohne laufenden Stack geprueft, 25.12.2026) |
 | SIA-15 | PF2 | MUSS | Auf dem Fahrbefehls-Topic des Fahrkerns publiziert ausschliesslich die Sicherheitslogik; Verhaltensentscheidung und Trajektorienplanung wirken nur ueber deren Eingaenge | Anzahl Publisher auf dem Fahrbefehls-Topic | genau 1 | Sicherheitsgerichtete Priorisierung | Ausbaupaket K9 | IT-13 | Teilweise umgesetzt (seit Jazzy publiziert Nav2 nur auf `/nav_cmd_vel`, Topic-Graph im dev-Container geprueft; Verhaltensentscheidung und Trajektorienplanung fehlen, IT-13 fehlt) |
 | SIA-16 | PF1 | SOLL | Der Modus SERIAL_REFERENCE bleibt ohne erneutes Flashen der Firmware erreichbar | Mittel des Moduswechsels | Startparameter, kein Neubau und kein Flashvorgang | Rueckfallbetrieb Werkstattmodus | Ausbaupaket K6, Abschnitt 13 | SV-04 | Nicht umgesetzt |
-| SIA-17 | PF1 | MUSS | Die Raddrehzahlregelung haelt einen ausgebliebenen Fahrzeug-Sollwert nur bis zum Ablauf des Failsafe-Timeouts und geht danach in den Stillstand | Haltezeit ohne neuen Sollwert | <= 500 ms bis v = 0 und omega = 0 | Sollwert-Timeout Antriebssteuergeraet | config_drive.h (failsafe_timeout_ms), Ausbaupaket K5 | T-01, IT-11 | Umgesetzt, Nachweis offen (Timeout 500 ms umgesetzt; Motor-PWM 0 nach hoechstens 521 ms, 25.12.2026) |
+| SIA-17 | PF1 | MUSS | Die Raddrehzahlregelung haelt einen ausgebliebenen Fahrzeug-Sollwert nur bis zum Ablauf des Timeouts der aktiven Quelle und schaltet danach den Antrieb ab | Abschaltzeit vom Senden des letzten gueltigen Fahrbefehls bis Motor-PWM = 0 | <= Verarbeitung + Timeout + 50 ms nach Abschnitt 13.5: SERIAL_REFERENCE und CAN_SHADOW <= 700 ms, CAN_PRIMARY <= 350 ms | Sollwert-Timeout Antriebssteuergeraet | config_drive.h (failsafe_timeout_ms), ros_topics.hpp (confirm_timeout_ms), Abschnitt 13.5, Ausbaupaket K5 | T-01, IT-11 | Umgesetzt, Nachweis offen (SERIAL_REFERENCE: Motor-PWM 0 nach hoechstens 521 ms in einem Lauf mit 100-ms-Raster, 25.12.2026; offen sind der Nachweis mit Messaufloesung von hoechstens 10 ms und der Fall mit ausbleibender Bestaetigung; T-01 misst bis zum Stillstand, nicht bis Motor-PWM 0; CAN_SHADOW und CAN_PRIMARY folgen in K5) |
 
 ---
 
@@ -591,6 +591,10 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | — | — | — | — | In der Erweiterung K1 wurde keine bestehende Anforderung geaendert. Es wurden ausschliesslich neue Anforderungen aufgenommen. | 2026-09-02 | K1 |
 | — | — | — | — | Version 1.2: keine Anforderung und kein Schwellwert geaendert. Aktualisiert sind Status, Istwerte, Firmware-Versionen und Anhang. FA-17, SIA-03, SIA-05 und SIA-17 standen als erfuellt, ohne dass der Schwellwert nachgewiesen ist; sie fuehren jetzt "Umgesetzt, Nachweis offen". | 2026-12-25 | — |
 | — | — | — | — | Version 1.3: keine Anforderung, kein Schwellwert und kein Status geaendert. Redaktionell angeglichen sind OP-06 (F07 umgesetzt, Nachweis offen, wie FA-17) und die Protokollspalte in Abschnitt 8.2 fuer NFA-03 und NFA-04 (Dauerlauf 25.12.2026, wie in Abschnitt 5). | 2026-12-25 | — |
+| 1 | SIA-17 | Beschreibung endet mit "nur bis zum Ablauf des Failsafe-Timeouts und geht danach in den Stillstand"; Messgroesse "Haltezeit ohne neuen Sollwert"; Schwellwert "<= 500 ms bis v = 0 und omega = 0"; Referenz ohne ros_topics.hpp und Abschnitt 13.5 | Beschreibung endet mit "nur bis zum Ablauf des Timeouts der aktiven Quelle und schaltet danach den Antrieb ab"; Messgroesse "Abschaltzeit vom Senden des letzten gueltigen Fahrbefehls bis Motor-PWM = 0"; Schwellwert "<= Verarbeitung + Timeout + 50 ms nach Abschnitt 13.5" (700 / 700 / 350 ms); Referenz um ros_topics.hpp (confirm_timeout_ms) und Abschnitt 13.5 ergaenzt | Widerlegte Annahmen: Der Schwellwert war gleich dem Timeout, der Fahrkern stellt den Ausfall aber erst nach Ablauf des Timeouts fest. Er uebernimmt einen Befehl ueber micro-ROS bis zu 150 ms nach dem Senden. Der Beginn der Zeit war nicht festgelegt. Die Anforderung reicht jetzt bis zur Abschaltung und gilt fuer jeden Modus; den Stillstand fordert NFA-18. Herleitung in Abschnitt 13.5 | 2026-12-25 | — |
+| 2 | NFA-18 | Beschreibung "Zeit vom Ausbleiben der aktiven Fahrbefehlsquelle bis zum sicheren Stillstand"; Messgroesse "Zeit bis v = 0 und omega = 0"; Schwellwert "<= 300 ms"; Kfz-Pendant "Sollwert-Timeout Antriebssteuergeraet"; Referenz ohne Abschnitt 13.5 | Beschreibung "Zeit vom Senden des letzten gueltigen Fahrbefehls der aktiven Quelle bis zum sicheren Stillstand"; Messgroesse "Stillstandszeit bis v = 0 und omega = 0 aus Geradeausfahrt mit 0,2 m/s"; Schwellwert "<= Abschaltzeit nach Abschnitt 13.5 + 200 ms" (900 / 900 / 550 ms); Kfz-Pendant "Anhalteweg aus Reaktionsweg und Bremsweg"; Referenz um Abschnitt 13.5 ergaenzt | Widerlegte Annahme: Der Schwellwert von 300 ms war gleich dem Timeout im Modus CAN_PRIMARY; fuer Abschaltung und Auslauf blieb keine Zeit. Beginn der Zeit und Pruefgeschwindigkeit waren nicht festgelegt. Der Timeout (D-05, 300 ms) bleibt unveraendert. Herleitung in Abschnitt 13.5 | 2026-12-25 | — |
+| 3 | SIA-12 | Messgroesse beginnt mit "Erkennungszeit"; Schwellwert "Erkennung <= 200 ms"; Referenz ohne Abschnitt 13.5 | Messgroesse beginnt mit "Abschaltzeit vom Senden des letzten Kantenframes bis Motor-PWM = 0"; Schwellwert "<= Timeout nach Abschnitt 13.3 + 50 ms" (250 ms); Referenz um Abschnitt 13.5 ergaenzt | Gleiches Muster wie Nr. 1: Der Schwellwert war gleich dem Timeout von 200 ms, der Beginn der Zeit war nicht festgelegt. Herleitung in Abschnitt 13.5 | 2026-12-25 | — |
+| — | — | — | — | Version 1.4: drei Anforderungen geaendert (Nr. 1 bis 3), Abschnitt 13.5 neu. Kein Timeout und kein Status geaendert; die Statushinweise von NFA-18, SIA-12 und SIA-17 nennen jetzt das Messraster und was noch zu messen ist. | 2026-12-25 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 
@@ -764,6 +768,9 @@ SERVICE  <-->  SERIAL_REFERENCE       (nur im Stillstand)
 | `CAN_PRIMARY` | Fahrbefehl ueber CAN | 300 ms | `FAILSAFE`, v = 0 und omega = 0 |
 | alle Modi | Kantensignal ueber CAN, sofern scharf geschaltet | 200 ms | Sperrung der Vorwaertsfahrt (SIA-12) |
 
+Die Timeouts sind Erkennungszeiten. Abschaltung und Stillstand folgen in
+Abschnitt 13.5.
+
 Der Zeitrahmen von 300 ms im Modus `CAN_PRIMARY` ergibt sich aus der
 Sendefrequenz des Fahrbefehls von 50 Hz: 15 ausbleibende Nachrichten in Folge
 gelten als Ausfall der Quelle.
@@ -794,6 +801,80 @@ Dieser Ansatz wird **nicht** weiterverfolgt. Begruendung:
 
 Der Rueckfallbetrieb bleibt vollstaendig erhalten, ist aber ein bewusster
 Moduswechsel und kein Automatismus (SIA-16).
+
+### 13.5 Zeitkette vom letzten Fahrbefehl bis zum Stillstand
+
+Solange ein Timeout laeuft, faehrt der Roboter mit dem letzten Sollwert
+weiter. Erst danach schaltet der Fahrkern den Antrieb ab, und erst danach
+laufen die Raeder aus. Eine Zeit bis zum Stillstand kann deshalb nie so kurz
+sein wie der Timeout selbst. Alle Zeiten zaehlen ab dem Zeitpunkt, zu dem die
+Quelle den letzten gueltigen Fahrbefehl oder Kantenframe sendet. Die Kette
+hat vier Abschnitte:
+
+| Abschnitt | Beginn | Ende | Zeit | Anforderung |
+|---|---|---|---|---|
+| Verarbeitung | Quelle sendet den letzten gueltigen Fahrbefehl oder Kantenframe | Fahrkern uebernimmt ihn und startet die Ueberwachung neu | micro-ROS: hoechstens 150 ms; CAN: im Zuschlag der Abschaltung enthalten | SIA-17, SIA-12 |
+| Erkennung | Uebernahme im Fahrkern | Fahrkern stellt den Ausfall fest | Timeout nach Abschnitt 13.3 | Abschnitt 13.3 |
+| Abschaltung | Ausfall festgestellt | Motor-PWM = 0 | hoechstens 50 ms | SIA-17 (Fahrbefehl), SIA-12 (Kantensignal) |
+| Auslauf | Motor-PWM = 0 | v = 0 und omega = 0 | hoechstens 200 ms aus 0,2 m/s | NFA-18 |
+
+Daraus ergeben sich die Schwellwerte:
+
+| Ueberwachte Quelle | Verarbeitung | Timeout | Abschaltzeit | Stillstandszeit |
+|---|---|---|---|---|
+| Fahrbefehl in `SERIAL_REFERENCE` | 150 ms | 500 ms | <= 700 ms (SIA-17) | <= 900 ms (NFA-18) |
+| Fahrbefehl in `CAN_SHADOW` | 150 ms | 500 ms | <= 700 ms (SIA-17) | <= 900 ms (NFA-18) |
+| Fahrbefehl in `CAN_PRIMARY` | 0 ms | 300 ms | <= 350 ms (SIA-17) | <= 550 ms (NFA-18) |
+| Kantensignal ueber CAN | 0 ms | 200 ms | <= 250 ms (SIA-12) | keine eigene Anforderung |
+
+Rechenregel: Abschaltzeit = Verarbeitung + Timeout + 50 ms. Stillstandszeit =
+Abschaltzeit + 200 ms.
+
+**Verarbeitung, 150 ms ueber micro-ROS.** Der Fahrkern stempelt einen
+Fahrbefehl erst, wenn er ihn verarbeitet. Wartet er in diesem Moment auf die
+Bestaetigung einer `/odom`-Nachricht, dauert das bis zu 150 ms
+(`confirm_timeout_ms`). Das tritt ein, wenn eine Bestaetigung ausbleibt, zum
+Beispiel weil eine Nachricht verloren geht oder der Agent nicht mehr
+antwortet. Ohne diese Wartezeit endet die Abschaltung rund 150 ms frueher.
+Ueber CAN gibt es die Wartezeit nicht: Der Fahrkern liest die Frames in jedem
+Grundtakt.
+
+**Abschaltung, 50 ms.** Das sind fuenf Grundtakte des Fahrkerns von je 10 ms.
+Der Fahrkern prueft den Timeout einmal je Grundtakt und setzt die Motor-PWM
+im selben Takt auf null, ohne Rampe. Der Rest ist Reserve fuer Uebertragung
+und Taktschwankungen.
+
+**Auslauf, 200 ms.** Messprotokoll P2 (Testfall 2.1) nennt 1,0 cm Bremsweg
+aus 0,2 m/s. Gemessen wurde ab der Kantenmeldung und aus der Odometrie, die
+bei dieser Geschwindigkeit nur etwa jeden Zentimeter einen Punkt liefert. Der
+Bremsweg liegt damit bei hoechstens rund 2 cm. Bei gleichmaessiger
+Verzoegerung sind das hoechstens 0,2 s (t = 2 s / v). Der Wert stammt aus dem
+Stand mit ROS 2 Humble und Firmware 4.0.0 und ist mit dem aktuellen Stand
+nicht wiederholt; die erste Messung am Boden muss die Annahme bestaetigen.
+Die Stillstandszeit gilt fuer die Pruefgeschwindigkeit 0,2 m/s. Bei hoeherer
+Geschwindigkeit ist der Auslauf laenger.
+
+**Weg in dieser Zeit, Rechenbeispiel fuer 0,2 m/s.** Bis zur Abschaltung legt
+der Roboter im Modus `CAN_PRIMARY` hoechstens 0,2 m/s x 0,35 s = 7 cm zurueck,
+im Modus `SERIAL_REFERENCE` hoechstens 0,2 m/s x 0,70 s = 14 cm. Dazu kommen
+hoechstens rund 2 cm Auslauf. Den groessten Teil des Wegs bestimmt der
+Timeout.
+
+**Warum der Timeout bleibt.** Ein kuerzerer Timeout verkuerzt den Weg, loest
+aber haeufiger unnoetig aus. `FAILSAFE` wird nur durch einen expliziten
+Moduswechsel verlassen (Abschnitt 13.2). Im Dauerlauf vom 25.12.2026 trat auf
+dem Pi 5 einmal eine Luecke von 0,27 bis 0,33 s in vier Topics zugleich auf;
+die Ursache ist nicht bewiesen (`planung/testanleitung_pr1_100hz.md`). Ob
+300 ms genug Abstand zu solchen Luecken haben, zeigen die Ankunftsluecken des
+Fahrbefehls im Modus `CAN_SHADOW` (Ausbaupaket K4).
+
+**Nachweis.** Die Abschaltzeit braucht eine Messaufloesung von hoechstens
+10 ms, zum Beispiel ein Oszilloskop am PWM-Ausgang des Fahrkerns. Die
+Nachricht Motor-PWM (0x220) kommt nur alle 100 ms und liefert deshalb nur
+eine obere Schranke. Die Stillstandszeit ist aus `/odom` oder aus der
+Nachricht 0x201 zu lesen. Die Raddrehzahlen in 0x210 sind gefiltert und
+klingen nach PWM 0 rechnerisch rund 0,3 s nach, auch wenn die Raeder schon
+stehen.
 
 ---
 
