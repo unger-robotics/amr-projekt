@@ -12,6 +12,7 @@
 #include "sensor_bus.hpp"
 #include "stop_event.hpp"
 #include "twai_can.hpp"
+#include "ros_topics.hpp"
 #include "usb_transport.hpp"
 #include "xrce_heartbeat.hpp"
 #include <algorithm>
@@ -338,45 +339,46 @@ void setup() {
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    // Executor: 1 (bestehend, fuer spin_some) + 3 Subscriber = 4 Handles
-    rc = rclc_executor_init(&executor, &support.context, 4, &allocator);
+    constexpr size_t subscriptions = 3;
+    static_assert(subscriptions <= amr::ros::receive_buffers, "je Abo ein Empfangspuffer");
+    rc = rclc_executor_init(&executor, &support.context, subscriptions, &allocator);
     if (rc != RCL_RET_OK)
         init_ok = false;
 
     // --- Publisher einrichten ---
-    rc = rclc_publisher_init_default(
-        &pub_range, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, Range), "range/front");
+    rc = amr::ros::advertise(&pub_range, &node,
+                             ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, Range), "range/front");
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_publisher_init_default(&pub_cliff, &node,
-                                     ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool), "cliff");
+    rc = amr::ros::advertise(&pub_cliff, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool),
+                             "cliff");
     if (rc != RCL_RET_OK)
         init_ok = false;
 
     if (imu_ok) {
-        rc = rclc_publisher_init_default(&pub_imu, &node,
-                                         ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, Imu), "imu");
+        rc = amr::ros::advertise(&pub_imu, &node,
+                                 ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, Imu), "imu");
         if (rc != RCL_RET_OK)
             init_ok = false;
     }
 
     {
-        rc = rclc_publisher_init_default(
-            &pub_battery, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, BatteryState),
-            "battery");
+        rc = amr::ros::advertise(&pub_battery, &node,
+                                 ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, BatteryState),
+                                 "battery");
         if (rc != RCL_RET_OK)
             init_ok = false;
 
-        rc = rclc_publisher_init_default(&pub_battery_shutdown, &node,
-                                         ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool),
-                                         "battery_shutdown");
+        rc = amr::ros::advertise(&pub_battery_shutdown, &node,
+                                 ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool),
+                                 "battery_shutdown");
         if (rc != RCL_RET_OK)
             init_ok = false;
     }
 
     // --- Subscriber einrichten ---
-    rc = rclc_subscription_init_default(
+    rc = amr::ros::subscribeLatest(
         &sub_servo, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Point), "servo_cmd");
     if (rc != RCL_RET_OK)
         init_ok = false;
@@ -386,9 +388,9 @@ void setup() {
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_subscription_init_default(&sub_hardware, &node,
-                                        ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Point),
-                                        "hardware_cmd");
+    rc = amr::ros::subscribeLatest(&sub_hardware, &node,
+                                   ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Point),
+                                   "hardware_cmd");
     if (rc != RCL_RET_OK)
         init_ok = false;
 
@@ -397,8 +399,8 @@ void setup() {
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_subscription_init_default(
-        &sub_odom, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(nav_msgs, msg, Odometry), "odom");
+    rc = amr::ros::subscribeLatest(&sub_odom, &node,
+                                   ROSIDL_GET_MSG_TYPE_SUPPORT(nav_msgs, msg, Odometry), "odom");
     if (rc != RCL_RET_OK)
         init_ok = false;
 

@@ -34,6 +34,7 @@
 #include "robot_hal.hpp"
 #include "twai_can.hpp"
 #include "drive_safety.hpp"
+#include "ros_topics.hpp"
 #include "usb_transport.hpp"
 #include "xrce_heartbeat.hpp"
 
@@ -341,11 +342,13 @@ void setup() {
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_executor_init(&executor, &support.context, 3, &allocator);
+    constexpr size_t subscriptions = 3;
+    static_assert(subscriptions <= amr::ros::receive_buffers, "je Abo ein Empfangspuffer");
+    rc = rclc_executor_init(&executor, &support.context, subscriptions, &allocator);
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_subscription_init_default(
+    rc = amr::ros::subscribeLatest(
         &sub_vel, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist), "cmd_vel");
     if (rc != RCL_RET_OK)
         init_ok = false;
@@ -354,9 +357,9 @@ void setup() {
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_subscription_init_default(&sub_hardware, &node,
-                                        ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Point),
-                                        "hardware_cmd");
+    rc = amr::ros::subscribeLatest(&sub_hardware, &node,
+                                   ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Point),
+                                   "hardware_cmd");
     if (rc != RCL_RET_OK)
         init_ok = false;
 
@@ -365,9 +368,9 @@ void setup() {
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_subscription_init_default(&sub_battery_shutdown, &node,
-                                        ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool),
-                                        "battery_shutdown");
+    rc = amr::ros::subscribeLatest(&sub_battery_shutdown, &node,
+                                   ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool),
+                                   "battery_shutdown");
     if (rc != RCL_RET_OK)
         init_ok = false;
 
@@ -376,8 +379,8 @@ void setup() {
     if (rc != RCL_RET_OK)
         init_ok = false;
 
-    rc = rclc_publisher_init_default(&pub_odom, &node,
-                                     ROSIDL_GET_MSG_TYPE_SUPPORT(nav_msgs, msg, Odometry), "odom");
+    rc = amr::ros::advertise(&pub_odom, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(nav_msgs, msg, Odometry),
+                             "odom");
     if (rc != RCL_RET_OK)
         init_ok = false;
 

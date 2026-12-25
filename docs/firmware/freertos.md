@@ -49,14 +49,15 @@ Batteriefreigabe. Die Servo-Rampe arbeitet standardmäßig mit 2° je 20 ms.
 
 ## Was passiert bei CAN-Ausfall, USB-Verklemmung oder fehlendem Agenten?
 
-Der Code dazu liegt in `amr/mcu_firmware/common/` (`node_health.hpp`, `usb_transport.hpp`, `xrce_heartbeat.hpp`)
+Der Code dazu liegt in `amr/mcu_firmware/common/` (`node_health.hpp`, `ros_topics.hpp`, `usb_transport.hpp`, `xrce_heartbeat.hpp`)
 und gilt, wo nicht anders genannt, auf beiden Knoten.
 
 | Fall | Reaktion |
 |---|---|
 | CAN-Controller im Zustand bus-off | Wiederanlauf im 10-ms-Takt anfordern, bei anhaltender Störung höchstens alle 100 ms. Der Antrieb bleibt ab 200 ms ohne `0x120` gesperrt und verlangt danach einen neuen Fahrbefehl. Der Sensor-Knoten sendet Kante und Batteriesperre sofort neu, einen eventuell verlorenen Stopp mindestens einmal |
-| micro-ROS-Agent antwortet nicht | Jede Sendung wartet bis zu 1 s. Der Sensor-Knoten legt nach jeder blockierten Sendung 2 ms Pause ein, sonst löst nach 5 s der Task-Watchdog von Core 0 aus |
+| micro-ROS-Agent antwortet nicht | Jede Sendung wartet höchstens 150 ms (Vorgabe der Bibliothek: 1 s). Der Sensor-Knoten legt nach jeder blockierten Sendung 2 ms Pause ein, damit der Task-Watchdog von Core 0 nicht auslöst |
 | Nachricht oder Bestätigung geht verloren | Nach 100 ms fragt der Knoten beim Agenten nach und sendet die fehlende Nachricht erneut, auch wenn laufend andere Nachrichten eintreffen |
+| Befehle treffen ein, während der Knoten auf eine Bestätigung wartet | Je Topic bleibt nur der neueste Wert gespeichert. Drei Abos brauchen so höchstens drei der vier Empfangspuffer, kein Topic verdrängt ein anderes |
 | USB-Sendeweg verklemmt: Sendepuffer belegt, FIFO frei, Sende-Interrupt aus | Der Sendeweg für micro-ROS schaltet den Interrupt nach jeder Sendung wieder ein. Nimmt der Treiber trotz freier FIFO nicht alles an, folgen ein leeres USB-Paket, 2 ms Pause und bis zu zwei Wiederholungen. Holt der Host nichts ab (Agent beendet), wird nicht wiederholt |
 | Neustart eines Knotens | Bits 6 und 7 der Heartbeat-Flags nennen den Grund: 0 normal, 1 Absturz, 2 Watchdog, 3 Unterspannung des Chips. Der Wert bleibt bis zum nächsten Neustart stehen |
 
@@ -74,6 +75,10 @@ dadurch mehrfach für 1,03 s, und ein Servobefehl ging verloren. Beides ist mit 
 Quelltext der Bibliothek auf dem Mac nachgestellt. Warum die einzelne Nachricht verloren
 ging, ist offen. Die Linker-Option `--wrap` in `platformio.ini` leitet die Zeitberechnung
 nach `xrce_heartbeat.hpp` um. Fehlt sie, bricht der Build ab.
+
+**Beide Maßnahmen gehören zusammen.** Der Sendespeicher fasst vier Blöcke, `/odom`
+belegt zwei. Mit 150 ms Zeitgrenze, aber ohne Rückfrage, wäre er am fahrenden Antrieb
+nach 0,3 s Ausfall voll, und der Knoten bliebe auf ROS stumm.
 
 **Störquelle.** GPIO43 ist CAN-TX und zugleich `U0TXD`. Nach einem Reset gibt das
 Boot-ROM dort seine Startmeldung aus und kann damit den Bus stören. Der

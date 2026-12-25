@@ -44,8 +44,9 @@ class BusRecovery {
 };
 
 /**
- * Ohne Antwort des Agenten wartet jedes rcl_publish bis zu 1 s aktiv (Stream::timedRead).
- * Fuenf Sendungen in einem Durchlauf erreichen so den Task-Watchdog von Kern 0 (5 s).
+ * Ohne Antwort des Agenten wartet jedes rcl_publish aktiv bis zur Zeitgrenze (Stream::timedRead).
+ * Mit der Vorgabe der Bibliothek (1 s) erreichten fuenf Sendungen in einem Durchlauf den
+ * Task-Watchdog von Kern 0 (5 s).
  * Im Normalbetrieb kostet die Pruefung keine Wartezeit.
  */
 template <class Call> auto yieldIfBlocked(Call call) {

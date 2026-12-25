@@ -289,7 +289,8 @@ self.create_subscription(Bool, "/cliff", self.cliff_callback, qos_sensor)
 
 ### micro-ROS QoS-Regeln
 
-- **Reliable** (`rclc_publisher_init_default()`): Alle MCU-Publisher (`/odom`, `/imu`, `/battery`, `/cliff`, `/range/front`, `/battery_shutdown`).
+- **Reliable** (`amr::ros::advertise()`): Alle MCU-Publisher (`/odom`, `/imu`, `/battery`, `/cliff`, `/range/front`, `/battery_shutdown`), Wartezeit auf die Bestaetigung hoechstens 150 ms.
+- **Reliable, Tiefe 1** (`amr::ros::subscribeLatest()`): Alle MCU-Abos (`/cmd_vel`, `/servo_cmd`, `/hardware_cmd`, `/battery_shutdown`, `/odom`). Es zaehlt der neueste Wert, siehe [micro-ROS](firmware/micro-ros.md).
 - Maximale Nachrichtengroesse: 2048 Bytes (MTU * STREAM_HISTORY).
 
 ---

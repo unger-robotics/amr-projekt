@@ -1,5 +1,6 @@
 """Echte Firmware-Header mit nachgebildetem I2C- und CAN-Controller und virtueller Uhr testen."""
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -32,3 +33,11 @@ def test_firmware(node, tmp_path):
         check=True,
     )
     subprocess.run([binary], check=True, timeout=10)
+
+
+@pytest.mark.parametrize("node", ["sensor_node", "drive_node"])
+def test_topics_only_via_ros_topics(node):
+    """Direkt angelegte Topics haetten wieder 1 s Wartezeit und zehn Empfangspuffer."""
+    source = (MCU / node / "src" / "main.cpp").read_text()
+    assert not re.search(r"\brclc_(publisher|subscription)_init", source)
+    assert "amr::ros::linkHeartbeat();" in source
