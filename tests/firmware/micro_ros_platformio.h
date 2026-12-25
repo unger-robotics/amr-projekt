@@ -22,9 +22,6 @@ inline bool platformio_transport_open(uxrCustomTransport *) {
 inline bool platformio_transport_close(uxrCustomTransport *) {
     return true;
 }
-inline size_t platformio_transport_read(uxrCustomTransport *, uint8_t *, size_t, int, uint8_t *) {
-    return 0;
-}
 inline int rmw_uros_set_custom_transport(bool framing, void *args, mock_open open, mock_open close,
                                          mock_write write, mock_read read) {
     MicroRos.framing = framing;

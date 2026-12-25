@@ -13,6 +13,10 @@ enum esp_reset_reason_t {
     ESP_RST_BROWNOUT,
     ESP_RST_SDIO,
 };
+struct Restart {};
+[[noreturn]] inline void esp_restart() {
+    throw Restart{};
+}
 inline esp_reset_reason_t mock_reset_reason = ESP_RST_POWERON;
 inline esp_reset_reason_t esp_reset_reason() {
     return mock_reset_reason;

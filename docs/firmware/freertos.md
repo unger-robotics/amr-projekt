@@ -59,6 +59,7 @@ und gilt, wo nicht anders genannt, auf beiden Knoten.
 | Nachricht oder Bestätigung geht verloren | Nach 100 ms fragt der Knoten beim Agenten nach und sendet die fehlende Nachricht erneut, auch wenn laufend andere Nachrichten eintreffen |
 | Befehle treffen ein, während der Knoten auf eine Bestätigung wartet | Je Topic bleibt nur der neueste Wert gespeichert. Drei Abos brauchen so höchstens drei der vier Empfangspuffer, kein Topic verdrängt ein anderes |
 | USB-Sendeweg verklemmt: Sendepuffer belegt, FIFO frei, Sende-Interrupt aus | Der Sendeweg für micro-ROS schaltet den Interrupt nach jeder Sendung wieder ein. Nimmt der Treiber trotz freier FIFO nicht alles an, folgen ein leeres USB-Paket, 2 ms Pause und bis zu zwei Wiederholungen. Holt der Host nichts ab (Agent beendet), wird nicht wiederholt |
+| Agent fehlt beim Suchruf oder endet beim Verbindungsaufbau | Der Empfang wartet mit derselben Uhr, mit der die Bibliothek abrechnet, und endet deshalb immer an der Zeitgrenze. Nach 10 ms ohne Daten legt er je Tick eine Pause ein, der Task-Watchdog löst nicht aus. Scheitert ein Schritt des Verbindungsaufbaus, blinkt die interne LED 4 s schnell, dann startet der Knoten neu und sucht den Agenten wieder |
 | Neustart eines Knotens | Bits 6 und 7 der Heartbeat-Flags nennen den Grund: 0 normal, 1 Absturz, 2 Watchdog, 3 Unterspannung des Chips. Der Wert bleibt bis zum nächsten Neustart stehen |
 
 **Ursache der USB-Verklemmung.** Der Treiber `HWCDC` im Arduino-Core 2.0.17 schaltet
@@ -67,6 +68,14 @@ Interrupt wird im Puffer kein Platz frei, und jeder weitere Versuch scheitert. A
 24.12.2026 fiel dadurch `/odom` nach 485 s aus, während Regelung und CAN weiterliefen.
 `amr::usb::jams_cleared` zählt gelöste Verklemmungen; der Zähler steht nur im RAM und
 ist per JTAG lesbar.
+
+**Ursache der Watchdog-Neustarts beim Start.** Am 25.12.2026 starteten beide Knoten
+während des Verbindungsaufbaus neu, belegt durch die Absturzberichte. Die Lesefunktion
+der Bibliothek wartet nach `millis()`, abgerechnet wird mit `clock_gettime`. Liegen die
+Millisekundenwechsel beider Uhren ungünstig, zählt jeder Leseversuch 0 ms, und der Suchruf
+endet nie. Dieser Fall ist selten und mit dem Quelltext der Bibliothek auf dem Mac
+nachgestellt. Endet der Agent während des Verbindungsaufbaus, wartet die Bibliothek
+außerdem bis zu 10 x 1 s ohne Pause; der Task-Watchdog löst nach 5 s aus.
 
 **Ursache der 1-s-Pausen.** Der Micro-XRCE-DDS-Client 2.4.2 verschiebt seine Rückfrage
 mit jeder empfangenen Nachricht um weitere 100 ms. Trifft `/odom` alle 50 ms ein, fragt

@@ -60,6 +60,25 @@ inline void check_yield() {
     assert(amr::health::yieldIfBlocked([] { return 7; }) == 7 && clock_ms == start);
 }
 
+// Scheitert der Verbindungsaufbau, blinkt der Knoten 4 s und startet neu.
+inline void check_restart() {
+    pin_writes.clear();
+    const uint32_t start = clock_ms;
+    amr::health::restartUnless(true, 21);
+    assert(pin_writes.empty() && clock_ms == start);
+
+    bool restarted = false;
+    try {
+        amr::health::restartUnless(false, 21);
+    } catch (Restart &) {
+        restarted = true;
+    }
+    assert(restarted && clock_ms - start == 4000 && pin_writes.size() == 20);
+    for (size_t n = 0; n < pin_writes.size(); ++n) // Active Low, am Ende aus
+        assert(pin_writes[n].pin == 21 && pin_writes[n].level == (n % 2 ? HIGH : LOW) &&
+               pin_writes[n].ms - start == 200 * n);
+}
+
 inline void check_reset_cause() {
     using amr::health::resetCauseBits;
     for (auto reason : {ESP_RST_UNKNOWN, ESP_RST_POWERON, ESP_RST_EXT, ESP_RST_SW,

@@ -1,7 +1,8 @@
 /**
  * @file node_health.hpp
  * @brief Gemeinsam fuer Drive- und Sensor-Node: CAN nach bus-off wieder starten,
- *        Kern 0 beim Warten auf den micro-ROS-Agenten freigeben, Grund des Neustarts melden.
+ *        Kern 0 beim Warten auf den micro-ROS-Agenten freigeben, nach gescheitertem
+ *        Verbindungsaufbau neu starten, Grund des Neustarts melden.
  *
  * Anlass: Dauerlauf 24.12.2026 (planung/testanleitung_pr1_100hz.md, Schritt 3).
  */
@@ -17,6 +18,8 @@ namespace amr::health {
 inline constexpr uint32_t bus_retry_ms = 100;    // Abstand der Wiederanlaufversuche
 inline constexpr uint32_t blocked_call_ms = 100; // ab hier gilt ein Aufruf als blockierend
 inline constexpr uint32_t idle_pause_ms = 2;     // mindestens ein voller Tick fuer IDLE0
+inline constexpr int error_blinks = 10;          // schnelles Blinken vor dem Neustart, 4 s
+inline constexpr uint32_t error_blink_ms = 200;
 
 /**
  * Nach 32 gescheiterten Sendungen schaltet sich der TWAI-Controller ab (bus-off) und bleibt
@@ -44,7 +47,7 @@ class BusRecovery {
 };
 
 /**
- * Ohne Antwort des Agenten wartet jedes rcl_publish aktiv bis zur Zeitgrenze (Stream::timedRead).
+ * Ohne Antwort des Agenten wartet jedes rcl_publish bis zur Zeitgrenze.
  * Mit der Vorgabe der Bibliothek (1 s) erreichten fuenf Sendungen in einem Durchlauf den
  * Task-Watchdog von Kern 0 (5 s).
  * Im Normalbetrieb kostet die Pruefung keine Wartezeit.
@@ -55,6 +58,23 @@ template <class Call> auto yieldIfBlocked(Call call) {
     if (millis() - start >= blocked_call_ms)
         delay(idle_pause_ms);
     return result;
+}
+
+/**
+ * Nach jedem Schritt des Verbindungsaufbaus in setup() aufrufen. Scheitert er, etwa weil der Agent
+ * gerade beendet wurde, blinkt der Knoten schnell und startet neu. Danach sucht er den Agenten
+ * wieder; ohne Neustart bliebe er auf ROS stumm.
+ */
+inline void restartUnless(bool ok, uint8_t led_pin) {
+    if (ok)
+        return;
+    for (int n = 0; n < error_blinks; ++n) {
+        digitalWrite(led_pin, LOW); // Ein
+        delay(error_blink_ms);
+        digitalWrite(led_pin, HIGH);
+        delay(error_blink_ms);
+    }
+    esp_restart();
 }
 
 /** Bits 6 und 7 der Heartbeat-Flags (0x1F0, 0x2F0), Werte wie in amr_vehicle.dbc. */

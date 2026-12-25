@@ -41,3 +41,14 @@ def test_topics_only_via_ros_topics(node):
     source = (MCU / node / "src" / "main.cpp").read_text()
     assert not re.search(r"\brclc_(publisher|subscription)_init", source)
     assert "amr::ros::linkHeartbeat();" in source
+
+
+@pytest.mark.parametrize("node", ["sensor_node", "drive_node"])
+def test_setup_checks_every_step(node):
+    """Ohne Neustart nach einem Fehler bliebe der Knoten auf ROS stumm."""
+    source = (MCU / node / "src" / "main.cpp").read_text()
+    setup = source[source.index("void setup()") : source.index("void loop()")]
+    steps = r"\b(?:rclc_(?:support|node|executor)_\w+|amr::ros::(?:advertise|subscribeLatest))\("
+    assert len(re.findall(steps, setup)) == len(re.findall(r"\brequire\(\s*" + steps, setup)) >= 10
+    assert "amr::health::restartUnless(rc == RCL_RET_OK" in setup
+    assert not re.search(r"while \((?:1|true)\)|for \(;;\)", setup)

@@ -50,6 +50,7 @@ static void heartbeat() {
 int main() {
     check_bus_recovery();
     check_yield();
+    check_restart();
     check_reset_cause();
     check_usb();
     check_ros();

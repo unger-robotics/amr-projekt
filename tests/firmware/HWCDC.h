@@ -134,9 +134,22 @@ inline MockUsb Usb;
 struct Stream {
     virtual ~Stream() = default;
     virtual size_t write(const uint8_t *data, size_t size) = 0;
+    virtual int read() { return -1; }
 };
 struct HWCDC : Stream {
+    struct Arrival {
+        uint32_t ms;
+        uint8_t byte;
+    };
+    std::deque<Arrival> rx; // vom Agenten, nach Ankunft geordnet
     int calls = 0;
+    int read() override {
+        if (rx.empty() || rx.front().ms > clock_ms)
+            return -1;
+        const uint8_t byte = rx.front().byte;
+        rx.pop_front();
+        return byte;
+    }
     size_t write(const uint8_t *data, size_t size) override {
         ++calls;
         return Usb.write(data, size);

@@ -99,7 +99,7 @@ Die Upload-Geschwindigkeit betraegt 921600 Baud. Der erste Build pro Knoten daue
 Die Status-LED an D10 des Drive-Knotens signalisiert den Betriebszustand:
 
 * Langsames Blinken: Suche nach dem micro-ROS-Agenten, normal vor dem Container-Start.
-* Schnelles Blinken: Initialisierungsfehler, Agent-Konfiguration pruefen.
+* Schnelles Blinken: Initialisierungsfehler, der Knoten startet nach 4 s neu. Wiederholt sich das, Agent-Konfiguration pruefen.
 * Gedimmtes Heartbeat-Muster: Betriebsbereitschaft.
 
 ### 2.5 ROS2-Workspace bauen

@@ -282,7 +282,7 @@ void battery_shutdown_callback(const void *m) {
  * Zeitsync, LED-Ramp-Test.
  *
  * Blockiert bis micro-ROS Agent erreichbar ist (langsames LED-Blinken).
- * Bei Init-Fehler: Endlosschleife mit schnellem Blinken.
+ * Bei Init-Fehler: 4 s schnelles Blinken, dann Neustart.
  */
 void setup() {
     Serial.begin(921600);
@@ -331,67 +331,40 @@ void setup() {
         delay(900);
     }
 
-    rcl_ret_t rc;
-    bool init_ok = true;
+    // Jeder Schritt braucht den vorigen. Beim ersten Fehler neu starten.
+    const auto require = [](rcl_ret_t rc) {
+        amr::health::restartUnless(rc == RCL_RET_OK, amr::hal::pin_led_internal);
+    };
 
-    rc = rclc_support_init(&support, 0, NULL, &allocator);
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(rclc_support_init(&support, 0, NULL, &allocator));
 
-    rc = rclc_node_init_default(&node, "esp32_bot", "", &support);
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(rclc_node_init_default(&node, "esp32_bot", "", &support));
 
     constexpr size_t subscriptions = 3;
     static_assert(subscriptions <= amr::ros::receive_buffers, "je Abo ein Empfangspuffer");
-    rc = rclc_executor_init(&executor, &support.context, subscriptions, &allocator);
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(rclc_executor_init(&executor, &support.context, subscriptions, &allocator));
 
-    rc = amr::ros::subscribeLatest(
-        &sub_vel, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist), "cmd_vel");
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(amr::ros::subscribeLatest(
+        &sub_vel, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist), "cmd_vel"));
 
-    rc = rclc_executor_add_subscription(&executor, &sub_vel, &msg_vel, &vel_cb, ON_NEW_DATA);
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(rclc_executor_add_subscription(&executor, &sub_vel, &msg_vel, &vel_cb, ON_NEW_DATA));
 
-    rc = amr::ros::subscribeLatest(&sub_hardware, &node,
-                                   ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Point),
-                                   "hardware_cmd");
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(amr::ros::subscribeLatest(&sub_hardware, &node,
+                                      ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Point),
+                                      "hardware_cmd"));
 
-    rc = rclc_executor_add_subscription(&executor, &sub_hardware, &msg_hardware,
-                                        &hardware_cmd_callback, ON_NEW_DATA);
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(rclc_executor_add_subscription(&executor, &sub_hardware, &msg_hardware,
+                                           &hardware_cmd_callback, ON_NEW_DATA));
 
-    rc = amr::ros::subscribeLatest(&sub_battery_shutdown, &node,
-                                   ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool),
-                                   "battery_shutdown");
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(amr::ros::subscribeLatest(&sub_battery_shutdown, &node,
+                                      ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Bool),
+                                      "battery_shutdown"));
 
-    rc = rclc_executor_add_subscription(&executor, &sub_battery_shutdown, &msg_battery_shutdown,
-                                        &battery_shutdown_callback, ON_NEW_DATA);
-    if (rc != RCL_RET_OK)
-        init_ok = false;
+    require(rclc_executor_add_subscription(&executor, &sub_battery_shutdown, &msg_battery_shutdown,
+                                           &battery_shutdown_callback, ON_NEW_DATA));
 
-    rc = amr::ros::advertise(&pub_odom, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(nav_msgs, msg, Odometry),
-                             "odom");
-    if (rc != RCL_RET_OK)
-        init_ok = false;
-
-    if (!init_ok) {
-        while (1) {
-            digitalWrite(amr::hal::pin_led_internal, LOW); // Schnelles Blinken bei Init-Fehler
-            delay(200);
-            digitalWrite(amr::hal::pin_led_internal, HIGH);
-            delay(200);
-        }
-    }
+    require(amr::ros::advertise(&pub_odom, &node,
+                                ROSIDL_GET_MSG_TYPE_SUPPORT(nav_msgs, msg, Odometry), "odom"));
 
     rmw_uros_sync_session(1000);
 

@@ -7,6 +7,8 @@
 // Ein Fehler betrifft immer nur die vorgegebene Adresse/Registernummer.
 constexpr float DEG_TO_RAD = 0.01745329252f;
 inline uint32_t clock_ms;
+inline uint32_t clock_us;    // 0 bis 999, zaehlt nur uxr/client/util/time.h
+inline uint32_t delay_calls; // Pausen, in denen IDLE0 laeuft
 inline uint32_t millis() {
     return clock_ms;
 }
@@ -15,6 +17,8 @@ inline uint32_t micros() {
 }
 inline void delay(uint32_t duration) {
     clock_ms += duration;
+    clock_us = 0; // vTaskDelay endet mit einem Tick
+    ++delay_calls;
 }
 
 struct MockWire {

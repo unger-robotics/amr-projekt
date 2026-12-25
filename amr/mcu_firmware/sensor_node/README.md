@@ -198,7 +198,7 @@ Bei blockiertem I²C ist die PWM-Abschaltung unbestätigt.
 | Zustand | Pattern | Bedeutung |
 |---|---|---|
 | Agent-Suche | Langsames Blinken (100/900 ms) | Firmware wartet auf micro-ROS Agent |
-| Init-Fehler | Schnelles Blinken (200/200 ms) | micro-ROS Init fehlgeschlagen |
+| Init-Fehler | 4 s schnelles Blinken (200/200 ms) | micro-ROS Init fehlgeschlagen, danach Neustart |
 | Normal | Heartbeat-Toggle (~400 ms) | `loop()` laeuft |
 | Watchdog-Alarm | Dauer-An | Core 1 blockiert |
 | Publish-Fehler | Dauer-An | `rcl_publish` Rueckgabefehler |

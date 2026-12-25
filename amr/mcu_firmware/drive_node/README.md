@@ -70,7 +70,7 @@ Zwei LEDs: Externe LED (D10, MOSFET-geschaltet, LEDC 10-bit) und interne Onboard
 | Zustand | Externe LED | Interne LED | Bedeutung |
 |---|---|---|---|
 | Agent-Suche | Aus | Langsames Blinken (100/900 ms) | Firmware wartet auf micro-ROS Agent |
-| Init-Fehler | Aus | Schnelles Blinken (200/200 ms) | micro-ROS Init fehlgeschlagen |
+| Init-Fehler | Aus | 4 s schnelles Blinken (200/200 ms) | micro-ROS Init fehlgeschlagen, danach Neustart |
 | Boot-Test | Ramp 0%-->100%-->0% | — | LEDC + MOSFET Verifikation (~3 s) |
 | Normal (auto) | Aus | Heartbeat-Toggle (~400 ms) | `loop()` laeuft |
 | Manuell | Duty 0-255 | Aus | `/hardware_cmd` z=LED-PWM |

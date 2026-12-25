@@ -73,7 +73,7 @@ pio run -e sensor_node -t upload -t monitor
 Erster Build pro Knoten: ~15 Min (micro-ROS aus Source). Die Status-LED am Drive-Knoten signalisiert:
 
 - **Langsames Blinken:** Suche nach micro-ROS-Agent (normal vor Container-Start)
-- **Schnelles Blinken:** Initialisierungsfehler
+- **Schnelles Blinken:** Initialisierungsfehler, Neustart nach 4 s
 - **Gedimmtes Heartbeat:** Betriebsbereit
 
 ## 5. ROS2-Workspace bauen
