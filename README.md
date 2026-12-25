@@ -353,7 +353,7 @@ pre-commit run --all-files
 
 Einmalig: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pre-commit install`
 
-GitHub Actions: `can-dbc-check.yml` fuehrt alle Host-Tests bei Aenderungen an DBC, Generator oder Tests aus; `deploy-docs.yml` baut die Online-Dokumentation bei Aenderungen in `docs/` oder `mkdocs.yml`.
+GitHub Actions: `can-dbc-check.yml` fuehrt alle Host-Tests bei Aenderungen an DBC, Generator, Tests, Anforderungsliste L1, Phasenplan oder Verzahnungsdokument aus; `deploy-docs.yml` baut die Online-Dokumentation bei Aenderungen in `docs/` oder `mkdocs.yml`.
 
 Die uebrige Validierung erfolgt experimentell ueber ROS-2-Testknoten auf dem Pi 5 (`planung/testanleitung_phase*.md`).
 

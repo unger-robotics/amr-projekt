@@ -11,6 +11,9 @@ on:
       - "amr/scripts/bag_check.py"
       - "amr/scripts/cliff_safety_node.py"
       - "amr/pi5/ros2_ws/src/my_bot/config/reference_bags.yaml"
+      - "docs/anforderungsliste-L1.md"
+      - "docs/plan/phasenplan-v2.md"
+      - "docs/plan/verzahnung-leitbuch-winner.md"
       - "scripts/can_*.py"
       - "scripts/can_generate.sh"
       - "tests/**"
@@ -24,6 +27,9 @@ on:
       - "amr/scripts/bag_check.py"
       - "amr/scripts/cliff_safety_node.py"
       - "amr/pi5/ros2_ws/src/my_bot/config/reference_bags.yaml"
+      - "docs/anforderungsliste-L1.md"
+      - "docs/plan/phasenplan-v2.md"
+      - "docs/plan/verzahnung-leitbuch-winner.md"
       - "scripts/can_*.py"
       - "scripts/can_generate.sh"
       - "tests/**"
@@ -36,6 +42,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tests/test_verzahnung.py prueft die Abstammung eines Commits
 
       - uses: actions/setup-python@v5
         with:

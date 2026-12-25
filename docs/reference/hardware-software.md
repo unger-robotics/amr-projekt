@@ -65,7 +65,7 @@ ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Laborne
 | Stopp bei `docker stop` | 80 ms |
 | Servos Pan/Tilt | 9 von 9 Stellungen erreicht |
 | micro-ROS-Agent endet beim Verbindungsaufbau | 10 von 10 Faellen ohne Watchdog-Neustart, danach wieder verbunden |
-| Host-Tests ohne Hardware (`tests/`) | 101 bestanden |
+| Host-Tests ohne Hardware (`tests/`) | 113 bestanden am 25.12.2026; ohne Fachbibliothek 112, die Pruefung der Buchseiten entfaellt dann |
 
 Der Stopp nach dem letzten Fahrbefehl und der Lauf mit 275 ms entstanden mit der Vorversion `6b39d14`.
 

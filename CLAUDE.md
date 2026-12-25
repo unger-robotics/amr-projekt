@@ -273,7 +273,7 @@ Einmalig einrichten: `python3 -m venv .venv && .venv/bin/pip install -r requirem
 
 ### Tests und Validierung
 
-Automatisierte Tests gibt es nur auf dem Host, ohne Hardware: `.venv/bin/python -m pytest tests/` (CAN-DBC-Pruefung T-09 und `bag_check`). GitHub Actions fuehrt die DBC-Pruefung bei Aenderungen an `hardware/can-bus/`, `scripts/can_*` oder `tests/` aus (`.github/workflows/can-dbc-check.yml`); `./scripts/can_generate.sh` erzeugt C-Code und Signalkatalog aus der DBC.
+Automatisierte Tests gibt es nur auf dem Host, ohne Hardware: `.venv/bin/python -m pytest tests/` (CAN-DBC-Pruefung T-09 und `bag_check`). GitHub Actions fuehrt die Host-Tests bei Aenderungen an `hardware/can-bus/`, `scripts/can_*`, `tests/`, `docs/anforderungsliste-L1.md`, `docs/plan/phasenplan-v2.md` oder `docs/plan/verzahnung-leitbuch-winner.md` aus (`.github/workflows/can-dbc-check.yml`); `./scripts/can_generate.sh` erzeugt C-Code und Signalkatalog aus der DBC.
 
 Die uebrige Validierung erfolgt experimentell ueber ROS2-Testknoten auf dem Pi 5 (V-Modell-Phasenplan). Aktorik- und Fahrtests nur nach Freigabe (siehe Freigaberegeln):
 
@@ -326,7 +326,7 @@ Ein Wartungsskript fuer das Host-System gibt es nicht mehr (`rover_wartung.sh` e
 - `amr/scripts/` — Validierungsskripte, ROS2-Runtime-Knoten, Host-Only-Tools
 - `scripts/` — update_dependencies.sh, CAN-Generator (`can_generate.sh`, `can_model.py`, `can_signalkatalog.py`), Sync-Skripte
 - `docs/` — MkDocs-Quelldateien (Online-Doku) + Architektur-, Build-, System- und Validierungsdokumentation
-- `docs/plan/` — Phasenplan K0–K10, Arbeitsplaene, Berichte (K7-V)
+- `docs/plan/` — Phasenplan K0–K10, Arbeitsplaene, Berichte (K7-V), Verzahnung mit dem Leitbuch Winner (`verzahnung-leitbuch-winner.md`, geprueft von `tests/test_verzahnung.py`)
 - `dashboard/` — React/Vite Benutzeroberflaeche
 - `projektarbeit/` — Projektarbeit (Markdown-Kapitel + LaTeX)
 - `planung/vortrag/` — Beamer-Praesentationen
