@@ -6,7 +6,7 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Verzahnungsdokument (Planung): ordnet Leitbuch, Anforderungsliste, Phasenplan, Entwicklungsumgebung und Weiterbildungsplan einander zu |
-| Version | 1.1 (Entwurf) |
+| Version | 1.2 (Entwurf) |
 | Datum | 2026-12-25 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
 | Projektstand | `main` = `f67ccd8` (2026-12-25): ROS 2 Jazzy, Firmware 4.2.0 (Fahrkern) und 3.2.0 (Sensor- und Sicherheitsbasis) |
@@ -19,7 +19,7 @@
 - **Rahmen.** Das V-Modell aus Winner, Kapitel 4, ordnet die Unterlagen: Die Anforderungsliste L1 steht oben, der Phasenplan in der Mitte, Quelltext und Mac-Labor unten. Auf gleicher Hoehe steht rechts der Test (Abschnitt 3).
 - **Funktionskette.** Neun der zwoelf Stufen aus Ziel Z2 des Phasenplans sind im Handbuch durch Abb. 20.1 belegt. Environment, Trajectory Control und Vehicle sind ueber andere Kapitel zugeordnet. Jede Stufe hat jetzt Kapitel, Seiten, Paket und Anforderungen (Abschnitt 4).
 - **Lernweg.** Gelesen wird in der Reihenfolge der naechsten Projektschritte, nicht in Buchreihenfolge (Abschnitt 5).
-- **Offen.** Neun Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, drei davon sind erledigt. Vor K3 zu entscheiden sind die doppelt belegten Kennungen (VZ-2). Die Radaranbindung (VZ-3) ist seit dem 2026-12-25 zurueckgestellt, weil keine Radar-Hardware vorhanden ist.
+- **Offen.** Zwoelf Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, drei davon sind erledigt. Vor K3 zu entscheiden sind die doppelt belegten Kennungen (VZ-2). Die Radaranbindung (VZ-3) ist seit dem 2026-12-25 zurueckgestellt, weil keine Radar-Hardware vorhanden ist.
 
 ## 2 Unterlagen und ihre Aufgabe
 
@@ -165,6 +165,9 @@ Die Kennung VZ gilt nur in diesem Dokument. Stand der Befunde: 2026-12-25.
 | VZ-7 | Der Lernplan `Verzahnung-Winner-AMR.md` mit den Transferpaketen fehlt im Repository und in der Fachbibliothek. Fundort: ausserhalb des Repositorys, im ACDC-Projekt. Der Inhalt ist nicht gesichtet und nicht uebernommen | `transfer/auftrag-k7v.md`, `docs/plan/bericht-k7v-phase0.md` | Datei sichten und die Transferpakete in Abschnitt 5 einordnen | offen, Fundort bekannt |
 | VZ-8 | Die Herkunft der zwoelfstufigen englischen Kette ist nicht belegt | Phasenplan, Abschnitt 1 (Z2) | Quelle nachtragen oder die Stufen nach Abb. 20.1 benennen | offen |
 | VZ-9 | Im Lernplan der Orientierung fehlt der Haken am Exzerpt zu Kapitel 14. Das Exzerpt liegt vor | Fachbibliothek, Orientierung zum Winner-Handbuch | Haken setzen | offen |
+| VZ-10 | Sieben zitierte Commits gibt es seit der Bereinigung der Historie im Repository nicht mehr: `dad529a`, `7dd12bf`, `1c8feb5`, `a247c7b`, `3b0de35`, `73b0198` und `18cc7bb` | `dad529a`: `planung/baseline_k0.md`, `planung/baseline_k0_a.md`, `planung/baseline_k0_b.md`, `planung/baseline_k0_referenzwerte.md`, `planung/baseline_k0.json`, `planung/baseline_k0_a.json`, `planung/baseline_k0_b.json`. `7dd12bf`: `docs/plan/bericht-k7v-phase0.md`, `transfer/auftrag-k7v.md`. `1c8feb5`, `a247c7b`, `3b0de35`: `docs/plan/bericht-k7v-phase1-4.md`. `73b0198`: `docs/plan/bericht-k7v-phase1-4.md` und die beiden Aufnahmen unter `validation/P-AD1/`. `18cc7bb`: `validation/P-CAN2/P-CAN2-A.md` und die beiden `meta.txt` unter `validation/P-CAN2/` | Zuordnung alt nach neu ueber Commit-Titel und Datum als Tabelle nachtragen. Fuer `dad529a` gilt der Tag `baseline-k0` (`343de9c`), fuer `7dd12bf` der Tag `k2-dbc-v1` (`bd65350`). Berichte, JSON- und meta-Dateien bleiben unveraendert | offen |
+| VZ-11 | D-05 (Timeout des CAN-Kommandos) ist seit dem 2026-09-03 mit 300 ms entschieden: Arbeitsplan K0–K2 (K1.4 in Anhang A.5, Anhang A.8), L1 Abschnitt 13.3, Signalkatalog und CAN-Signaldatenbank. Der Phasenplan fuehrt D-05 in Abschnitt 8.2 weiter als offen und rechnet in Abschnitt 4 bei SIA-13 (neu) mit 60 ms | Phasenplan, Abschnitte 4 und 8.2 | Zusammen mit D-06 (VZ-2) nachziehen | offen |
+| VZ-12 | L1 widerspricht sich bei der Zeit bis zum Stillstand. Abschnitt 13.3 setzt den Timeout in `CAN_PRIMARY` auf 300 ms, NFA-18 verlangt den Stillstand hoechstens 300 ms nach dem Ausbleiben der Quelle. Fuer das Anhalten bleibt keine Zeit. Dasselbe Muster zeigt SIA-17: Timeout 500 ms, gefordert hoechstens 500 ms bis zum Stillstand, gemessen hoechstens 521 ms (25.12.2026, obere Schranke) | L1, Abschnitt 13.3, NFA-18 und SIA-17 | Vor K5 den Timeout oder den Schwellwert nach dem Verfahren in L1 Abschnitt 11 aendern; Messwerte aus K4 abwarten | offen |
 
 ## 7 Naechste Schritte
 
