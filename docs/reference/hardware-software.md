@@ -65,7 +65,7 @@ ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Laborne
 | Stopp bei `docker stop` | 80 ms |
 | Servos Pan/Tilt | 9 von 9 Stellungen erreicht |
 | micro-ROS-Agent endet beim Verbindungsaufbau | 10 von 10 Faellen ohne Watchdog-Neustart, danach wieder verbunden |
-| Host-Tests ohne Hardware (`tests/`) | 121 bestanden am 25.12.2026; ohne Fachbibliothek 120, die Pruefung der Buchseiten entfaellt dann |
+| Host-Tests ohne Hardware (`tests/`) | 138 bestanden am 25.12.2026; ohne Fachbibliothek 137, die Pruefung der Buchseiten entfaellt dann |
 
 Der Stopp nach dem letzten Fahrbefehl und der Lauf mit 275 ms entstanden mit der Vorversion `6b39d14`.
 
@@ -81,7 +81,7 @@ Diese Pruefungen liefen mit ROS 2 Humble, Firmware 4.0.0 und 3.0.0. Mit dem aktu
 | SLAM, Pfadfehler (ATE, RMSE) | 10.03.2026 | 0,19 m | `planung/messprotokoll_phase3.md` |
 | Navigation, 4 Wegpunkte im Quadrat 1 m x 1 m | 15.03.2026 | 4 von 4 erreicht, hoechstens 2,2 cm Fehler | `planung/messprotokoll_phase4.md` |
 | ArUco-Docking | 15.03.2026 | 10 von 10, im Mittel 0,73 cm Versatz | ebenda |
-| Benutzeroberflaeche: Deadman, Not-Halt | 15.03.2026 | 251,6 ms, 2,1 ms bis Nullbefehl | `planung/messprotokoll_phase5.md` |
+| Benutzeroberflaeche: Deadman, Not-Halt | 15.03.2026 | 251,6 ms, 2,1 ms bis Nullbefehl; Deadman: Einzelmessung, Zeitbeginn bis zu 100 ms nach dem letzten Senden, als Nachweis fuer FA-13 nicht verwendbar | `planung/messprotokoll_phase5.md` |
 | Audio-Ausgabe | 15.03.2026 | 4 von 4 Kennungen auf `/audio/play` empfangen, Ton nicht protokolliert | ebenda |
 | CAN-Bridge | 31.03.2026 | alle periodischen Nachrichten empfangen | `planung/messprotokoll_can.md` |
 | Objekterkennung mit Hailo-8L | 08.10.2026 | 5 Hz, Inferenz etwa 35 ms | `docs/plan/bericht-k7v-phase1-4.md` |

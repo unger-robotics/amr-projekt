@@ -65,7 +65,7 @@ cd ~/amr-projekt/amr/docker
 | `nav_square_test` | Quadrat-Navigationstest (1 m x 1 m) via /cmd_vel mit Vektornavigation |
 | `docking_test` | ArUco-Marker-Erkennung und Docking-Anfahrt |
 | `sensor_test` | Ultraschall- und Cliff-Validierung (siehe oben) |
-| `cliff_latency_test` | Cliff-Latenztest (Kanten-Stopp End-to-End) |
+| `cliff_latency_test` | Kantenstopp: Latenz auf dem Pi 5 von `/cliff` bis zum Nullbefehl auf `/cmd_vel`, Bremsweg aus `/odom` |
 | `can_validation_test` | CAN-Bus Frame-Raten und Plausibilitaet (Standalone) |
 | `serial_latency_logger` | Messung der seriellen Latenz (USB-CDC) |
 | `aruco_docking` | ArUco-Marker-basiertes Docking |

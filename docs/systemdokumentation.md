@@ -468,7 +468,7 @@ Der Knoten `respeaker_doa_node` pollt Direction-of-Arrival und Voice Activity De
 
 ### 9.1 Gestaffelte Sicherheitsebenen
 
-Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen. Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, die der Ebenen 5 und 6 vom Maerz 2026 (Firmware 4.0.0 und 3.0.0, ROS 2 Humble).
+Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen. Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, der Messwert der Ebene 5 stammt vom Maerz 2026 (Firmware 4.0.0 und 3.0.0, ROS 2 Humble).
 
 | Ebene | Mechanismus | Ausloeser | Latenz | Abhaengigkeit |
 |---|---|---|---|---|
@@ -477,7 +477,7 @@ Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 lieg
 | 3 | CAN-Notstopp | Cliff (0x120), Battery-Shutdown (0x141) oder 0x120 fehlt laenger als 200 ms | gemessen ≤ 48 ms (Cliff), ≤ 278 ms (Ausfall) | CAN-Bus, kein Pi 5 noetig |
 | 4 | Inter-Core-Watchdog | 50 Durchlaeufe von `loop()` ohne Fortschritt auf Core 1 | nicht gemessen | Lokal auf Fahrkern |
 | 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` ODER `/range/front` < 100 mm ODER Sensorwert aelter als 0,5 s (beides nur Vorwaertsfahrt) | gemessen 2,0 ms auf dem Pi 5 von `/cliff` bis Nullbefehl | Pi 5, Docker, micro-ROS |
-| 6 | Dashboard Deadman-Timer | Kein Heartbeat > 300 ms | gemessen 251,6 ms | Netzwerk, Browser |
+| 6 | Dashboard Deadman-Timer | Weder Heartbeat noch Fahrbefehl > 300 ms | rechnerisch 300 bis 350 ms zuzueglich Uebertragung, nicht gemessen | Netzwerk, Browser |
 
 Zusaetzliche MCU-Schutzmechanismen ergaenzen die gestaffelten Ebenen:
 
@@ -499,7 +499,7 @@ Beide Pfade (ROS2 und CAN) haben Vorrang vor Navigation und manueller Bedienung.
 
 Die Benutzeroberflaeche implementiert mehrere Sicherheitsmechanismen:
 
-- **Deadman-Timer:** Die `dashboard_bridge` erwartet alle 300 ms ein Heartbeat-Signal vom Client. Bei Ausbleiben stoppt sie automatisch den Roboter.
+- **Deadman-Timer:** Die Benutzeroberflaeche sendet alle 200 ms selbsttaetig einen Heartbeat. Die `dashboard_bridge` prueft alle 50 ms und stoppt den Roboter, wenn laenger als 300 ms weder Heartbeat noch Fahrbefehl eintrifft. Ueberwacht wird damit die Verbindung, nicht die Bedienung.
 - **Single-Controller:** Nur ein WebSocket-Client darf gleichzeitig Fahrbefehle senden.
 - **Geschwindigkeitsbegrenzung:** 0,4 m/s linear, 1,0 rad/s angular — doppelt geprueft auf Client- und Server-Seite.
 - **E-Stop:** Sendet fuenfmal Zero-Velocity bei Betaetigung.

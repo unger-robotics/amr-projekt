@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.5 (Einsatzszenario je Fahrfunktion eingeordnet, siehe Abschnitt 11) |
+| Version             | 1.6 (Zeitbeginn in FA-13 und SIA-01, Testebene von T-07 und T-08, siehe Abschnitt 11) |
 | Datum               | 2026-12-25 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -96,7 +96,7 @@ Quelle: Shi, E.; Gasser, T. M.: Klassifizierung automatisierter Fahrfunktionen. 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | FA-12 | ueberg. | MUSS | Echtzeit-Telemetrie ueber WebSocket und MJPEG-Stream | Telemetrie-Rate, Ports | >= 4 Hz Telemetrie, WS 9090, MJPEG 8082 (Ist: 9,9 Hz) | Kombiinstrument | Messprotokoll P5 (Test 5.2), dashboard_bridge.py | SV-03 | Erfuellt |
-| FA-13 | ueberg. | MUSS | Joystick-Fernsteuerung mit Deadman-Sicherung | Befehlslatenz, Deadman-Timeout | Latenz < 300 ms, Deadman < 500 ms (Ist: 5,9 ms / 251,6 ms) | Fernbedienung | Messprotokoll P5 (Test 5.1, 5.3) | IT-09 (dashboard_latency_test) | Erfuellt |
+| FA-13 | ueberg. | MUSS | Joystick-Fernsteuerung mit Deadman-Sicherung | Befehlslatenz; Deadman: Zeit vom letzten Lebenszeichen der Benutzeroberflaeche (Heartbeat oder Fahrbefehl) bis zum ersten Nullbefehl auf `/cmd_vel` | Latenz < 300 ms (Ist: 5,9 ms), Deadman < 500 ms | Fernbedienung | Messprotokoll P5 (Test 5.1, 5.3), dashboard_bridge.py | IT-09 (dashboard_latency_test) | Umgesetzt, Nachweis offen (Latenz gemessen; Deadman seit 25.12.2026 mit 50-ms-Pruefraster, rechnerisch 300 bis 350 ms zuzueglich Uebertragung, nicht gemessen; der fruehere Wert 251,6 ms ist eine Einzelmessung mit spaeterem Zeitbeginn) |
 | FA-14 | ueberg. | SOLL | Validierungstab zeigt Phase-5-Testergebnisse an | Dargestellte Testfaelle | >= 5 Phase-5-Tests sichtbar | Diagnosemodus OBD | Messprotokoll P5, Dashboard TestPanel | SV-03 | Erfuellt |
 
 ### 4.3 Ebene C – Intelligente Interaktion
@@ -191,7 +191,7 @@ Referenz nennt das vorgesehene Ausbaupaket.
 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| SIA-01 | PF1 | MUSS | Cliff-Erkennung stoppt Motoren innerhalb definierter Latenz | End-to-End-Latenz, Bremsweg | < 50 ms (Ist: 2,0 ms), Bremsweg 1,0 cm bei 0,2 m/s | AEB-Ansprechzeit | Messprotokoll P2 (Test 2.1), cliff_safety_node.py | T-07 (cliff_latency_test) | Erfuellt |
+| SIA-01 | PF1 | MUSS | Cliff-Erkennung stoppt Motoren innerhalb definierter Latenz | Latenz auf dem Pi 5 vom Empfang von `/cliff` bis zum ersten Nullbefehl auf `/cmd_vel`; Bremsweg aus `/odom` ab Empfang von `/cliff` | < 50 ms (Ist: 2,0 ms), Bremsweg 1,0 cm bei 0,2 m/s | AEB-Ansprechzeit | Messprotokoll P2 (Test 2.1), cliff_safety_node.py | T-07 (cliff_latency_test) | Erfuellt |
 | SIA-02 | PF1 | MUSS | Ultraschall-Naeherungsstopp mit Hysterese gegen Flattern | Stopp-Schwelle, Freigabe-Schwelle | Stopp < 100 mm, Freigabe > 140 mm | AEB-Schwellen | cliff_safety_node.py (_obstacle_stop_m: 0,10) | T-05 (sensor_test) | Erfuellt |
 | SIA-03 | PF1 | MUSS | CAN-Direktpfad leitet Cliff-Signal ohne ROS 2 an Fahrkern | CAN-Latenz | < 20 ms (ohne ROS 2) | Redundanter Bremskreis | config_sensors.h (id_cliff: 0x120), config_drive.h (id_cliff_rx: 0x120) | IT-08 (can_validation_test) | Umgesetzt, Nachweis offen (Motor-PWM 0 nach 48 / 48 / 38 ms ab 0x120, obere Schranke, 25.12.2026; < 20 ms nicht einzeln gemessen) |
 | SIA-04 | PF1 | MUSS | Failsafe-Timeout stoppt Motoren bei Verbindungsverlust | Timeout-Dauer | 500 ms → Motorenstopp (v=0, omega=0) | Watchdog-Timeout ECU | config_drive.h (failsafe_timeout_ms: 500) | T-01 (motor_test) | Erfuellt |
@@ -239,8 +239,8 @@ Die folgende Tabelle ordnet jedem Testfall eine V-Modell-Pruefebene und eine Kfz
 | T-04 | imu_test | R1 (Komponente) | Pruefstandtest |
 | T-05 | sensor_test | R1 (Komponente) | Pruefstandtest |
 | T-06 | rplidar_test | R1 (Komponente) | Pruefstandtest |
-| T-07 | cliff_latency_test | R1 (Komponente) | Pruefstandtest |
-| T-08 | serial_latency_logger | R1 (Komponente) | Pruefstandtest |
+| T-07 | cliff_latency_test | R2 (Integration) | Fahrversuch |
+| T-08 | serial_latency_logger | R2 (Integration) | Fahrversuch |
 | T-09 | `tests/test_can_dbc_check.py` (pytest, kein Entry-Point) | R1 (Komponente) | Pruefstandtest |
 | IT-01 | kinematic_test | R2 (Integration) | Fahrversuch |
 | IT-02 | rotation_test | R2 (Integration) | Fahrversuch |
@@ -254,6 +254,11 @@ Die folgende Tabelle ordnet jedem Testfall eine V-Modell-Pruefebene und eine Kfz
 | SV-01 | nav_square_test + Full Stack | R3 (System) | Typgenehmigung |
 | SV-02 | docking_test + host_hailo_runner | R3 (System) | Typgenehmigung |
 | SV-03 | Gesamtsystem (alle Phasen) | R3 (System) | Typgenehmigung |
+
+T-07 und T-08 behalten ihre Kennung, stehen seit Version 1.6 aber auf R2: Beide
+brauchen mehrere Knoten im Zusammenspiel. T-07 faehrt den Roboter mit gestartetem
+Stack auf eine Kante zu. T-08 misst den Weg vom ESP32 zum Pi 5 und geht auch im
+Stand; die Kategorie Fahrversuch folgt hier nur aus der Pruefebene.
 
 Die folgenden 12 Testfall-IDs sind in Ausbaupaket K1 **spezifiziert, aber nicht
 implementiert**. Die Tabelle nennt den vorgesehenen Entry-Point und das
@@ -298,28 +303,28 @@ Bereits vorhanden und in K0 rein passiv ausgefuehrt: `baseline_snapshot`
 | FA-15 | SV-02 | PF3 | Typgenehmigung | Kap. 6 |
 | FA-16 | IT-07 | PF3 | Fahrversuch | P4 |
 | FA-17 | SV-03 | PF3 | Typgenehmigung | — |
-| NFA-01 | T-01, T-08 | PF1 | Pruefstandtest | P1/P2 |
+| NFA-01 | T-01, T-08 | PF1 | Fahrversuch | P1/P2 |
 | NFA-02 | T-06 | PF2 | Pruefstandtest | P3 |
-| NFA-03 | T-02, T-08 | PF1 | Pruefstandtest | Dauerlauf 25.12.2026 |
+| NFA-03 | T-02, T-08 | PF1 | Fahrversuch | Dauerlauf 25.12.2026 |
 | NFA-04 | T-04 | PF1 | Pruefstandtest | Dauerlauf 25.12.2026 |
 | NFA-05 | IT-05 | PF2 | Fahrversuch | nav2_params.yaml |
 | NFA-06 | IT-09 | ueberg. | Fahrversuch | Dashboard-Config |
 | NFA-07 | IT-02 | PF2 | Fahrversuch | nav2_params.yaml |
 | NFA-08 | — | ueberg. | — | Berechnung |
 | NFA-09 | SV-03 | PF1 | Typgenehmigung | Kap. 6 |
-| NFA-10 | T-08 | PF1 | Pruefstandtest | P1/P2 |
+| NFA-10 | T-08 | PF1 | Fahrversuch | P1/P2 |
 | NFA-11 | IT-04 | PF2 | Fahrversuch | P3 (A-F04) |
 | NFA-12 | IT-05 | PF1 | Fahrversuch | Kap. 6 |
-| SA-01 | T-08 | PF1 | Pruefstandtest | config_drive.h |
-| SA-02 | T-08 | PF1 | Pruefstandtest | config_sensors.h |
+| SA-01 | T-08 | PF1 | Fahrversuch | config_drive.h |
+| SA-02 | T-08 | PF1 | Fahrversuch | config_sensors.h |
 | SA-03 | IT-08 | PF1 | Fahrversuch | config_drive.h |
 | SA-04 | SV-03 | ueberg. | Typgenehmigung | full_stack.launch.py |
 | SA-05 | IT-04 | ueberg. | Fahrversuch | full_stack.launch.py |
 | SA-06 | T-05 | PF1 | Pruefstandtest | config_sensors.h |
 | SA-07 | IT-09 | ueberg. | Fahrversuch | dashboard_bridge.py |
 | SA-08 | SV-02 | PF3 | Typgenehmigung | host_hailo_runner.py |
-| SA-09 | T-08 | PF1 | Pruefstandtest | micro-ROS-Config |
-| SIA-01 | T-07 | PF1 | Pruefstandtest | P2 |
+| SA-09 | T-08 | PF1 | Fahrversuch | micro-ROS-Config |
+| SIA-01 | T-07 | PF1 | Fahrversuch | P2 |
 | SIA-02 | T-05 | PF1 | Pruefstandtest | cliff_safety_node.py |
 | SIA-03 | IT-08 | PF1 | Fahrversuch | config_sensors.h |
 | SIA-04 | T-01 | PF1 | Pruefstandtest | config_drive.h |
@@ -386,9 +391,9 @@ Verteilung nach Status, Stand 25.12.2026:
 
 | Status | alle Anforderungen | davon Erweiterung K1 |
 |---|---|---|
-| Erfuellt | 39 | 1 |
+| Erfuellt | 38 | 1 |
 | Teilweise erfuellt | 4 | 0 |
-| Umgesetzt, Nachweis offen | 5 | 2 |
+| Umgesetzt, Nachweis offen | 6 | 2 |
 | Teilweise umgesetzt | 4 | 4 |
 | Nicht nachgewiesen | 4 | 3 |
 | Nicht erfuellt | 1 | 1 |
@@ -551,7 +556,7 @@ Aenderung ist in Abschnitt 11 mit Begruendung nachzuweisen.
 | CAN-Buslast | NFA-13: <= 30 % | 193,1 Frames/s (rechnerisch rund 2,5 %) | T-10 je Paket | <= 30 % |
 | CAN-Frameverlust je ID | NFA-19: <= 1 % je ID | 0,00 % auf zehn IDs, 4,58 % auf der Odometrie-Positionsnachricht | T-10 je Paket | <= 1 % je ID; die Baseline verletzt die Anforderung bereits (BA-01, OP-10) |
 | CAN-Fehlerzustand | keine eigene Anforderung; Betriebszustand ERROR-ACTIVE | ERROR-ACTIVE, alle Protokollzaehler 0 | T-10 je Paket | ERROR-ACTIVE, Protokollzaehler bleiben 0 |
-| Cliff-Latenz Ende-zu-Ende | SIA-01: < 50 ms | 2,0 ms (Phase 2, nicht in K0 wiederholt) | je Paket im Messprotokoll | < 50 ms und nicht mehr als Faktor 2 ueber dem Phase-2-Wert |
+| Cliff-Latenz auf dem Pi 5 (`/cliff` bis Nullbefehl) | SIA-01: < 50 ms | 2,0 ms (Phase 2, nicht in K0 wiederholt) | je Paket im Messprotokoll | < 50 ms und nicht mehr als Faktor 2 ueber dem Phase-2-Wert |
 | Publisher auf dem Fahrkern-Topic | SIA-15: genau 1 | 2 (BA-03) | IT-13 in K9 | Anforderung im Ausgangszustand nicht erfuellt; Nachweis in K9 |
 
 ### 10.3 Anmerkungen zu einzelnen Zeilen
@@ -600,6 +605,9 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | 3 | SIA-12 | Messgroesse beginnt mit "Erkennungszeit"; Schwellwert "Erkennung <= 200 ms"; Referenz ohne Abschnitt 13.5 | Messgroesse beginnt mit "Abschaltzeit vom Senden des letzten Kantenframes bis Motor-PWM = 0"; Schwellwert "<= Timeout nach Abschnitt 13.3 + 50 ms" (250 ms); Referenz um Abschnitt 13.5 ergaenzt | Gleiches Muster wie Nr. 1: Der Schwellwert war gleich dem Timeout von 200 ms, der Beginn der Zeit war nicht festgelegt. Herleitung in Abschnitt 13.5 | 2026-12-25 | — |
 | — | — | — | — | Version 1.4: drei Anforderungen geaendert (Nr. 1 bis 3), Abschnitt 13.5 neu. Kein Timeout und kein Status geaendert; die Statushinweise von NFA-18, SIA-12 und SIA-17 nennen jetzt das Messraster und was noch zu messen ist. | 2026-12-25 | — |
 | — | — | — | — | Version 1.5: keine Anforderung, kein Schwellwert und kein Status geaendert. Das Einsatzszenario setzte die ODD mit einem "Level-4-Fahrzeug" gleich; die Level gelten aber nur fuer einzelne Fahrfunktionen. Der Text ordnet jetzt die Fahrt mit Nav2, den Stopp an Kante und Hindernis und die Fernsteuerung einzeln ein (VZ-13 in `docs/plan/verzahnung-leitbuch-winner.md`). | 2026-12-25 | — |
+| 4 | FA-13 | Messgroesse "Befehlslatenz, Deadman-Timeout"; Schwellwert mit "(Ist: 5,9 ms / 251,6 ms)"; Referenz ohne dashboard_bridge.py; Status "Erfuellt" | Messgroesse nennt fuer den Deadman die Zeit vom letzten Lebenszeichen der Benutzeroberflaeche bis zum ersten Nullbefehl auf `/cmd_vel`; Istwert nur noch fuer die Latenz; Referenz um dashboard_bridge.py ergaenzt; Status "Umgesetzt, Nachweis offen". Die Schwellwerte 300 ms und 500 ms bleiben | Widerlegte Annahme: Timeout und Pruefraster lagen beide bei 300 ms, der Stopp konnte damit rechnerisch erst nach 600 ms folgen. Der Istwert zaehlte erst bis zu 100 ms nach dem letzten Senden und stammt aus einer Einzelmessung. Der Beginn der Zeit war nicht festgelegt. Ueberwacht wird die Verbindung: Die Benutzeroberflaeche sendet den Heartbeat selbsttaetig, solange sie verbunden ist (VZ-15) | 2026-12-25 | — |
+| 5 | SIA-01 | Messgroesse "End-to-End-Latenz, Bremsweg" | Messgroesse "Latenz auf dem Pi 5 vom Empfang von `/cliff` bis zum ersten Nullbefehl auf `/cmd_vel`; Bremsweg aus `/odom` ab Empfang von `/cliff`" | Beginn und Ende der Zeit waren nicht festgelegt. T-07 misst nur auf dem Pi 5; die Wege vom Sensor zum Pi 5 und vom Pi 5 zum Motor sind nicht enthalten. Schwellwert, Istwert und Status bleiben (VZ-16) | 2026-12-25 | — |
+| — | — | — | — | Version 1.6: zwei Anforderungen geaendert (Nr. 4 und 5), kein Schwellwert geaendert. FA-13 fuehrt jetzt "Umgesetzt, Nachweis offen". T-07 und T-08 stehen auf R2 statt R1; die Testkategorie der sieben Anforderungen mit diesen Testfaellen ist in Abschnitt 8.2 angeglichen. | 2026-12-25 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 

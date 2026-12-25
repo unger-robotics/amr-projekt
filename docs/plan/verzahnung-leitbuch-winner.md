@@ -6,11 +6,11 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Verzahnungsdokument (Planung): ordnet Leitbuch, Anforderungsliste, Phasenplan, Entwicklungsumgebung und Weiterbildungsplan einander zu |
-| Version | 1.4 (Entwurf) |
+| Version | 1.5 (Entwurf) |
 | Datum | 2026-12-25 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent; Abschnitt 3 freigegeben am 2026-12-25, Freigabe des uebrigen Dokuments offen) |
 | Projektstand | `main` = `f67ccd8` (2026-12-25): ROS 2 Jazzy, Firmware 4.2.0 (Fahrkern) und 3.2.0 (Sensor- und Sicherheitsbasis) |
-| Bezug | `docs/anforderungsliste-L1.md` (v1.5), `docs/plan/phasenplan-v2.md` (v2.5), `docs/reference/hardware-software.md`, `planung/testanleitung_pr1_100hz.md`, `transfer/auftrag-k7v.md`. Ausserhalb des Repositorys: Weiterbildungsplan Ausgabe 6, ARM64-Dokument (Stand 25.12.2026), To-do-Liste Lyrical und ARM64 (Version 1.6), Orientierung zum Winner-Handbuch in der Fachbibliothek |
+| Bezug | `docs/anforderungsliste-L1.md` (v1.6), `docs/plan/phasenplan-v2.md` (v2.5), `docs/reference/hardware-software.md`, `planung/testanleitung_pr1_100hz.md`, `transfer/auftrag-k7v.md`. Ausserhalb des Repositorys: Weiterbildungsplan Ausgabe 6, ARM64-Dokument (Stand 25.12.2026), To-do-Liste Lyrical und ARM64 (Version 1.6), Orientierung zum Winner-Handbuch in der Fachbibliothek |
 | Abgrenzung | Neues Dokument. Der Lernplan `Verzahnung-Winner-AMR.md` mit den Transferpaketen, den `transfer/auftrag-k7v.md` und `docs/plan/bericht-k7v-phase0.md` zitieren, liegt nicht im Repository und lag bei der Erstellung nicht vor. Seine Kennungen (O6, A1/A3/A4, T1) werden hier weder verwendet noch neu vergeben |
 | Zweck | Eine Stelle, an der steht, welche Unterlage wofuer gilt, welches Winner-Kapitel zu welcher Stufe der Funktionskette, welchem Ausbaupaket und welcher Anforderung gehoert und in welcher Reihenfolge gelesen wird. Liefert die Kapitelzuordnung, auf die Annahme A4 des Phasenplans verweist |
 
@@ -19,7 +19,7 @@
 - **Rahmen.** Das V-Modell aus Winner, Kapitel 4, ordnet die Unterlagen: Die Anforderungsliste L1 steht oben, Zielarchitektur und CAN-Signaldatenbank in der Mitte, der Quelltext unten. Auf gleicher Hoehe steht rechts der Test. Der Phasenplan legt die Reihenfolge fest und gehoert zu keiner Ebene (Abschnitt 3).
 - **Funktionskette.** Neun der zwoelf Stufen aus Ziel Z2 des Phasenplans sind im Handbuch durch Abb. 20.1 belegt. Environment, Trajectory Control und Vehicle sind ueber andere Kapitel zugeordnet. Jede Stufe hat jetzt Kapitel, Seiten, Paket und Anforderungen (Abschnitt 4).
 - **Lernweg.** Gelesen wird in der Reihenfolge der naechsten Projektschritte, nicht in Buchreihenfolge (Abschnitt 5).
-- **Offen.** Sechzehn Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, sechs davon sind erledigt. Vor K3 zu entscheiden sind die doppelt belegten Kennungen (VZ-2). Die Radaranbindung (VZ-3) ist seit dem 2026-12-25 zurueckgestellt, weil keine Radar-Hardware vorhanden ist.
+- **Offen.** Siebzehn Abweichungen zwischen den Unterlagen sind in Abschnitt 6 gesammelt, sieben davon sind erledigt. Vor K3 zu entscheiden sind die doppelt belegten Kennungen (VZ-2). Die Radaranbindung (VZ-3) ist seit dem 2026-12-25 zurueckgestellt, weil keine Radar-Hardware vorhanden ist.
 
 ## 2 Unterlagen und ihre Aufgabe
 
@@ -27,7 +27,7 @@ Jede Unterlage hat genau eine Aufgabe:
 
 | Unterlage | Ort | Aufgabe | Stand |
 | --- | --- | --- | --- |
-| Anforderungsliste L1 | `docs/anforderungsliste-L1.md` | Was das System koennen muss, mit Schwellwert, Testfall und Status | v1.5 vom 2026-12-25: 78 Anforderungen, davon 39 "Erfuellt" und 21 "Nicht umgesetzt" |
+| Anforderungsliste L1 | `docs/anforderungsliste-L1.md` | Was das System koennen muss, mit Schwellwert, Testfall und Status | v1.6 vom 2026-12-25: 78 Anforderungen, davon 38 "Erfuellt" und 21 "Nicht umgesetzt" |
 | Phasenplan v2 | `docs/plan/phasenplan-v2.md` | Reihenfolge der Ausbaupakete K0–K10 in zwei Makrozyklen, Gates G0–G4 | v2.5 vom 2026-12-25: K0 und K1 abgeschlossen; zu K2 liegen DBC, T-09 und der Tag `k2-dbc-v1` vor; Vorarbeiten K7-V umgesetzt, Referenzaufnahmen und Tag `k7v-refbags-v1` offen; K3 bis K10 seit dem 21.12.2026 zurueckgestellt (To-do-Liste 1.6) |
 | Hardware, Software und Nachweise | `docs/reference/hardware-software.md` | Verbauter Stand, Versionen, aktuelle und fruehere Messwerte | 2026-12-25 |
 | ARM64-Dokument | `AMR-Mac-Lyrical-Start/`, von Git ignoriert | Entwicklungsumgebung, Umstieg auf Lyrical, Wartungsfristen bis 2031 | Stand 25.12.2026 |
@@ -75,22 +75,22 @@ Zuordnung der AMR-Unterlagen zu den Ebenen aus Abb. 4.1:
 | --- | --- | --- |
 | Ueber dem V: Nutzen und Risiko, Nutzen im Feld | Ziele Z1 und Z2 im Phasenplan (Nutzen als Lernplattform); eine Abwaegung von Nutzen und Risiko liegt nicht vor | Kein Serieneinsatz, deshalb kein Nutzen im Feld; am naechsten kommt der Lernertrag in der Projektmappe des Weiterbildungsplans |
 | Anforderungsanalyse ↔ Abnahmetest | L1: Einsatzszenario sowie FA, NFA, SA, SIA mit Schwellwert | Testfaelle der Ebene R3 (SV-01 bis SV-05) |
-| Systementwurf ↔ Systemtest | `docs/architecture/zielarchitektur.md`, Betriebsmodi (L1 Abschnitt 13), DBC | Testfaelle der Ebene R2 (IT-01 bis IT-15), darunter IT-03 und IT-02 und damit das Abschlussprojekt des Weiterbildungsplans zu FA-06 und FA-07 |
-| Komponentenentwurf ↔ Komponententest | Auslegungswerte in `config_drive.h` und `config_sensors.h`, Schnittstellen je Knoten | Testfaelle der Ebene R1 (T-01 bis T-13); Host-Tests der Firmware und der Sicherheitslogik (18 der 121 Host-Tests) |
+| Systementwurf ↔ Systemtest | `docs/architecture/zielarchitektur.md`, Betriebsmodi (L1 Abschnitt 13), DBC | Testfaelle der Ebene R2 (IT-01 bis IT-15, T-07, T-08), darunter IT-03 und IT-02 und damit das Abschlussprojekt des Weiterbildungsplans zu FA-06 und FA-07 |
+| Komponentenentwurf ↔ Komponententest | Auslegungswerte in `config_drive.h` und `config_sensors.h`, Schnittstellen je Knoten | Testfaelle der Ebene R1 (T-01 bis T-13 ohne T-07 und T-08); Host-Tests der Firmware, der Sicherheitslogik und des Deadman (29 der 138 Host-Tests) |
 | Komponentenentwicklung | Firmware, ROS-2-Knoten, Benutzeroberflaeche | — |
 
-Die Ebenen R1 bis R3 stammen aus dem Testfall-Verzeichnis in L1, Abschnitt 8.1. Die Namen sind gegen das Buch verschoben: R3 heisst "System" und entspricht dem Abnahmetest, R2 heisst "Integration" und entspricht dem Systemtest. Eine eigene Ebene fuer den Integrationstest hat Abb. 4.1 nicht. Die Zuordnung der Unterlagen zu den Ebenen stammt aus diesem Dokument, nicht aus dem Buch. Sie ist in v1.4 gegen die Abschnitte 4.1 und 4.3 geprueft und am 2026-12-25 von Jan freigegeben.
+Die Ebenen R1 bis R3 stammen aus dem Testfall-Verzeichnis in L1, Abschnitt 8.1. Die Namen sind gegen das Buch verschoben: R3 heisst "System" und entspricht dem Abnahmetest, R2 heisst "Integration" und entspricht dem Systemtest. Eine eigene Ebene fuer den Integrationstest hat Abb. 4.1 nicht. Die Zuordnung der Unterlagen zu den Ebenen stammt aus diesem Dokument, nicht aus dem Buch. Sie ist in v1.4 gegen die Abschnitte 4.1 und 4.3 geprueft und am 2026-12-25 von Jan freigegeben; v1.5 zieht nur die Testebene von T-07 und T-08 (VZ-16) und die Zahlen nach.
 
 Keiner Ebene zugeordnet sind:
 
 - **Phasenplan mit den Gates G0 bis G4.** Er legt die Reihenfolge der Pakete fest, nicht den Aufbau des Systems. Jeder Makrozyklus durchlaeuft ein eigenes V. Die Gates sind Freigaben und stuetzen sich auf Testfaelle verschiedener Ebenen, zum Beispiel G0 auf T-09 (R1) und G3 auf IT-02, IT-03 und IT-06 (R2).
 - **Projektfragen PF1 bis PF3 und Abschlussbericht.** Sie fragen und antworten zu diesem einen System. Ueber dem V steht nach Abb. 4.1 nur, was von der Systemauspraegung unabhaengig ist. Beide bilden den Rahmen der Projektarbeit; die Messwerte im Bericht sind Nachweise der rechten Seite.
 - **Mac-Labor.** Es ist ein Werkzeug fuer Bau und Test, kein Teil des Roboters.
-- **Uebrige Host-Tests.** 65 pruefen die CAN-Signaldatenbank, 20 die Dokumente der linken Seite (`tests/test_verzahnung.py`, `tests/test_zeitkette.py`), 18 das Werkzeug `bag_check`.
+- **Uebrige Host-Tests.** 65 pruefen die CAN-Signaldatenbank, 20 die Dokumente der linken Seite (`tests/test_verzahnung.py`, `tests/test_zeitkette.py`), 18 das Werkzeug `bag_check`, 6 das Messprogramm zu IT-09.
 
 Was daraus folgt:
 
-- Die Paarung links und rechts gilt je Anforderung, nicht je Liste. L1 enthaelt Anforderungen aller Ebenen: Von 78 haben 12 einen Testfall auf R3, 38 hoechstens auf R2, 26 nur auf R1 und 2 keinen (Kreuztabelle in L1, Abschnitt 8.2). NFA-01 (Regelfrequenz) ist zum Beispiel eine Komponentenanforderung und wird zu Recht mit T-01 geprueft.
+- Die Paarung links und rechts gilt je Anforderung, nicht je Liste. L1 enthaelt Anforderungen aller Ebenen: Von 78 haben 12 einen Testfall auf R3, 45 hoechstens auf R2, 19 nur auf R1 und 2 keinen (Kreuztabelle in L1, Abschnitt 8.2). NFA-01 (Regelfrequenz) ist zum Beispiel eine Komponentenanforderung und wird zu Recht mit T-01 geprueft.
 - Abschnitt 4.3 (S. 60–63) unterscheidet explizite Anforderungen, die allgemein gelten, von impliziten, die nur fuer den beschriebenen Test gelten. NFA-18 ist explizit formuliert, ihr Zahlenwert gilt aber nur fuer die Pruefgeschwindigkeit 0,2 m/s (VZ-14).
 - Jede neue Funktion beginnt links mit einer Zeile in L1 und endet rechts auf gleicher Hoehe mit einem Testfall. K7 wiederholt diesen Schritt fuer die Funktionskette (Phasenplan Abschnitt 5: K7 ist die linke Seite des V fuer den zweiten Makrozyklus).
 - VDI 2206 bleibt das Vorgehensmodell des Projekts. Winner, Kapitel 4, liefert dazu die Einordnung der Testebenen aus der Fahrzeugentwicklung. Dem Titel nach fuehren die Abschnitte 7.3 (S. 136), 7.4 (S. 141) und 45.4 (S. 1237) das V-Modell weiter.
@@ -110,7 +110,7 @@ Die deutschen Begriffe aus Abb. 20.1 entsprechen weitgehend denen in L1, Abschni
 
 ### 4.2 Zuordnung Stufe → Kapitel → Plattform → Paket → Anforderung
 
-Kennungen nach L1 v1.5. Der Phasenplan vergibt in den Abschnitten 4 und 5 Kennungen als "(neu)", die in L1 zum Teil anders belegt sind. Hier gilt immer die Bedeutung aus L1 (Abschnitt 6, VZ-2). Die Pakete K8a bis K9c nennt der Phasenplan, L1 nennt nur K8 und K9.
+Kennungen nach L1 v1.6. Der Phasenplan vergibt in den Abschnitten 4 und 5 Kennungen als "(neu)", die in L1 zum Teil anders belegt sind. Hier gilt immer die Bedeutung aus L1 (Abschnitt 6, VZ-2). Die Pakete K8a bis K9c nennt der Phasenplan, L1 nennt nur K8 und K9.
 
 | Stufe (Phasenplan Z2) | In Abb. 20.1 | Winner: Kapitel und Seiten | AMR: Ort und Bestand | Paket | L1 |
 | --- | --- | --- | --- | --- | --- |
@@ -178,29 +178,32 @@ Die Kennung VZ gilt nur in diesem Dokument. Stand der Befunde: 2026-12-25.
 | VZ-11 | D-05 (Timeout des CAN-Kommandos) ist seit dem 2026-09-03 mit 300 ms entschieden: Arbeitsplan K0–K2 (K1.4 in Anhang A.5, Anhang A.8), L1 Abschnitt 13.3, Signalkatalog und CAN-Signaldatenbank. Der Phasenplan fuehrt D-05 in Abschnitt 8.2 weiter als offen und rechnet in Abschnitt 4 bei SIA-13 (neu) mit 60 ms | Phasenplan, Abschnitte 4 und 8.2 | Zusammen mit D-06 (VZ-2) nachziehen | erledigt 2026-12-25 (Phasenplan v2.5) |
 | VZ-12 | L1 widerspricht sich bei der Zeit bis zum Stillstand. Abschnitt 13.3 setzt den Timeout in `CAN_PRIMARY` auf 300 ms, NFA-18 verlangt den Stillstand hoechstens 300 ms nach dem Ausbleiben der Quelle. Fuer das Anhalten bleibt keine Zeit. Dasselbe Muster zeigt SIA-17: Timeout 500 ms, gefordert hoechstens 500 ms bis zum Stillstand, gemessen hoechstens 521 ms (25.12.2026, obere Schranke) | L1, Abschnitt 13.3, NFA-18 und SIA-17 | Vor K5 den Timeout oder den Schwellwert nach dem Verfahren in L1 Abschnitt 11 aendern; Messwerte aus K4 abwarten | erledigt 2026-12-25 (L1 v1.4, Abschnitt 13.5) |
 | VZ-13 | Das Einsatzszenario setzte die ODD mit einem "Level-4-Fahrzeug" gleich. Nach Winner, Abschnitt 2.2.3 (S. 28), werden nur einzelne Funktionen eingeordnet, keine Fahrzeuge. Zuordnung: Fahrt mit Nav2 Wirkweise B, ausgelegt fuer Level 4, nicht nachgewiesen (FA-05 und FA-11 nur "Teilweise erfuellt"); Stopp an Kante und Hindernis Wirkweise C, ohne Level; Fernsteuerung Level 0 | L1, Einsatzszenario | Absatz durch die Einordnung je Funktion ersetzen und die Level als Analogie kennzeichnen. Keine Anforderung und kein Schwellwert aendert sich | erledigt 2026-12-25 (L1 v1.5) |
-| VZ-14 | NFA-18 gilt nur fuer Geradeausfahrt mit 0,2 m/s. NFA-06 erlaubt 0,40 m/s, dafuer gibt es keinen Schwellwert. Winner, Abschnitt 4.3.2 (S. 62–63), beschreibt explizite Anforderungen als umfassend gueltig; die dort zitierte UN-Regelung Nr. 152 legt dafuer Werte ueber den Geschwindigkeitsbereich fest | L1, NFA-18 und Abschnitt 13.5 | Auslauf als Funktion der Geschwindigkeit angeben. Aus den Annahmen in 13.5 (0,2 m/s, 2 cm) folgt 1 m/s^2, also Auslauf = v / (1 m/s^2): 200 ms bei 0,2 m/s, 400 ms bei 0,40 m/s. Der Wert bei 0,40 m/s ist gerechnet, nicht gemessen | offen, mit der ersten Messung am Boden zu entscheiden |
-| VZ-15 | FA-13 nennt fuer den Deadman weder Startpunkt noch ueberwachte Groesse. Ueberwacht wird die Verbindung: Die Benutzeroberflaeche sendet den Heartbeat selbsttaetig, solange sie verbunden ist. Die Pruefung laeuft alle 300 ms mit 300 ms Timeout, der Stopp folgt rechnerisch 300 bis 600 ms nach dem letzten Lebenszeichen; gefordert sind weniger als 500 ms. Der Istwert 251,6 ms ist eine Einzelmessung und zaehlt erst bis zu 100 ms nach dem letzten Senden | L1, FA-13; `amr/scripts/dashboard_bridge.py`, `amr/scripts/dashboard_latency_test.py` | Startpunkt "letztes Lebenszeichen" festlegen, Pruefraster verkuerzen und mit mehreren Laeufen messen. Begriff klaeren: Verbindungsueberwachung statt Totmannschalter | offen |
-| VZ-16 | T-07 (cliff_latency_test) und T-08 (serial_latency_logger) stehen auf R1 (Komponente). T-07 braucht den gestarteten Stack und den fahrenden Roboter; T-08 misst den Weg vom ESP32 zum Pi 5. Die Latenz in T-07 zaehlt vom Empfang von `/cliff` bis zum Nullbefehl auf `/cmd_vel`, also nur im Pi 5; SIA-01 nennt den Wert "End-to-End-Latenz" | L1, Abschnitt 8.1 und SIA-01 | Beide als R2 (Integration) fuehren; Start- und Endpunkt der Latenz in SIA-01 nennen | offen |
+| VZ-14 | NFA-18 gilt nur fuer Geradeausfahrt mit 0,2 m/s. NFA-06 erlaubt 0,40 m/s, dafuer gibt es keinen Schwellwert. Winner, Abschnitt 4.3.2 (S. 62–63), beschreibt explizite Anforderungen als umfassend gueltig; die dort zitierte UN-Regelung Nr. 152 legt dafuer Werte ueber den Geschwindigkeitsbereich fest | L1, NFA-18 und Abschnitt 13.5 | Auslauf als Funktion der Geschwindigkeit angeben. Aus den Annahmen in 13.5 (0,2 m/s, 2 cm) folgt 1 m/s^2, also Auslauf = v / (1 m/s^2): 200 ms bei 0,2 m/s, 400 ms bei 0,40 m/s. Der Wert bei 0,40 m/s ist gerechnet, nicht gemessen | zurueckgestellt 2026-12-25 bis zur ersten Messung am Boden |
+| VZ-15 | FA-13 nannte fuer den Deadman weder Startpunkt noch ueberwachte Groesse. Ueberwacht wird die Verbindung: Die Benutzeroberflaeche sendet den Heartbeat selbsttaetig, solange sie verbunden ist. Die Pruefung lief alle 300 ms mit 300 ms Timeout, der Stopp folgte rechnerisch 300 bis 600 ms nach dem letzten Lebenszeichen; gefordert sind weniger als 500 ms. Der Istwert 251,6 ms ist eine Einzelmessung und zaehlt erst bis zu 100 ms nach dem letzten Senden | L1, FA-13; `amr/scripts/dashboard_bridge.py`, `amr/scripts/dashboard_latency_test.py` | Startpunkt "letztes Lebenszeichen" festlegen, Pruefraster verkuerzen und mit mehreren Laeufen messen. Begriff klaeren: Verbindungsueberwachung statt Totmannschalter | umgesetzt 2026-12-25, Messung offen: L1 v1.6 nennt Startpunkt und ueberwachte Groesse, FA-13 steht auf "Umgesetzt, Nachweis offen". Pruefraster 50 ms, damit rechnerisch 300 bis 350 ms zuzueglich Uebertragung. Test 5.3 misst zehnmal ab dem letzten Lebenszeichen. Der Lauf (IT-09) braucht die Freigabe |
+| VZ-16 | T-07 (cliff_latency_test) und T-08 (serial_latency_logger) standen auf R1 (Komponente). T-07 braucht den gestarteten Stack und den fahrenden Roboter; T-08 misst den Weg vom ESP32 zum Pi 5. Die Latenz in T-07 zaehlt vom Empfang von `/cliff` bis zum Nullbefehl auf `/cmd_vel`, also nur im Pi 5; SIA-01 nannte den Wert "End-to-End-Latenz" | L1, Abschnitt 8.1 und SIA-01 | Beide als R2 (Integration) fuehren; Start- und Endpunkt der Latenz in SIA-01 nennen | erledigt 2026-12-25 (L1 v1.6) |
+| VZ-17 | T-07 kann einen Ausfall des Kantenstopps im Sicherheitsknoten nicht erkennen. Das Messprogramm sendet beim Empfang von `/cliff` selbst einen Nullbefehl auf `/nav_cmd_vel`. Reagiert der Sicherheitsknoten nicht auf die Kante, reicht er diesen Nullbefehl an `/cmd_vel` durch, und die Messung gilt als bestanden. Nach dem Quelltext sendet der Sicherheitsknoten den Stopp bei der Kante sofort selbst; der Istwert 2,0 ms ist damit plausibel, aber nicht eindeutig zugeordnet | L1, SIA-01; `amr/scripts/cliff_latency_test.py` | Nach der Kantenmeldung den Fahrbefehl weitersenden und den Nullbefehl allein dem Sicherheitsknoten ueberlassen; eigener Stopp erst, wenn 100 ms lang keiner kommt, und dann "nicht bestanden". Danach T-07 wiederholen | offen |
 
 ## 7 Naechste Schritte
 
 1. Die doppelt belegten Kennungen (VZ-2, D-06) vor K3 bereinigen.
-2. Ueber VZ-14 bis VZ-16 entscheiden: Geltungsbereich von NFA-18, Deadman in FA-13, Testebene von T-07 und T-08. Das geht ohne Roboter; nur der Nachweis der Werte braucht Messungen.
+2. Den Deadman mit IT-09 messen (VZ-15) und ueber die Aenderung an T-07 entscheiden (VZ-17). Beide Laeufe brauchen die Freigabe.
 3. Die Messreihe zu FA-06 und FA-07 vorbereiten (VZ-4). Sie braucht die Freigabe der Fahrversuche J5. Davor steht laut To-do-Liste die Entscheidung zum Akkuschutz OP-13.
 
-Zurueckgestellt am 2026-12-25: die Radaranbindung (VZ-3), bis das Radar beschafft wird, spaetestens bis vor S-B und K10.
+Zurueckgestellt am 2026-12-25: die Radaranbindung (VZ-3), bis das Radar beschafft wird, spaetestens bis vor S-B und K10; der Geltungsbereich von NFA-18 (VZ-14) bis zur ersten Messung am Boden.
 
 Erledigt am 2026-12-25: Dokument nach `docs/plan/` uebernommen, A4 im Phasenplan geschlossen (VZ-1), L1 an zwei Stellen angeglichen (VZ-5, VZ-6). Die Uebereinstimmung mit L1, Phasenplan und Repository prueft `tests/test_verzahnung.py`.
 
 Version 1.4 (2026-12-25): Zuordnung in Abschnitt 3 gegen Winner, Abschnitte 4.1 und 4.3, geprueft und geaendert; VZ-13 bis VZ-16 aufgenommen, VZ-13 mit L1 v1.5 erledigt. Die Zuordnung in Abschnitt 3 ist freigegeben.
 
+Version 1.5 (2026-12-25): VZ-15 umgesetzt (Messung offen), VZ-16 mit L1 v1.6 erledigt, VZ-14 zurueckgestellt, VZ-17 aufgenommen.
+
 ## 8 Bezugsdokumente und Quellen
 
 | Kuerzel | Quelle | Verwendung |
 | --- | --- | --- |
-| L1 | Anforderungsliste L1 v1.5, 2026-12-25 (`docs/anforderungsliste-L1.md`) | Kennungen, Status, Schwellwerte, Testebenen R1 bis R3 |
+| L1 | Anforderungsliste L1 v1.6, 2026-12-25 (`docs/anforderungsliste-L1.md`) | Kennungen, Status, Schwellwerte, Testebenen R1 bis R3 |
 | PLAN | Phasenplan v2.5, 2026-12-25 (`docs/plan/phasenplan-v2.md`) | Ziele Z1 und Z2, Pakete, Annahmen A3 und A4, Entscheidungen D-02 und D-06 |
-| IST | `docs/reference/hardware-software.md`, 2026-12-25 | Aktueller und frueherer Nachweisstand, 121 Host-Tests (25.12.2026) |
+| IST | `docs/reference/hardware-software.md`, 2026-12-25 | Aktueller und frueherer Nachweisstand, 138 Host-Tests (25.12.2026) |
 | PR1 | `planung/testanleitung_pr1_100hz.md` | Messwerte vom 24. und 25.12.2026 |
 | K7-V | `transfer/auftrag-k7v.md`, `docs/plan/bericht-k7v-phase0.md` | Bezug auf den Lernplan, Befund B-V8, Winner 20.2.5 und 47.3.1 |
 | ZIEL | `docs/architecture/zielarchitektur.md`, `planung/roadmap.md`, `planung/DoD-checkliste-phasen.md` | Radaranbindung ueber SPI3 |
