@@ -71,6 +71,7 @@ Pfad 1: Sicherheitslogik auf dem Pi 5 (micro-ROS / UART 921600 Baud)
 
 Pfad 2: CAN-Direktpfad Sensor-Knoten → Drive-Knoten (ohne Pi 5)
   0x120 Kante, 0x141 Batterieabschaltung → tv=0, tw=0
+  0x120 bleibt laenger als 200 ms aus → tv=0, tw=0
 
 Pfad 3: Sollwert-Timeout in der Firmware (ohne Pi 5)
   laenger als 500 ms kein /cmd_vel → tv=0, tw=0
@@ -108,7 +109,7 @@ I²C-Task, die Start- und Abschaltbedingungen und die Prüfungen ohne Hardware.
 | Motoren          | JGA25-370 (1:34)         | Elektroantrieb + Drehzahlgeber |
 | Motortreiber     | Cytron MDD3A             | Leistungselektronik (Inverter) |
 | LiDAR            | RPLIDAR A1 (12 m)        | Lidar-Umfeldmodell             |
-| IMU              | MPU6050 (30–35 Hz)       | Beschleunigungssensor ESP      |
+| IMU              | MPU6050 (ca. 49 Hz)      | Beschleunigungssensor ESP      |
 | Batterie         | Samsung 3S 11,1 V        | HV-Batterie (skaliert)         |
 | Batteriemonitor  | INA260                   | BMS (Batterie-Management)      |
 | KI-Beschleuniger | Hailo-8L (13 TOPS)       | Edge-KI-Chip (Mobileye)        |
@@ -138,7 +139,20 @@ Raddurchmesser: 65,67 mm · Spurbreite: 178,0 mm · PID: Kp=0,4 Ki=0,1 Kd=0,0
 
 Messprotokolle: `planung/messprotokoll_phase*.md`, Regressionsschwellen: `planung/baseline_k0_referenzwerte.md`.
 
+Stoppfaelle der 100-Hz-Firmware (25.12.2026, aufgebockt mit drehenden Raedern, Zeit bis Motor-PWM 0):
+
+| Ausloeser                               | Gemessen (hoechster Wert) | Grenze im Test | Status |
+|-----------------------------------------|---------------------------|----------------|--------|
+| Kante ueber CAN                         | 48 ms                     | 130 ms         | PASS   |
+| Sensor-Knoten faellt aus                | 278 ms                    | 330 ms         | PASS   |
+| Batteriesperre unter 9,5 V              | 98 ms                     | 130 ms         | PASS   |
+| Fahrbefehl endet (Firmware-Stopp)       | 521 ms                    | 700 ms         | PASS   |
+| `docker stop` waehrend der Fahrt        | 80 ms                     | 150 ms         | PASS   |
+
+Ablauf und Protokoll: `planung/testanleitung_pr1_100hz.md`.
+
 - Die Cliff-Latenz misst auf dem Pi 5 vom Empfang von `/cliff` bis zum Null-Sollwert auf `/cmd_vel`, nicht bis zum Motorstillstand.
+- Die Stoppzeiten sind obere Schranken, weil der Fahrkern die Motor-PWM nur alle 100 ms meldet. Fahrversuche auf dem Boden stehen mit dieser Firmware aus.
 - Offener Befund: Der CAN-Controller MCP2515 am Pi 5 verliert Frames im Burst (Empfangsueberlauf, bis 27 % auf 0x200 in `validation/P-CAN2/`). Vorgesehen ist der Tausch auf MCP2518FD in K3.
 
 ## Architekturvergleich AMR vs. Kfz
@@ -159,6 +173,7 @@ Die Validierungsphasen 1 bis 5 sind abgeschlossen. Seit September 2026 wird der 
 - **K0 und K1:** Baseline und Zielarchitektur sind abgeschlossen (`planung/baseline_k0_referenzwerte.md`, `docs/architecture/zielarchitektur.md`).
 - **K2:** Die CAN-Signaldatenbank `hardware/can-bus/amr_vehicle.dbc` ist die Single Source of Truth und wird per CI geprueft.
 - **K7-V:** Entwicklungsumgebung ohne Roboter und Werkzeuge fuer Referenzaufnahmen (rosbag2) liegen vor (`docs/ros2/referenz-bags.md`).
+- **Firmware:** Beide Knoten laufen seit 25.12.2026 mit 100-Hz-Grundtakt, geprueften I2C-Zugriffen und Unterspannungssperre (Pull Request #1, `docs/firmware/freertos.md`). Der Servofehler des Sensor-Knotens ist seit 24.12.2026 behoben.
 - **Naechste Schritte:** K3 bis K6 machen CAN zum Runtime-Pfad, K7 bis K10 bauen die Winner-Kette bis zur Radar-ECU auf.
 
 ## Sicherheitshinweise
@@ -300,8 +315,8 @@ amr-projekt/
 ├── hardware/                       Spezifikationen, Akku, CAN-Bus mit DBC
 ├── planung/                        Roadmap, Testanleitungen, Messprotokolle
 ├── projektarbeit/                  Projektarbeit (Markdown + LaTeX)
-├── validation/                     Messdaten und Auswertungen (P-CAN2, P-AD1)
-├── tests/                          pytest auf dem Host (CAN-DBC, bag_check)
+├── validation/                     Messdaten und Auswertungen (P-CAN2, P-AD1, PR1)
+├── tests/                          pytest auf dem Host (CAN-DBC, bag_check, Sicherheitslogik, Firmware)
 ├── scripts/                        Wartung, CAN-Codegenerator, Sync
 ├── sources/                        Literatur-Kernaussagen
 ├── suche/                          Literaturrecherche
@@ -319,7 +334,8 @@ ruff format --check amr/           # Format
 mypy --config-file mypy.ini        # Type-Check
 
 # C++ (Firmware)
-clang-format --dry-run --Werror amr/mcu_firmware/drive_node/src/*.cpp \
+clang-format --dry-run --Werror amr/mcu_firmware/common/*.hpp \
+  amr/mcu_firmware/drive_node/src/*.cpp \
   amr/mcu_firmware/drive_node/include/*.hpp \
   amr/mcu_firmware/sensor_node/src/*.cpp \
   amr/mcu_firmware/sensor_node/include/*.hpp
@@ -327,7 +343,7 @@ clang-format --dry-run --Werror amr/mcu_firmware/drive_node/src/*.cpp \
 # Dashboard
 (cd dashboard && npm run lint)
 
-# Host-Tests ohne Hardware (CAN-DBC, bag_check)
+# Host-Tests ohne Hardware (CAN-DBC, bag_check, Sicherheitslogik, Firmware)
 .venv/bin/python -m pytest tests/
 
 # Alles
@@ -336,7 +352,7 @@ pre-commit run --all-files
 
 Einmalig: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pre-commit install`
 
-GitHub Actions: `can-dbc-check.yml` prueft die CAN-Signaldatenbank bei Aenderungen an DBC, Generator oder Tests; `deploy-docs.yml` baut die Online-Dokumentation bei Aenderungen in `docs/` oder `mkdocs.yml`.
+GitHub Actions: `can-dbc-check.yml` fuehrt alle Host-Tests bei Aenderungen an DBC, Generator oder Tests aus; `deploy-docs.yml` baut die Online-Dokumentation bei Aenderungen in `docs/` oder `mkdocs.yml`.
 
 Die uebrige Validierung erfolgt experimentell ueber ROS-2-Testknoten auf dem Pi 5 (`planung/testanleitung_phase*.md`).
 
@@ -359,6 +375,7 @@ Die uebrige Validierung erfolgt experimentell ueber ROS-2-Testknoten auf dem Pi 
 | `docs/validation.md`                    | Validierungskonzept (V-Modell)                  |
 | `hardware/can-bus/amr_vehicle.dbc`      | CAN-Signaldatenbank                             |
 | `planung/baseline_k0_referenzwerte.md`  | Referenzwerte und Regressionsschwellen (K0)     |
+| `planung/testanleitung_pr1_100hz.md`    | Abnahme der 100-Hz-Firmware, Stoppzeiten        |
 | `planung/benutzerhandbuch.md`           | Einrichtung und Betrieb                         |
 
 ## Entwicklungs-Workflow
