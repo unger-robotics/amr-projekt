@@ -9,10 +9,13 @@ von Nav2 (/nav_cmd_vel) und Dashboard (/dashboard_cmd_vel) an /cmd_vel weiter.
 Sicherheitsverhalten:
   - Cliff erkannt (true):  Null-Twist auf /cmd_vel (20 Hz Timer), Audio-Alarm einmalig
   - Cliff frei (false):    Normaler Betrieb, letzter empfangener Twist wird weitergeleitet
+  - Sensorwerte veraltet:  Vorwaertsfahrt gesperrt, wenn /cliff oder /range/front laenger als
+                           0,5 s oder noch nie eingetroffen ist. Rueckwaerts und Drehung frei
   - Shutdown:              Finaler Null-Twist auf /cmd_vel (SIGINT oder SIGTERM)
 """
 
 import signal
+import time
 
 import rclpy
 from geometry_msgs.msg import Twist
@@ -26,6 +29,8 @@ from std_msgs.msg import Bool, String
 
 # Hoechste Wartezeit auf die Bestaetigung des finalen Stopps
 FINAL_STOP_ACK_S = 0.5
+# Aeltere Sensorwerte gelten als ausgefallen (/cliff kommt mit 20 Hz, /range/front mit 10 Hz)
+SENSOR_TIMEOUT_S = 0.5
 
 
 class CliffSafetyNode(Node):
@@ -40,6 +45,9 @@ class CliffSafetyNode(Node):
         self._estop_active = False
         self._alarm_sent = False
         self._last_twist = Twist()
+        # Lokale Empfangszeit, unabhaengig von /clock und der Uhr des Sensor-Knotens
+        self._received_at: dict[str, float | None] = {"/cliff": None, "/range/front": None}
+        self._sensors_stale = True
 
         # Ultraschall-Schwellen (Hysterese)
         self._obstacle_stop_m = 0.10  # Stopp bei < 100 mm
@@ -68,11 +76,13 @@ class CliffSafetyNode(Node):
         self.get_logger().info(
             "Cliff-Safety-Node gestartet. Ueberwache /cliff und /range/front "
             f"(Stopp < {self._obstacle_stop_m * 1000:.0f} mm, "
-            f"Freigabe > {self._obstacle_clear_m * 1000:.0f} mm)..."
+            f"Freigabe > {self._obstacle_clear_m * 1000:.0f} mm). "
+            "Vorwaertsfahrt gesperrt, bis beide Sensorwerte eintreffen."
         )
 
     def _cliff_callback(self, msg: Bool):
         """Verarbeitet Cliff-Sensordaten (true = Abgrund erkannt)."""
+        self._received_at["/cliff"] = time.monotonic()
         if msg.data and not self._cliff_detected:
             # Cliff neu erkannt
             self._cliff_detected = True
@@ -97,6 +107,7 @@ class CliffSafetyNode(Node):
 
     def _range_callback(self, msg: Range):
         """Verarbeitet Ultraschall-Distanz (Hindernis in Fahrtrichtung)."""
+        self._received_at["/range/front"] = time.monotonic()
         dist = msg.range
         if dist < self._obstacle_stop_m and not self._obstacle_too_close:
             self._obstacle_too_close = True
@@ -121,12 +132,22 @@ class CliffSafetyNode(Node):
         """True wenn Cliff oder E-Stop aktiv (alle Richtungen blockiert)."""
         return self._cliff_detected or self._estop_active
 
+    def _stale_topics(self) -> list[str]:
+        """Sensor-Topics ohne aktuellen Wert."""
+        now = time.monotonic()
+        return [
+            topic
+            for topic, at in self._received_at.items()
+            if at is None or now - at > SENSOR_TIMEOUT_S
+        ]
+
     def _is_forward_blocked(self, twist: Twist) -> bool:
         """True wenn der Twist blockiert werden soll."""
         if self._hard_blocked:
             return True
-        # Ultraschall: nur Vorwaertsfahrt blockieren, Rueckwaerts + Drehung erlaubt
-        return self._obstacle_too_close and twist.linear.x > 0
+        # Hindernis oder veraltete Sensorwerte: nur Vorwaertsfahrt blockieren,
+        # Rueckwaerts + Drehung erlaubt
+        return twist.linear.x > 0 and (self._obstacle_too_close or bool(self._stale_topics()))
 
     def _nav_cmd_vel_callback(self, msg: Twist):
         """Empfaengt Nav2-Geschwindigkeitsbefehle (remapped)."""
@@ -141,9 +162,23 @@ class CliffSafetyNode(Node):
             self._cmd_vel_pub.publish(msg)
 
     def _safety_timer_callback(self):
-        """20 Hz Timer: Sendet Null-Twist bei Cliff oder E-Stop."""
+        """20 Hz Timer: Null-Twist bei Cliff oder E-Stop, Alter der Sensorwerte pruefen."""
         if self._hard_blocked:
             self._cmd_vel_pub.publish(Twist())
+
+        stale = self._stale_topics()
+        if stale and not self._sensors_stale:
+            self._sensors_stale = True
+            # Laufende Vorwaertsfahrt sofort beenden, Rueckwaerts + Drehung nicht unterbrechen
+            if self._last_twist.linear.x > 0:
+                self._cmd_vel_pub.publish(Twist())
+            self.get_logger().warn(
+                f"Kein aktueller Wert von {' und '.join(stale)} seit mehr als "
+                f"{SENSOR_TIMEOUT_S:.1f} s! Vorwaertsfahrt blockiert."
+            )
+        elif not stale and self._sensors_stale:
+            self._sensors_stale = False
+            self.get_logger().info("Sensorwerte aktuell. Uebrige Sperren bleiben wirksam.")
 
     def send_final_stop(self):
         """Finaler Null-Twist beim Herunterfahren, solange der Kontext noch gueltig ist."""

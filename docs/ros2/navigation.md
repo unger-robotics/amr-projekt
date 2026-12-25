@@ -30,7 +30,8 @@ Sensor-Knoten ──→ /range/front ──→ cliff_safety_node (Stopp < 100 mm
 ### Blockierungslogik
 
 - **Cliff** (`/cliff` = true): Blockiert alle Fahrbefehle, sendet Null-Twist (20 Hz)
-- **Ultraschall** (< 100 mm): Blockiert, Freigabe erst > 140 mm (Hysterese)
+- **Ultraschall** (< 100 mm): Blockiert Vorwaertsfahrt, Freigabe erst > 140 mm (Hysterese)
+- **Veraltete Sensorwerte** (`/cliff` oder `/range/front` aelter als 0,5 s oder nie empfangen): Blockiert Vorwaertsfahrt, Rueckwaerts und Drehung bleiben frei
 - **Audio-Alarm:** `cliff_alarm` einmalig bei Blockierung
 
 ### Remapping

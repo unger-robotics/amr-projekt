@@ -402,12 +402,13 @@ Der Raspberry Pi 5 uebernimmt Lokalisierung und Kartierung (SLAM), Navigation, d
 
 ### 7.2 Prioritaet der Sicherheitslogik
 
-Die Sicherheitslogik hat stets Vorrang vor Navigation und manueller Bedienung. Der Knoten `cliff_safety_node` multiplext alle eingehenden Fahrbefehle (`/nav_cmd_vel`, `/dashboard_cmd_vel`) und leitet sie an `/cmd_vel` weiter. Die Blockierung erfolgt in zwei Faellen:
+Die Sicherheitslogik hat stets Vorrang vor Navigation und manueller Bedienung. Der Knoten `cliff_safety_node` multiplext alle eingehenden Fahrbefehle (`/nav_cmd_vel`, `/dashboard_cmd_vel`) und leitet sie an `/cmd_vel` weiter. Die Blockierung erfolgt in drei Faellen:
 
 * Der Kanten-Sensor meldet eine kritische Situation (`/cliff` = true).
-* Der Ultraschall-Sensor misst weniger als 100 mm (`/range/front`). Die Freigabe erfolgt erst bei mehr als 140 mm (Hysterese).
+* Der Ultraschall-Sensor misst weniger als 100 mm (`/range/front`). Die Freigabe erfolgt erst bei mehr als 140 mm (Hysterese). Gesperrt ist nur die Vorwaertsfahrt.
+* Der letzte Wert von `/cliff` oder `/range/front` ist aelter als 0,5 s, oder es kam noch keiner. Gesperrt ist nur die Vorwaertsfahrt; Rueckwaertsfahrt und Drehung bleiben moeglich.
 
-Bei Blockierung wird ein Stop-Kommando mit Nullgeschwindigkeit erzeugt und ein akustischer Alarm (`cliff_alarm`) einmalig ausgeloest.
+Bei Blockierung wird ein Stop-Kommando mit Nullgeschwindigkeit erzeugt, bei einer Kante zusaetzlich einmalig ein akustischer Alarm (`cliff_alarm`) ausgeloest.
 
 ### 7.3 Freigabelogik
 
@@ -574,6 +575,17 @@ Moegliche Ursache: Die TF-Transformation `odom -> base_link` fehlt (Drive-Knoten
 ```
 
 Erfolgsindikatoren im Launch-Log: `micro_ros_agent_drive: session established` und `slam_toolbox: Registering sensor`.
+
+### 10.9 Roboter faehrt nicht vorwaerts, aber rueckwaerts
+
+Der Sicherheitsknoten sperrt die Vorwaertsfahrt: Hindernis unter 100 mm oder keine aktuellen Sensorwerte (Meldung `Kein aktueller Wert von ...` im Launch-Terminal). Beide Topics muessen laufend eintreffen, `/cliff` mit etwa 20 Hz, `/range/front` mit etwa 10 Hz:
+
+```bash
+./run.sh exec ros2 topic hz /cliff
+./run.sh exec ros2 topic hz /range/front
+```
+
+Fehlt ein Topic, den Sensor-Knoten zuruecksetzen (`docs/serial_port_management.md`). Mit `use_sensors:=False` bleibt die Vorwaertsfahrt gesperrt, solange die Sicherheitslogik aktiv ist.
 
 ---
 

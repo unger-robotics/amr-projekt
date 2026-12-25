@@ -66,7 +66,8 @@ Fahrbefehle erreichen den Fahrkern ausschliesslich ueber micro-ROS. Gestoppt wir
 ```
 Pfad 1: Sicherheitslogik auf dem Pi 5 (micro-ROS / UART 921600 Baud)
   cliff_safety_node sperrt bei Kante oder Ultraschall < 100 mm
-  (nur Vorwaertsfahrt) und gibt einen Null-Sollwert auf /cmd_vel aus
+  oder Sensorwerten aelter als 0,5 s (die letzten beiden nur Vorwaertsfahrt)
+  und gibt einen Null-Sollwert auf /cmd_vel aus
 
 Pfad 2: CAN-Direktpfad Sensor-Knoten → Drive-Knoten (ohne Pi 5)
   0x120 Kante, 0x141 Batterieabschaltung → tv=0, tw=0

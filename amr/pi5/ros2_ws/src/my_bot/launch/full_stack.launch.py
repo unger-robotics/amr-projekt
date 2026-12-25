@@ -16,7 +16,7 @@ Verwendung:
   ros2 launch my_bot full_stack.launch.py
   ros2 launch my_bot full_stack.launch.py use_rviz:=False
   ros2 launch my_bot full_stack.launch.py drive_serial_port:=/dev/ttyACM0
-  ros2 launch my_bot full_stack.launch.py use_sensors:=False  # Ohne Sensor-Node
+  ros2 launch my_bot full_stack.launch.py use_sensors:=False  # Ohne Sensor-Node, Vorwaertsfahrt gesperrt
   ros2 launch my_bot full_stack.launch.py use_slam:=False  # Nur Navigation mit bestehender Karte
 """
 

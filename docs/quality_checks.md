@@ -113,10 +113,12 @@ Die Tests laufen auf dem Host ohne Hardware (`.venv/bin/python -m pytest tests/`
 |---|---|
 | `tests/test_can_dbc_check.py` | T-09: Konsistenz der CAN-Signaldatenbank `hardware/can-bus/amr_vehicle.dbc` (Kennungen, Laengen, Bitlagen, Skalierungen, Zykluszeiten) |
 | `tests/test_bag_check.py` | ROS-freie Statistik- und Launch-Funktionen von `amr/scripts/bag_check.py` mit synthetischen Daten |
+| `tests/test_firmware.py` | Treiber und Schutzfunktionen beider ESP32-S3-Knoten (C++) mit virtueller Uhr und nachgebildeten Controllern fuer I2C, CAN und USB |
+| `tests/test_cliff_safety_node.py` | Sperren in `amr/scripts/cliff_safety_node.py`, vor allem veraltete Sensorwerte; `rclpy` durch Attrappen ersetzt |
 
-GitHub Actions fuehrt beide Suiten ueber `.github/workflows/can-dbc-check.yml` aus.
+GitHub Actions fuehrt alle Suiten ueber `.github/workflows/can-dbc-check.yml` aus.
 
 ## Grenzen
 
 - **clang-tidy:** Auf Xtensa-Toolchain (ESP32) nicht verfuegbar. Statische C++-Analyse beschraenkt sich auf `clang-format`.
-- **Tests:** Automatisiert sind nur die Host-Tests ohne Hardware (siehe oben). ROS-2-Knoten, Firmware und Benutzeroberflaeche haben keine Unit-Tests; ihre Validierung erfolgt experimentell ueber ROS2-Testknoten (V-Modell-Phasenplan). Das Lesen einer Aufnahme mit `rosbag2_py` wird im Container mit einer Probeaufnahme geprueft.
+- **Tests:** Automatisiert sind nur die Host-Tests ohne Hardware (siehe oben). Uebrige ROS-2-Knoten, `main.cpp` beider Firmwares und die Benutzeroberflaeche haben keine Unit-Tests; ihre Validierung erfolgt experimentell ueber ROS2-Testknoten (V-Modell-Phasenplan). Das Lesen einer Aufnahme mit `rosbag2_py` wird im Container mit einer Probeaufnahme geprueft.
