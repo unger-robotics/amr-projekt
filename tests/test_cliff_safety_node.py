@@ -44,6 +44,18 @@ class Range:
     range: float = 0.0
 
 
+@dataclass
+class GoalStatusArray:
+    status_list: list = field(default_factory=list)
+
+
+# Zahlenwerte aus action_msgs/msg/GoalStatus
+ACCEPTED, EXECUTING, CANCELING, SUCCEEDED, CANCELED, ABORTED = range(1, 7)
+GoalStatus = SimpleNamespace(
+    STATUS_ACCEPTED=ACCEPTED, STATUS_EXECUTING=EXECUTING, STATUS_CANCELING=CANCELING
+)
+
+
 class FakeNode:
     """Merkt sich Callbacks und gesendete Nachrichten je Topic."""
 
@@ -103,6 +115,11 @@ class Robot:
                 self.node.callbacks["/range/front"](Range(self.sonar))
             self.tick()
 
+    def nav_goals(self, *status, action="navigate_to_pose"):
+        """Meldet den Stand der Nav2-Ziele, wie ihn der Aktionsserver veroeffentlicht."""
+        goals = GoalStatusArray([SimpleNamespace(status=s) for s in status])
+        self.node.callbacks[f"/{action}/_action/status"](goals)
+
     def drive(self, command, topic="/nav_cmd_vel"):
         """Sendet einen Fahrbefehl und liefert, was davon auf /cmd_vel ankommt."""
         self.cmd_vel.clear()
@@ -125,9 +142,11 @@ def robot(monkeypatch):
         "rclpy.qos",
         QoSProfile=lambda **kwargs: kwargs,
         ReliabilityPolicy=SimpleNamespace(BEST_EFFORT=1, RELIABLE=2),
+        DurabilityPolicy=SimpleNamespace(TRANSIENT_LOCAL=1),
     )
     module("rclpy.signals", SignalHandlerOptions=object)
     for package, members in (
+        ("action_msgs", {"GoalStatus": GoalStatus, "GoalStatusArray": GoalStatusArray}),
         ("geometry_msgs", {"Twist": Twist}),
         ("nav_msgs", {"Odometry": object}),
         ("sensor_msgs", {"Range": Range}),
@@ -139,6 +158,7 @@ def robot(monkeypatch):
     script = load("cliff_safety_node")
     result = Robot(script.CliffSafetyNode())
     monkeypatch.setattr(script, "time", SimpleNamespace(monotonic=lambda: result.now))
+    result.nav_goals(EXECUTING)
     return result
 
 
@@ -232,6 +252,64 @@ def test_kante_und_hindernis_gelten_weiter(robot):
     assert robot.drive(REVERSE) == [] and robot.node.sent["/audio/play"] == [String("cliff_alarm")]
 
 
+@pytest.mark.parametrize("ende", [SUCCEEDED, CANCELED, ABORTED])
+def test_nav2_faehrt_nur_mit_aktivem_ziel(robot, ende):
+    """VZ-20: Der Regler sendet nach dem Ende des Ziels weiter."""
+    ready(robot)
+    robot.cmd_vel.clear()
+    robot.nav_goals(ende)
+    assert robot.cmd_vel == [STOP]  # sofort, ohne Nullbefehl aus Nav2
+    for command in (FORWARD, REVERSE, TURN):
+        assert robot.drive(command) == []
+    assert robot.drive(STOP) == [STOP]
+    assert len([line for line in robot.node.logs if "ohne aktives Navigationsziel" in line]) == 1
+    robot.nav_goals(ende, ACCEPTED)  # aeltere Ziele bleiben in der Liste
+    assert robot.drive(FORWARD) == [FORWARD]
+
+
+@pytest.mark.parametrize("status", [ACCEPTED, EXECUTING, CANCELING])
+def test_aktive_ziele_geben_nav2_frei(robot, status):
+    ready(robot)
+    robot.nav_goals(ABORTED)
+    robot.nav_goals(ABORTED, status)
+    assert robot.drive(FORWARD) == [FORWARD]
+
+
+def test_nav2_gesperrt_bis_zum_ersten_ziel(robot):
+    ready(robot)
+    robot.nav_goals()
+    assert robot.drive(FORWARD) == []
+
+
+def test_zweite_nav2_aktion_zaehlt_eigenstaendig(robot):
+    ready(robot)
+    robot.nav_goals(EXECUTING, action="navigate_through_poses")
+    robot.cmd_vel.clear()
+    robot.nav_goals(SUCCEEDED)
+    assert robot.cmd_vel == [] and robot.drive(FORWARD) == [FORWARD]
+    robot.cmd_vel.clear()
+    robot.nav_goals(SUCCEEDED, action="navigate_through_poses")
+    assert robot.cmd_vel == [STOP] and robot.drive(FORWARD) == []
+
+
+def test_ende_des_ziels_stoert_die_bedienung_nicht(robot):
+    ready(robot)
+    assert robot.drive(FORWARD, "/dashboard_cmd_vel") == [FORWARD]
+    robot.cmd_vel.clear()
+    robot.nav_goals(ABORTED)
+    assert robot.cmd_vel == []  # kein Stopp mitten in der Fahrt mit dem Dashboard
+    assert robot.drive(FORWARD) == []  # verwaister Regler bleibt gesperrt
+    assert robot.drive(FORWARD, "/dashboard_cmd_vel") == [FORWARD]
+
+
+def test_aktives_ziel_hebt_andere_sperren_nicht_auf(robot):
+    ready(robot)
+    robot.cliff = True
+    robot.run(0.1)
+    robot.nav_goals(EXECUTING)
+    assert robot.drive(FORWARD) == [] and robot.drive(TURN) == []
+
+
 class Messfahrt:
     """T-07 und Sicherheitsknoten an gemeinsamen Topics, 10-ms-Schritte, einfaches Fahrzeug."""
 
@@ -301,7 +379,7 @@ def test_t07_besteht_mit_kantenstopp_des_sicherheitsknotens(messfahrt):
     assert messfahrt.x > 0.15 and messfahrt.v == 0.0
     # Der Stopp stammt vom Sicherheitsknoten, T-07 hat selbst nichts auf /cmd_vel gesendet
     assert messfahrt.test.sent["/cmd_vel"] == []
-    assert messfahrt.test.sent["/nav_cmd_vel"][-1] == STOP
+    assert messfahrt.test.sent["/dashboard_cmd_vel"][-1] == STOP
 
 
 def test_t07_erkennt_ausfall_des_kantenstopps(messfahrt):
@@ -312,7 +390,7 @@ def test_t07_erkennt_ausfall_des_kantenstopps(messfahrt):
 
 
 def test_t07_erkennt_haengenden_sicherheitsknoten(messfahrt):
-    """Der Knoten haengt ab der Kante: Ein Nullbefehl auf /nav_cmd_vel kaeme nicht durch."""
+    """Der Knoten haengt ab der Kante: Ein Nullbefehl auf /dashboard_cmd_vel kaeme nicht durch."""
     original = dict(messfahrt.sicherheit)
 
     def haengt(topic):
@@ -368,4 +446,4 @@ def test_t07_faehrt_nicht_los_wenn_kante_anliegt(messfahrt, vorher):
         messfahrt.test.callbacks["/cliff"](Bool(vorher))
     assert messfahrt.fahren(kante_bei_s=0.0) is None
     assert messfahrt.x == 0.0 and messfahrt.test.phase == "wait_odom"
-    assert messfahrt.test.sent["/nav_cmd_vel"] == []
+    assert messfahrt.test.sent["/dashboard_cmd_vel"] == []

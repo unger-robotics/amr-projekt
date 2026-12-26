@@ -404,11 +404,12 @@ Der Raspberry Pi 5 uebernimmt Lokalisierung und Kartierung (SLAM), Navigation, d
 
 ### 7.2 Prioritaet der Sicherheitslogik
 
-Die Sicherheitslogik hat stets Vorrang vor Navigation und manueller Bedienung. Der Knoten `cliff_safety_node` multiplext alle eingehenden Fahrbefehle (`/nav_cmd_vel`, `/dashboard_cmd_vel`) und leitet sie an `/cmd_vel` weiter. Die Blockierung erfolgt in drei Faellen:
+Die Sicherheitslogik hat stets Vorrang vor Navigation und manueller Bedienung. Der Knoten `cliff_safety_node` multiplext alle eingehenden Fahrbefehle (`/nav_cmd_vel`, `/dashboard_cmd_vel`) und leitet sie an `/cmd_vel` weiter. Die Blockierung erfolgt in vier Faellen:
 
 * Der Kanten-Sensor meldet eine kritische Situation (`/cliff` = true).
 * Der Ultraschall-Sensor misst weniger als 100 mm (`/range/front`). Die Freigabe erfolgt erst bei mehr als 140 mm (Hysterese). Gesperrt ist nur die Vorwaertsfahrt.
 * Der letzte Wert von `/cliff` oder `/range/front` ist aelter als 0,5 s, oder es kam noch keiner. Gesperrt ist nur die Vorwaertsfahrt; Rueckwaertsfahrt und Drehung bleiben moeglich.
+* In Nav2 ist kein Navigationsziel aktiv. Gesperrt sind nur Fahrbefehle aus Nav2; der Joystick bleibt frei.
 
 Bei Blockierung wird ein Stop-Kommando mit Nullgeschwindigkeit erzeugt, bei einer Kante zusaetzlich einmalig ein akustischer Alarm (`cliff_alarm`) ausgeloest.
 

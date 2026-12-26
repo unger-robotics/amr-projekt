@@ -92,8 +92,9 @@ class CliffLatencyTest(Node):
         # QoS
         qos_sensor = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
 
-        # Publisher auf /nav_cmd_vel (cliff_safety_node leitet an /cmd_vel weiter)
-        self.pub_nav = self.create_publisher(Twist, "/nav_cmd_vel", 10)
+        # Eingang des cliff_safety_node, der an /cmd_vel weiterleitet. Nicht /nav_cmd_vel:
+        # Dort gelten Fahrbefehle nur bei aktivem Navigationsziel (VZ-20)
+        self.pub_drive = self.create_publisher(Twist, "/dashboard_cmd_vel", 10)
         # Nur fuer den eigenen Stopp: wirkt auch, wenn der cliff_safety_node haengt
         self.pub_cmd_vel = self.create_publisher(Twist, "/cmd_vel", 10)
 
@@ -143,7 +144,7 @@ class CliffLatencyTest(Node):
         if self.phase in ("driving", "cliff_detected"):
             twist = Twist()
             twist.linear.x = DRIVE_SPEED
-            self.pub_nav.publish(twist)
+            self.pub_drive.publish(twist)
 
         # Timeout
         if (
@@ -183,7 +184,7 @@ class CliffLatencyTest(Node):
             self.phase = "settling"
             self.odom_prev = self.odom_current
             # Fahrbefehl zuruecknehmen, damit eine Freigabe an der Kante nichts ausloest
-            self.pub_nav.publish(Twist())
+            self.pub_drive.publish(Twist())
 
             if self.cliff_time:
                 latency_ms = (self.stop_time - self.cliff_time) * 1000.0
@@ -207,7 +208,7 @@ class CliffLatencyTest(Node):
         twist = Twist()
         for _ in range(10):
             self.pub_cmd_vel.publish(twist)
-            self.pub_nav.publish(twist)
+            self.pub_drive.publish(twist)
             time.sleep(0.02)
 
     def print_result(self):

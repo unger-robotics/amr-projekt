@@ -11,6 +11,9 @@ Sicherheitsverhalten:
   - Cliff frei (false):    Normaler Betrieb, letzter empfangener Twist wird weitergeleitet
   - Sensorwerte veraltet:  Vorwaertsfahrt gesperrt, wenn /cliff oder /range/front laenger als
                            0,5 s oder noch nie eingetroffen ist. Rueckwaerts und Drehung frei
+  - Kein Navigationsziel:  Fahrbefehle aus Nav2 gesperrt (VZ-20). Der bt_navigator bricht den
+                           Auftrag an den Regler nach einer Zeitueberschreitung nicht ab, der
+                           Regler faehrt sonst ohne Ziel weiter. Dashboard-Befehle bleiben frei
   - Shutdown:              Finaler Null-Twist auf /cmd_vel (SIGINT oder SIGTERM)
 """
 
@@ -18,11 +21,12 @@ import signal
 import time
 
 import rclpy
+from action_msgs.msg import GoalStatus, GoalStatusArray
 from geometry_msgs.msg import Twist
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Range
 from std_msgs.msg import Bool, String
@@ -31,6 +35,13 @@ from std_msgs.msg import Bool, String
 FINAL_STOP_ACK_S = 0.5
 # Aeltere Sensorwerte gelten als ausgefallen (/cliff kommt mit 20 Hz, /range/front mit 10 Hz)
 SENSOR_TIMEOUT_S = 0.5
+# Fahrbefehle aus Nav2 gelten nur, solange eine dieser Aktionen ein Ziel verfolgt
+NAV_ACTIONS = ("navigate_to_pose", "navigate_through_poses")
+ACTIVE_GOAL = (
+    GoalStatus.STATUS_ACCEPTED,
+    GoalStatus.STATUS_EXECUTING,
+    GoalStatus.STATUS_CANCELING,
+)
 
 
 class CliffSafetyNode(Node):
@@ -48,6 +59,9 @@ class CliffSafetyNode(Node):
         # Lokale Empfangszeit, unabhaengig von /clock und der Uhr des Sensor-Knotens
         self._received_at: dict[str, float | None] = {"/cliff": None, "/range/front": None}
         self._sensors_stale = True
+        self._active_nav_actions: set[str] = set()
+        self._nav_drives = False  # Letzter weitergeleiteter Befehl: Fahrt aus Nav2
+        self._nav_block_logged = False
 
         # Ultraschall-Schwellen (Hysterese)
         self._obstacle_stop_m = 0.10  # Stopp bei < 100 mm
@@ -56,6 +70,12 @@ class CliffSafetyNode(Node):
         # QoS: Best-Effort fuer Sensor-Daten (Cliff), Reliable fuer cmd_vel
         qos_sensor = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
         qos_reliable = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
+        # Wie der Aktionsserver: Der letzte Stand kommt auch nach einem spaeteren Start an
+        qos_status = QoSProfile(
+            depth=1,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        )
 
         # Subscriber
         self.create_subscription(Bool, "/cliff", self._cliff_callback, qos_sensor)
@@ -65,6 +85,13 @@ class CliffSafetyNode(Node):
             Twist, "/dashboard_cmd_vel", self._dashboard_cmd_vel_callback, qos_reliable
         )
         self.create_subscription(Bool, "/emergency_stop", self._estop_callback, 10)
+        for action in NAV_ACTIONS:
+            self.create_subscription(
+                GoalStatusArray,
+                f"/{action}/_action/status",
+                lambda msg, action=action: self._nav_status_callback(action, msg),
+                qos_status,
+            )
 
         # Publisher
         self._cmd_vel_pub = self.create_publisher(Twist, "/cmd_vel", 10)
@@ -77,7 +104,8 @@ class CliffSafetyNode(Node):
             "Cliff-Safety-Node gestartet. Ueberwache /cliff und /range/front "
             f"(Stopp < {self._obstacle_stop_m * 1000:.0f} mm, "
             f"Freigabe > {self._obstacle_clear_m * 1000:.0f} mm). "
-            "Vorwaertsfahrt gesperrt, bis beide Sensorwerte eintreffen."
+            "Vorwaertsfahrt gesperrt, bis beide Sensorwerte eintreffen. "
+            "Nav2-Fahrbefehle nur bei aktivem Navigationsziel."
         )
 
     def _cliff_callback(self, msg: Bool):
@@ -149,15 +177,37 @@ class CliffSafetyNode(Node):
         # Rueckwaerts + Drehung erlaubt
         return twist.linear.x > 0 and (self._obstacle_too_close or bool(self._stale_topics()))
 
+    def _nav_status_callback(self, action: str, msg: GoalStatusArray):
+        """Merkt sich, ob eine Nav2-Aktion ein Ziel verfolgt; stoppt am Ende des letzten."""
+        if any(goal.status in ACTIVE_GOAL for goal in msg.status_list):
+            self._active_nav_actions.add(action)
+            self._nav_block_logged = False
+            return
+        self._active_nav_actions.discard(action)
+        # Sofort stoppen statt auf den Nullbefehl aus Nav2 zu warten, der ausbleiben kann.
+        # Faehrt gerade das Dashboard, nicht eingreifen.
+        if not self._active_nav_actions and self._nav_drives:
+            self._nav_drives = False
+            self._last_twist = Twist()
+            self._cmd_vel_pub.publish(Twist())
+
     def _nav_cmd_vel_callback(self, msg: Twist):
         """Empfaengt Nav2-Geschwindigkeitsbefehle (remapped)."""
+        moves = bool(msg.linear.x or msg.linear.y or msg.angular.z)
+        if moves and not self._active_nav_actions:
+            if not self._nav_block_logged:
+                self._nav_block_logged = True
+                self.get_logger().warn("Nav2-Fahrbefehl ohne aktives Navigationsziel gesperrt.")
+            return
         self._last_twist = msg
         if not self._is_forward_blocked(msg):
+            self._nav_drives = moves
             self._cmd_vel_pub.publish(msg)
 
     def _dashboard_cmd_vel_callback(self, msg: Twist):
         """Empfaengt Dashboard-Joystick-Befehle (remapped)."""
         self._last_twist = msg
+        self._nav_drives = False
         if not self._is_forward_blocked(msg):
             self._cmd_vel_pub.publish(msg)
 

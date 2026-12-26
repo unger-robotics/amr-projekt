@@ -271,6 +271,7 @@ Sensor-Knoten ──► /cliff (Bool, 20 Hz) ───────────�
 - Bei `use_cliff_safety:=False`: `dashboard_bridge` publiziert direkt auf `/cmd_vel`
 - Cliff-Safety blockiert alle Fahrbefehle bei Cliff (`/cliff` = true) oder Not-Halt
 - Nur die Vorwaertsfahrt blockiert sie bei Ultraschall < 100 mm (Freigabe > 140 mm, Hysterese) oder wenn `/cliff` bzw. `/range/front` aelter als 0,5 s ist
+- Fahrbefehle aus Nav2 gelten nur bei aktivem Navigationsziel, der Joystick ist davon nicht betroffen
 
 ---
 

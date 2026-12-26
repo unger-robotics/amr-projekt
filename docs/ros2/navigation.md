@@ -13,6 +13,7 @@ Der Nav2-Stack (`use_nav:=True`) stellt autonome Zielnavigation bereit:
 - **Planer:** NavFn (Dijkstra), 10 Hz
 - **Costmap:** 2D, 0.05 m Aufloesung
 - **Haltezeit:** Faellt der Controller aus, wiederholt der `velocity_smoother` den letzten Fahrbefehl hoechstens 0,4 s lang und bremst dann (`velocity_timeout`, Projektwert; Nav2-Default: 1,0 s)
+- **Wartezeit des Navigators:** 1000 ms auf die Bestaetigung eines Auftrags (`default_server_timeout`, Projektwert; Nav2-Default: 20 ms)
 - **Konfiguration:** `config/nav2_params.yaml`
 
 Zielpunkte koennen ueber RViz2 (`2D Nav Goal`), per Kartenklick in der Benutzeroberflaeche oder programmatisch gesetzt werden.
@@ -33,6 +34,7 @@ Sensor-Knoten ──→ /range/front ──→ cliff_safety_node (Stopp < 100 mm
 - **Cliff** (`/cliff` = true): Blockiert alle Fahrbefehle, sendet Null-Twist (20 Hz)
 - **Ultraschall** (< 100 mm): Blockiert Vorwaertsfahrt, Freigabe erst > 140 mm (Hysterese)
 - **Veraltete Sensorwerte** (`/cliff` oder `/range/front` aelter als 0,5 s oder nie empfangen): Blockiert Vorwaertsfahrt, Rueckwaerts und Drehung bleiben frei
+- **Kein aktives Navigationsziel:** Sperrt Fahrbefehle aus Nav2. Sie gelten nur, solange `navigate_to_pose` oder `navigate_through_poses` ein Ziel verfolgt. Endet das Ziel waehrend der Fahrt, folgt sofort ein Null-Twist. `/dashboard_cmd_vel` ist nicht betroffen
 - **Not-Halt** (`/emergency_stop` = true): Blockiert alle Fahrbefehle, sendet Null-Twist (20 Hz)
 - **Audio-Alarm:** `cliff_alarm` einmalig je Kante
 
