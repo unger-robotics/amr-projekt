@@ -468,7 +468,7 @@ Der Knoten `respeaker_doa_node` pollt Direction-of-Arrival und Voice Activity De
 
 ### 9.1 Gestaffelte Sicherheitsebenen
 
-Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen. Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, der Messwert der Ebene 5 stammt vom Maerz 2026 (Firmware 4.0.0 und 3.0.0, ROS 2 Humble), der der Ebene 6 vom 26.12.2026 (aufgebockt, 10 Laeufe).
+Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen. Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, der Messwert der Ebene 5 (3 Laeufe) und der der Ebene 6 (10 Laeufe) stammen vom 26.12.2026, ebenfalls aufgebockt.
 
 | Ebene | Mechanismus | Ausloeser | Latenz | Abhaengigkeit |
 |---|---|---|---|---|
@@ -476,7 +476,7 @@ Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 lieg
 | 2 | Batterie-Unterspannung | < 9,5 V (Hysterese +0,3 V), Messfehler oder kein Batteriestatus fuer 1500 ms | gemessen ≤ 98 ms (Unterspannung) | Sensor- und Sicherheitsbasis, INA260 |
 | 3 | CAN-Notstopp | Cliff (0x120), Battery-Shutdown (0x141) oder 0x120 fehlt laenger als 200 ms | gemessen ≤ 48 ms (Cliff), ≤ 278 ms (Ausfall) | CAN-Bus, kein Pi 5 noetig |
 | 4 | Inter-Core-Watchdog | 50 Durchlaeufe von `loop()` ohne Fortschritt auf Core 1 | nicht gemessen | Lokal auf Fahrkern |
-| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` ODER `/range/front` < 100 mm ODER Sensorwert aelter als 0,5 s (beides nur Vorwaertsfahrt) | 2,0 ms auf dem Pi 5 von `/cliff` bis Nullbefehl, dem Knoten nicht eindeutig zugeordnet, Messung zu wiederholen | Pi 5, Docker, micro-ROS |
+| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` ODER `/range/front` < 100 mm ODER Sensorwert aelter als 0,5 s (beides nur Vorwaertsfahrt) | gemessen hoechstens 1,9 ms auf dem Pi 5 von `/cliff` bis Nullbefehl | Pi 5, Docker, micro-ROS |
 | 6 | Dashboard Deadman-Timer | Weder Heartbeat noch Fahrbefehl > 300 ms | gemessen hoechstens 348,2 ms bis Nullbefehl, ohne WLAN | Netzwerk, Browser |
 
 Zusaetzliche MCU-Schutzmechanismen ergaenzen die gestaffelten Ebenen:

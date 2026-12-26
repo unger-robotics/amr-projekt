@@ -1,0 +1,18 @@
+{
+  "tests": [
+    {
+      "test_name": "cliff_latency_end_to_end",
+      "result": "PASS",
+      "metrics": {
+        "fahrgeschwindigkeit_m_s": 0.2,
+        "latenz_ms": 1.1,
+        "sensor_intervall_ms": 40.0,
+        "bremsweg_cm": 1.4
+      },
+      "kriterien": {
+        "latenz_ms_max": 50.0
+      },
+      "timestamp": "2026-12-26T10:13:55.609249"
+    }
+  ]
+}

@@ -153,3 +153,47 @@ JSON-Ergebnisdateien:
 - `cliff_latency_results.json`
 - `sensor_results.json`
 - `imu_results.json`
+
+---
+
+## Wiederholung von Testfall 2.1 am 26.12.2026 (T-07)
+
+Anlass: Das fruehere Messprogramm sendete bei der Kante selbst einen Nullbefehl. Der
+Wert 2,0 ms vom 09.03.2026 war dem Sicherheitsknoten deshalb nicht eindeutig
+zugeordnet (VZ-17). Das geaenderte Programm sendet den Fahrbefehl nach der
+Kantenmeldung weiter.
+
+| Parameter | Wert |
+|---|---|
+| Aufbau | aufgebockt, Raeder frei; Kante durch Wegziehen der hellen Flaeche unter dem Kantensensor ausgeloest |
+| Software | Commit `a4e2dc5`, ROS 2 Jazzy; Stack mit Sicherheitsknoten, ohne SLAM, Nav2 und Benutzeroberflaeche |
+| Firmware | Drive-Knoten 4.2.0, Sensor-Knoten 3.2.0 |
+| Sender auf `/cmd_vel` vor jedem Lauf | nur `cliff_safety_node` |
+| Spannung in den Laeufen | 11,59 bis 11,66 V am INA260 |
+| Fahrgeschwindigkeit (Soll) | 0,2 m/s, entspricht 6,09 rad/s |
+| Ergebnisdateien | `validation/T-07/20261226/lauf1.json` bis `lauf3.json` (Zeitstempel in UTC) |
+
+| Groesse | Lauf 1 (11:10) | Lauf 2 (11:11) | Lauf 3 (11:13) | Akzeptanz |
+|---|---|---|---|---|
+| Latenz `/cliff` bis Nullbefehl auf `/cmd_vel` | 1,9 ms | 1,8 ms | 1,1 ms | < 50 ms |
+| Raddrehzahl vor der Kante, Mittel ueber 1,5 s | 5,65 rad/s | 5,56 rad/s | 5,53 rad/s | - |
+| Kantenmeldung 0x120 am Pi 5 vor `/cliff` | 12 ms | 26 ms | 3 ms | - |
+| 0x120 bis Motor-PWM 0, obere Schranke | 48 ms | 97 ms | 48 ms | - |
+| **Ergebnis** | **PASS** | **PASS** | **PASS** | |
+
+In allen Laeufen blieb die Kante gemeldet und die Motor-PWM 0, kein Knoten startete
+neu. Die Zeiten bis PWM 0 sind obere Schranken, weil der Drive-Knoten die PWM nur
+alle 100 ms meldet.
+
+**Einschraenkungen:**
+
+- Der Bremsweg ist nicht gemessen. Das Programm gibt 1,0 / 0,4 / 1,4 cm aus, die
+  Raeder drehten aber frei. Eine Messung am Boden setzt OP-13 und die Freigabe der
+  Fahrversuche (J5) voraus.
+- Der Fahrkern sperrt bei einer Kante auch ueber den CAN-Direktpfad (0x120). Der
+  Lauf belegt den Nullbefehl des Sicherheitsknotens, nicht, welcher Weg den Motor
+  zuerst stoppt.
+
+**Bewertung:** Die Latenz des Sicherheitsknotens liegt in drei Laeufen bei hoechstens
+1,9 ms und damit unter 50 ms. SIA-01 ist nachgewiesen (L1 v1.9), der Bremsweg mit dem
+aktuellen Stand steht aus.

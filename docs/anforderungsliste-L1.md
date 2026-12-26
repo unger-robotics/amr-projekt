@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.8 (Status von FA-13 und SIA-01, siehe Abschnitt 11)               |
+| Version             | 1.9 (Nachweise zu FA-13 und SIA-01, siehe Abschnitt 11)             |
 | Datum               | 2026-12-26 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -39,7 +39,8 @@ noch nicht gibt. Massgeblich ist die Spalte Status:
 Mit dem aktuellen Stand gemessen sind NFA-03, NFA-04, SIA-04, SIA-08 und SIA-14
 (25.12.2026, Roboter aufgebockt, `planung/testanleitung_pr1_100hz.md`), dazu
 NFA-02 unter Jazzy (20.12.2026) und FA-13 (26.12.2026, Roboter aufgebockt,
-`planung/messprotokoll_phase5.md`). SIA-04 wurde mit der direkten Vorversion der
+`planung/messprotokoll_phase5.md`), dazu die Latenz zu SIA-01 (26.12.2026,
+Roboter aufgebockt, `planung/messprotokoll_phase1_phase2.md`). SIA-04 wurde mit der direkten Vorversion der
 Firmware gemessen (`6b39d14`). Die uebrigen Messwerte mit Status "Erfuellt"
 stammen aus frueheren Pruefungen mit ROS 2 Humble und Firmware 4.0.0 und 3.0.0;
 sie sind mit dem aktuellen Stand nicht wiederholt. Versionen und Nachweise:
@@ -192,7 +193,7 @@ Referenz nennt das vorgesehene Ausbaupaket.
 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| SIA-01 | PF1 | MUSS | Cliff-Erkennung stoppt Motoren innerhalb definierter Latenz | Latenz auf dem Pi 5 vom Empfang von `/cliff` bis zum ersten Nullbefehl auf `/cmd_vel`; Bremsweg aus `/odom` ab Empfang von `/cliff` | < 50 ms, Bremsweg 1,0 cm bei 0,2 m/s | AEB-Ansprechzeit | Messprotokoll P2 (Test 2.1), cliff_safety_node.py | T-07 (cliff_latency_test) | Umgesetzt, Nachweis offen (der fruehere Wert 2,0 ms ist dem Sicherheitsknoten nicht eindeutig zugeordnet, weil das Messprogramm bei der Kante selbst einen Nullbefehl sendete; Messprogramm seit 26.12.2026 geaendert, T-07 nicht wiederholt) |
+| SIA-01 | PF1 | MUSS | Cliff-Erkennung stoppt Motoren innerhalb definierter Latenz | Latenz auf dem Pi 5 vom Empfang von `/cliff` bis zum ersten Nullbefehl auf `/cmd_vel`; Bremsweg aus `/odom` ab Empfang von `/cliff` | < 50 ms (Ist: hoechstens 1,9 ms, 3 Laeufe), Bremsweg 1,0 cm bei 0,2 m/s | AEB-Ansprechzeit | Messprotokoll P2 (Test 2.1), cliff_safety_node.py | T-07 (cliff_latency_test) | Erfuellt (Latenz gemessen am 26.12.2026, aufgebockt; der Bremsweg stammt vom 09.03.2026 mit ROS 2 Humble und Firmware 4.0.0, die Wiederholung am Boden setzt OP-13 und die Freigabe der Fahrversuche voraus) |
 | SIA-02 | PF1 | MUSS | Ultraschall-Naeherungsstopp mit Hysterese gegen Flattern | Stopp-Schwelle, Freigabe-Schwelle | Stopp < 100 mm, Freigabe > 140 mm | AEB-Schwellen | cliff_safety_node.py (_obstacle_stop_m: 0,10) | T-05 (sensor_test) | Erfuellt |
 | SIA-03 | PF1 | MUSS | CAN-Direktpfad leitet Cliff-Signal ohne ROS 2 an Fahrkern | CAN-Latenz | < 20 ms (ohne ROS 2) | Redundanter Bremskreis | config_sensors.h (id_cliff: 0x120), config_drive.h (id_cliff_rx: 0x120) | IT-08 (can_validation_test) | Umgesetzt, Nachweis offen (Motor-PWM 0 nach 48 / 48 / 38 ms ab 0x120, obere Schranke, 25.12.2026; < 20 ms nicht einzeln gemessen) |
 | SIA-04 | PF1 | MUSS | Failsafe-Timeout stoppt Motoren bei Verbindungsverlust | Timeout-Dauer | 500 ms → Motorenstopp (v=0, omega=0) | Watchdog-Timeout ECU | config_drive.h (failsafe_timeout_ms: 500) | T-01 (motor_test) | Erfuellt |
@@ -392,9 +393,9 @@ Verteilung nach Status, Stand 26.12.2026:
 
 | Status | alle Anforderungen | davon Erweiterung K1 |
 |---|---|---|
-| Erfuellt | 38 | 1 |
+| Erfuellt | 39 | 1 |
 | Teilweise erfuellt | 4 | 0 |
-| Umgesetzt, Nachweis offen | 6 | 2 |
+| Umgesetzt, Nachweis offen | 5 | 2 |
 | Teilweise umgesetzt | 4 | 4 |
 | Nicht nachgewiesen | 4 | 3 |
 | Nicht erfuellt | 1 | 1 |
@@ -557,7 +558,7 @@ Aenderung ist in Abschnitt 11 mit Begruendung nachzuweisen.
 | CAN-Buslast | NFA-13: <= 30 % | 193,1 Frames/s (rechnerisch rund 2,5 %) | T-10 je Paket | <= 30 % |
 | CAN-Frameverlust je ID | NFA-19: <= 1 % je ID | 0,00 % auf zehn IDs, 4,58 % auf der Odometrie-Positionsnachricht | T-10 je Paket | <= 1 % je ID; die Baseline verletzt die Anforderung bereits (BA-01, OP-10) |
 | CAN-Fehlerzustand | keine eigene Anforderung; Betriebszustand ERROR-ACTIVE | ERROR-ACTIVE, alle Protokollzaehler 0 | T-10 je Paket | ERROR-ACTIVE, Protokollzaehler bleiben 0 |
-| Cliff-Latenz auf dem Pi 5 (`/cliff` bis Nullbefehl) | SIA-01: < 50 ms | 2,0 ms (Phase 2, nicht in K0 wiederholt; Zuordnung nicht eindeutig, siehe SIA-01) | je Paket im Messprotokoll | < 50 ms und nicht mehr als Faktor 2 ueber dem Phase-2-Wert |
+| Cliff-Latenz auf dem Pi 5 (`/cliff` bis Nullbefehl) | SIA-01: < 50 ms | 2,0 ms (Phase 2, nicht in K0 wiederholt; am 26.12.2026 mit geaendertem Messprogramm hoechstens 1,9 ms) | je Paket im Messprotokoll | < 50 ms und nicht mehr als Faktor 2 ueber dem Phase-2-Wert |
 | Publisher auf dem Fahrkern-Topic | SIA-15: genau 1 | 2 (BA-03) | IT-13 in K9 | Anforderung im Ausgangszustand nicht erfuellt; Nachweis in K9 |
 
 ### 10.3 Anmerkungen zu einzelnen Zeilen
@@ -613,6 +614,8 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | — | — | — | — | Version 1.7: eine Anforderung geaendert (Nr. 6), kein Schwellwert geaendert. SIA-01 fuehrt jetzt "Umgesetzt, Nachweis offen". | 2026-12-26 | — |
 | 7 | FA-13 | Schwellwert mit "(Ist: 5,9 ms)" nur fuer die Latenz; Status "Umgesetzt, Nachweis offen" | Istwerte fuer Latenz und Deadman; Status "Erfuellt". Die Schwellwerte 300 ms und 500 ms bleiben | Nachweis mit IT-09 am 26.12.2026: Der Deadman stoppt in zehn Laeufen nach hoechstens 348,2 ms. Der Client lief auf dem Pi 5, die Uebertragung ueber WLAN kommt im Betrieb hinzu. Ein Fahrbefehl brauchte 251,6 ms, der Wert liegt unter dem Schwellwert; die Ursache ist offen (VZ-15) | 2026-12-26 | — |
 | — | — | — | — | Version 1.8: eine Anforderung geaendert (Nr. 7), kein Schwellwert geaendert. FA-13 fuehrt jetzt "Erfuellt". | 2026-12-26 | — |
+| 8 | SIA-01 | Schwellwert ohne Istwert; Status "Umgesetzt, Nachweis offen" | Istwert fuer die Latenz; Status "Erfuellt" mit Vermerk zum Bremsweg. Der Schwellwert 50 ms bleibt | Nachweis mit dem geaenderten Messprogramm T-07 am 26.12.2026: 1,9 / 1,8 / 1,1 ms, der Nullbefehl stammt vom Sicherheitsknoten. Der Bremsweg ist mit dem aktuellen Stand nicht gemessen, weil die Raeder frei drehten (VZ-17) | 2026-12-26 | — |
+| — | — | — | — | Version 1.9: eine Anforderung geaendert (Nr. 8), kein Schwellwert geaendert. SIA-01 fuehrt jetzt "Erfuellt". | 2026-12-26 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 

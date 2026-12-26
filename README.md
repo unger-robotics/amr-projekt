@@ -128,7 +128,6 @@ Fahrversuche und Phasentests vom Maerz 2026, CAN-Baseline vom 02.09.2026, jeweil
 | PID-Regelfrequenz        | 50 Hz, Jitter < 2 ms                     | ECU-Zykluszeit         | PASS   |
 | Geradeausfahrt mit IMU   | 2,1 cm Drift, 0,06° Heading              | Spurhaltung (LKA)      | PASS   |
 | Rotation 360°            | 1,88° Fehler                             | Lenkwinkelkalibrierung | PASS   |
-| Cliff-Latenz (Pi 5)      | 2,0 ms, Zuordnung nicht eindeutig        | AEB-Ansprechzeit       | offen  |
 | Cliff-Bremsweg           | 1,0 cm                                   | Bremsweg bei v_max     | PASS   |
 | LiDAR-Scanrate           | 7,7 Hz                                   | Lidar-Scanrate         | PASS   |
 | Datenverlust micro-ROS   | < 0,1 %                                  | Botschaftsverlust      | PASS   |
@@ -151,7 +150,7 @@ Stoppfaelle mit dem aktuellen Stand (ROS 2 Jazzy, Firmware 4.2.0/3.2.0, 25.12.20
 
 Ablauf und Protokoll: `planung/testanleitung_pr1_100hz.md`.
 
-- Die Cliff-Latenz misst auf dem Pi 5 vom Empfang von `/cliff` bis zum Null-Sollwert auf `/cmd_vel`, nicht bis zum Motorstillstand.
+- Cliff-Latenz des Sicherheitsknotens (26.12.2026, aufgebockt, 3 Laeufe): hoechstens 1,9 ms, Grenze 50 ms. Gemessen auf dem Pi 5 vom Empfang von `/cliff` bis zum Null-Sollwert auf `/cmd_vel`, nicht bis zum Motorstillstand (`planung/messprotokoll_phase1_phase2.md`).
 - Die Stoppzeiten sind obere Schranken, weil der Fahrkern die Motor-PWM nur alle 100 ms meldet. Der Wert fuer das Ende des Fahrbefehls entstand mit der direkten Vorversion der Firmware (`6b39d14`). Fahrversuche auf dem Boden stehen mit dieser Firmware aus.
 - Offener Befund: Der CAN-Controller MCP2515 am Pi 5 verliert Frames im Burst (Empfangsueberlauf, bis 27 % auf 0x200 in `validation/P-CAN2/`).
 

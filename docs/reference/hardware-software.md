@@ -53,12 +53,13 @@ Umgesetzter Stand auf dem Roboter, am 25.12.2026 auf dem Pi 5 ausgelesen.
 
 ### 3.1 Aktueller Stand
 
-ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Labornetzteil. Protokoll: `planung/testanleitung_pr1_100hz.md`. Die Zeilen zur Benutzeroberflaeche und zur Audio-Ausgabe stammen vom 26.12.2026 (Protokoll: `planung/messprotokoll_phase5.md`), ihre Zeiten zaehlen bis zum Fahr- oder Nullbefehl auf `/cmd_vel`. Die uebrigen Stoppzeiten zaehlen bis Motor-PWM 0 und sind obere Schranken, weil der Drive-Knoten die PWM nur alle 100 ms meldet.
+ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Labornetzteil. Protokoll: `planung/testanleitung_pr1_100hz.md`. Die Zeilen zur Benutzeroberflaeche und zur Audio-Ausgabe stammen vom 26.12.2026 (Protokoll: `planung/messprotokoll_phase5.md`), die Zeile zum Sicherheitsknoten vom selben Tag (Protokoll: `planung/messprotokoll_phase1_phase2.md`); diese Zeiten zaehlen bis zum Fahr- oder Nullbefehl auf `/cmd_vel`. Die uebrigen Stoppzeiten zaehlen bis Motor-PWM 0 und sind obere Schranken, weil der Drive-Knoten die PWM nur alle 100 ms meldet.
 
 | Pruefung | Ergebnis |
 |---|---|
 | Dauerlauf 600 s mit SLAM und Nav2, ohne Fahrbefehl | `/imu` 48,9 Hz, `/odom` 19,7 Hz, `/cliff` 20,0 Hz, `/range/front` 10,0 Hz; kein Neustart, kein I2C-Fehler |
 | Stopp bei Kante ueber CAN | 48 / 48 / 38 ms |
+| Sicherheitsknoten: `/cliff` bis Nullbefehl auf `/cmd_vel` | 1,9 / 1,8 / 1,1 ms auf dem Pi 5 |
 | Stopp bei Ausfall des Sensor-Knotens | 275 / 278 / 278 ms |
 | Stopp bei Batteriesperre | hoechstens 98 ms (3 Laeufe); Sperre bei 9,5 V, Freigabe ueber 9,8 V |
 | Stopp nach dem letzten Fahrbefehl | 521 ms |
@@ -80,7 +81,7 @@ Diese Pruefungen liefen mit ROS 2 Humble, Firmware 4.0.0 und 3.0.0. Mit dem aktu
 |---|---|---|---|
 | Geradeausfahrt 1 m mit IMU-Korrektur | 09.03.2026 | 2,1 cm Drift, 0,06° Richtungsfehler | `planung/messprotokoll_phase1_phase2.md` |
 | Drehung 360° | 09.03.2026 | 1,88° Fehler | ebenda |
-| Sicherheitsknoten: `/cliff` bis Nullbefehl auf `/cmd_vel` | 09.03.2026 | 2,0 ms auf dem Pi 5; das Messprogramm sendete bei der Kante selbst einen Nullbefehl, der Wert ist dem Sicherheitsknoten daher nicht eindeutig zugeordnet | ebenda |
+| Bremsweg an der Tischkante aus 0,2 m/s | 09.03.2026 | 1,0 cm ab der Kantenmeldung, aus `/odom` | ebenda |
 | SLAM, Pfadfehler (ATE, RMSE) | 10.03.2026 | 0,19 m | `planung/messprotokoll_phase3.md` |
 | Navigation, 4 Wegpunkte im Quadrat 1 m x 1 m | 15.03.2026 | 4 von 4 erreicht, hoechstens 2,2 cm Fehler | `planung/messprotokoll_phase4.md` |
 | ArUco-Docking | 15.03.2026 | 10 von 10, im Mittel 0,73 cm Versatz | ebenda |
