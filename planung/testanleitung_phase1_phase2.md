@@ -113,8 +113,11 @@ XIAO ESP32-S3 Boards druecken und Launch neu starten.
 ### Test 2.1: Cliff-Safety Latenz
 
 **Platzbedarf:** Tischkante oder erhoehte Flaeche mit Kante
-**Stack:** `use_cliff_safety:=True` (WICHTIG!)
-**Sicherheit:** Auffangsicherung bereithalten!
+**Stack:** `use_cliff_safety:=True` (WICHTIG!), ohne Nav2 und ohne Dashboard,
+damit kein anderer Knoten Fahr- oder Nullbefehle sendet
+**Sicherheit:** Auffangsicherung bereithalten! Stoppt der Sicherheitsknoten nicht,
+faehrt der Roboter nach der Kantenmeldung bis zu 100 ms weiter, bei 0,2 m/s also
+2 cm zuzueglich Bremsweg. Die Freigabe wird je Testlauf eingeholt.
 
 ```bash
 # Stack mit cliff_safety starten:
@@ -127,13 +130,23 @@ XIAO ESP32-S3 Boards druecken und Launch neu starten.
 
 **Ablauf:**
 1. "Enter druecken wenn bereit"
-2. Roboter faehrt mit 0.2 m/s vorwaerts
-3. Bei Tischkante: Cliff-Sensor erkennt Kante
-4. cliff_safety_node stoppt Motoren
+2. Roboter faehrt mit 0.2 m/s vorwaerts, sobald `/odom` eintrifft und `/cliff`
+   keine Kante meldet
+3. Bei Tischkante: Cliff-Sensor erkennt Kante, das Messprogramm sendet den
+   Fahrbefehl weiter
+4. cliff_safety_node sperrt den Fahrbefehl und sendet den Nullbefehl auf `/cmd_vel`
 5. Latenz und Bremsweg werden gemessen
 6. JSON gespeichert als `cliff_latency_results.json`
 
-**Akzeptanzkriterium:** Latenz < 50 ms
+**Akzeptanzkriterium:** Latenz < 50 ms (SIA-01)
+
+**Nicht bestanden ohne Latenzwert** (`latenz_ms: null`, Feld `fehler`): Der
+Sicherheitsknoten hat 100 ms lang keinen Nullbefehl gesendet, das Messprogramm
+hat selbst gestoppt. Den Lauf nicht wiederholen, bevor die Ursache geklaert ist.
+
+**Grenze:** Der Fahrkern sperrt bei einer Kante auch ueber den CAN-Direktpfad
+(0x120). Dass der Roboter steht, belegt den Stopp des Sicherheitsknotens daher
+nicht; dafuer zaehlt nur die Latenz auf `/cmd_vel`.
 
 **Hinweis:** Der MH-B Cliff-Sensor erkennt dunkle/matte Oberflaechen
 nicht zuverlaessig. Helle Tischplatte verwenden.

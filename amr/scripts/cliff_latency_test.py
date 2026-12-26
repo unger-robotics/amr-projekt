@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""End-to-End Cliff-Safety-Latenztest.
+"""Cliff-Safety-Latenztest (T-07).
 
-Faehrt den Roboter mit 0.2 m/s vorwaerts und misst die Zeit
-von der Cliff-Erkennung bis zum Motorstopp durch den cliff_safety_node.
+Faehrt den Roboter mit 0.2 m/s vorwaerts und misst auf dem Pi 5 die Zeit vom
+Empfang von /cliff bis zum ersten Nullbefehl des cliff_safety_node auf /cmd_vel.
 
-Voraussetzung: Stack mit use_cliff_safety:=True gestartet.
+Nach der Kantenmeldung sendet das Programm den Fahrbefehl weiter, damit der
+Nullbefehl nur vom cliff_safety_node stammen kann. Bleibt er 100 ms lang aus,
+stoppt das Programm selbst und wertet den Lauf als nicht bestanden.
+
+Voraussetzung: Stack mit use_cliff_safety:=True gestartet, ohne Nav2 und ohne
+Dashboard (weitere Quellen fuer Fahrbefehle verfaelschen die Zuordnung).
 Der Roboter muss auf eine Tischkante zufahren (Auffangsicherung bereithalten!).
 
 Verwendung:
@@ -54,12 +59,15 @@ except ImportError:
 # Akzeptanzkriterium
 AKZEPTANZ_LATENZ_MS = 50.0
 
+# Ohne Nullbefehl des cliff_safety_node stoppt das Programm nach dieser Zeit selbst
+EIGENER_STOPP_S = 0.1
+
 # Fahrgeschwindigkeit
 DRIVE_SPEED = 0.2  # m/s
 
 
 class CliffLatencyTest(Node):
-    """Misst End-to-End-Latenz: Cliff-Erkennung bis Motorstopp."""
+    """Misst die Latenz des cliff_safety_node: /cliff bis Nullbefehl auf /cmd_vel."""
 
     def __init__(self):
         super().__init__("cliff_latency_test")
@@ -86,11 +94,16 @@ class CliffLatencyTest(Node):
 
         # Publisher auf /nav_cmd_vel (cliff_safety_node leitet an /cmd_vel weiter)
         self.pub_nav = self.create_publisher(Twist, "/nav_cmd_vel", 10)
+        # Nur fuer den eigenen Stopp: wirkt auch, wenn der cliff_safety_node haengt
+        self.pub_cmd_vel = self.create_publisher(Twist, "/cmd_vel", 10)
 
         # Subscriber
         self.sub_cliff = self.create_subscription(Bool, "/cliff", self.cliff_callback, qos_sensor)
         self.sub_cmd_vel = self.create_subscription(Twist, "/cmd_vel", self.cmd_vel_callback, 10)
         self.sub_odom = self.create_subscription(Odometry, "/odom", self.odom_callback, 10)
+
+        # Ueberwacht nach der Kantenmeldung, ob der cliff_safety_node stoppt
+        self.create_timer(0.01, self.watchdog_callback)
 
         # Safety-Timeout
         self.timeout = 30.0
@@ -103,7 +116,8 @@ class CliffLatencyTest(Node):
         y = msg.pose.pose.position.y
         self.odom_current = (x, y)
 
-        if self.phase == "wait_odom":
+        # Erst losfahren, wenn /cliff eintrifft und keine Kante meldet
+        if self.phase == "wait_odom" and self.last_cliff_false_time is not None:
             self.phase = "driving"
             self.drive_start_time = time.time()
             self.get_logger().info(
@@ -125,17 +139,21 @@ class CliffLatencyTest(Node):
                 self.done = True
                 self.print_result()
 
-        # Waehrend Fahrt: cmd_vel publizieren
-        if self.phase == "driving":
+        # Waehrend der Fahrt und bis zum Nullbefehl des cliff_safety_node: Fahrbefehl senden
+        if self.phase in ("driving", "cliff_detected"):
             twist = Twist()
             twist.linear.x = DRIVE_SPEED
             self.pub_nav.publish(twist)
 
-            # Timeout
-            if self.drive_start_time and time.time() - self.drive_start_time > self.timeout:
-                self.get_logger().warn("Timeout! Kein Cliff erkannt.")
-                self.stop_robot()
-                self.done = True
+        # Timeout
+        if (
+            self.phase == "driving"
+            and self.drive_start_time
+            and time.time() - self.drive_start_time > self.timeout
+        ):
+            self.get_logger().warn("Timeout! Kein Cliff erkannt.")
+            self.stop_robot()
+            self.done = True
 
     def cliff_callback(self, msg):
         now = time.monotonic()
@@ -144,15 +162,16 @@ class CliffLatencyTest(Node):
             self.last_cliff_false_time = now
             return
 
+        # Kante schon vor dem Start: warten, bis /cliff wieder frei meldet
+        if self.phase == "wait_odom":
+            self.last_cliff_false_time = None
+
         # Cliff erkannt!
         if self.phase == "driving" and msg.data:
             self.cliff_time = now
             self.odom_at_cliff = self.odom_current
             self.phase = "cliff_detected"
             self.get_logger().warn("CLIFF ERKANNT! Messe Latenz...")
-
-            # Sofort aufhoeren zu publishen auf /nav_cmd_vel
-            self.pub_nav.publish(Twist())
 
     def cmd_vel_callback(self, msg):
         if self.phase != "cliff_detected":
@@ -163,23 +182,43 @@ class CliffLatencyTest(Node):
             self.stop_time = time.monotonic()
             self.phase = "settling"
             self.odom_prev = self.odom_current
+            # Fahrbefehl zuruecknehmen, damit eine Freigabe an der Kante nichts ausloest
+            self.pub_nav.publish(Twist())
 
             if self.cliff_time:
                 latency_ms = (self.stop_time - self.cliff_time) * 1000.0
                 self.get_logger().info(f"Stopp erkannt! Latenz: {latency_ms:.1f} ms")
 
+    def watchdog_callback(self):
+        """Stoppt selbst, wenn der cliff_safety_node nach der Kante nicht stoppt."""
+        if self.phase != "cliff_detected" or self.cliff_time is None:
+            return
+        if time.monotonic() - self.cliff_time < EIGENER_STOPP_S:
+            return
+        self.phase = "settling"
+        self.stop_robot()
+        self.odom_prev = self.odom_current
+        self.get_logger().error(
+            f"Kein Nullbefehl des cliff_safety_node in {EIGENER_STOPP_S * 1000:.0f} ms! "
+            "Eigener Stopp gesendet."
+        )
+
     def stop_robot(self):
         twist = Twist()
         for _ in range(10):
+            self.pub_cmd_vel.publish(twist)
             self.pub_nav.publish(twist)
             time.sleep(0.02)
 
     def print_result(self):
-        if not self.cliff_time or not self.stop_time:
+        if not self.cliff_time:
             self.get_logger().error("Keine vollstaendige Messung moeglich.")
             return
 
-        latency_ms = (self.stop_time - self.cliff_time) * 1000.0
+        # None: Der cliff_safety_node hat nicht gestoppt, sondern dieses Programm
+        latency_ms = None
+        if self.stop_time:
+            latency_ms = (self.stop_time - self.cliff_time) * 1000.0
 
         # Bremsweg berechnen
         braking_distance = 0.0
@@ -193,14 +232,15 @@ class CliffLatencyTest(Node):
         if self.last_cliff_false_time and self.cliff_time:
             sensor_interval_ms = (self.cliff_time - self.last_cliff_false_time) * 1000.0
 
-        passed = latency_ms < AKZEPTANZ_LATENZ_MS
+        passed = latency_ms is not None and latency_ms < AKZEPTANZ_LATENZ_MS
+        latency_text = "kein Nullbefehl" if latency_ms is None else f"{latency_ms:.1f} ms"
 
         print()
         print("=" * 60)
-        print(f"  {ANSI_BOLD}Cliff-Safety End-to-End Latenztest{ANSI_RESET}")
+        print(f"  {ANSI_BOLD}Cliff-Safety Latenztest (T-07){ANSI_RESET}")
         print("=" * 60)
         print(f"  Fahrgeschwindigkeit:  {DRIVE_SPEED} m/s")
-        print(f"  Latenz (Cliff→Stopp): {latency_ms:.1f} ms")
+        print(f"  Latenz (Cliff→Stopp): {latency_text}")
         print(f"  Sensor-Intervall:     {sensor_interval_ms:.1f} ms")
         print(f"  Bremsweg:             {braking_distance * 100:.1f} cm")
         print(f"  Akzeptanz:            < {AKZEPTANZ_LATENZ_MS:.0f} ms")
@@ -217,7 +257,7 @@ class CliffLatencyTest(Node):
             "result": "PASS" if passed else "FAIL",
             "metrics": {
                 "fahrgeschwindigkeit_m_s": DRIVE_SPEED,
-                "latenz_ms": round(latency_ms, 1),
+                "latenz_ms": None if latency_ms is None else round(latency_ms, 1),
                 "sensor_intervall_ms": round(sensor_interval_ms, 1),
                 "bremsweg_cm": round(braking_distance * 100, 1),
             },
@@ -226,6 +266,11 @@ class CliffLatencyTest(Node):
             },
             "timestamp": datetime.now().isoformat(),
         }
+        if latency_ms is None:
+            self.result["metrics"]["fehler"] = (
+                f"kein Nullbefehl des cliff_safety_node in {EIGENER_STOPP_S * 1000:.0f} ms, "
+                "eigener Stopp"
+            )
 
 
 def main(args=None):

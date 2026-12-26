@@ -1,4 +1,9 @@
-"""Altersueberwachung in cliff_safety_node.py, ohne ROS 2: rclpy ist durch Attrappen ersetzt."""
+"""Sperren in cliff_safety_node.py und Messprogramm zu T-07, ohne ROS 2.
+
+rclpy ist durch Attrappen ersetzt. T-07 (cliff_latency_test.py) laeuft gegen den echten
+Sicherheitsknoten und gegen gestoerte Fassungen davon. Der Nachweis zu SIA-01 entsteht
+erst mit T-07 am Roboter.
+"""
 
 import importlib.util
 import sys
@@ -8,7 +13,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-SCRIPT = Path(__file__).parents[1] / "amr" / "scripts" / "cliff_safety_node.py"
+SCRIPTS = Path(__file__).parents[1] / "amr" / "scripts"
 
 
 @dataclass
@@ -56,7 +61,17 @@ class FakeNode:
         self.timers.append((period, callback))
 
     def get_logger(self):
-        return SimpleNamespace(info=self.logs.append, warn=self.logs.append)
+        log = self.logs.append
+        return SimpleNamespace(info=log, warn=log, error=log)
+
+
+def load(name):
+    """Laedt ein Skript aus amr/scripts gegen die Attrappen."""
+    spec = importlib.util.spec_from_file_location(f"{name}_under_test", SCRIPTS / f"{name}.py")
+    assert spec and spec.loader
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
 
 
 def twist(v=0.0, w=0.0):
@@ -114,16 +129,14 @@ def robot(monkeypatch):
     module("rclpy.signals", SignalHandlerOptions=object)
     for package, members in (
         ("geometry_msgs", {"Twist": Twist}),
+        ("nav_msgs", {"Odometry": object}),
         ("sensor_msgs", {"Range": Range}),
         ("std_msgs", {"Bool": Bool, "String": String}),
     ):
         module(package)
         module(package + ".msg", **members)
 
-    spec = importlib.util.spec_from_file_location("cliff_safety_node_under_test", SCRIPT)
-    assert spec and spec.loader
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
+    script = load("cliff_safety_node")
     result = Robot(script.CliffSafetyNode())
     monkeypatch.setattr(script, "time", SimpleNamespace(monotonic=lambda: result.now))
     return result
@@ -217,3 +230,142 @@ def test_kante_und_hindernis_gelten_weiter(robot):
     robot.cliff = None  # letzter Wert war Kante: Sperre in alle Richtungen bleibt
     robot.run(2)
     assert robot.drive(REVERSE) == [] and robot.node.sent["/audio/play"] == [String("cliff_alarm")]
+
+
+class Messfahrt:
+    """T-07 und Sicherheitsknoten an gemeinsamen Topics, 10-ms-Schritte, einfaches Fahrzeug."""
+
+    def __init__(self, robot, monkeypatch):
+        self.robot, self.x, self.v = robot, 0.0, 0.0
+        script = load("cliff_latency_test")
+        uhr = SimpleNamespace(
+            time=lambda: robot.now, monotonic=lambda: robot.now, sleep=self._schlafen
+        )
+        monkeypatch.setattr(script, "time", uhr)
+        self.test = script.CliffLatencyTest()
+        self.sicherheit = dict(robot.node.callbacks)  # fuer Stoerungen austauschbar
+        self.gelesen = {}
+        self.x_kante = None  # Ort bei der ersten Kantenmeldung
+
+    def _schlafen(self, sekunden):
+        self.robot.now += sekunden
+
+    def _zustellen(self):
+        """Verteilt gesendete Nachrichten, bis keine neuen mehr entstehen."""
+        offen = True
+        while offen:
+            offen = False
+            for knoten in (self.robot.node, self.test):
+                for topic, gesendet in knoten.sent.items():
+                    ab = self.gelesen.get((id(knoten), topic), 0)
+                    self.gelesen[id(knoten), topic] = len(gesendet)
+                    for msg in gesendet[ab:]:
+                        offen = True
+                        if topic == "/cmd_vel":
+                            self.v = msg.linear.x
+                        for callbacks in (self.sicherheit, self.test.callbacks):
+                            callbacks.get(topic, lambda _msg: None)(msg)
+
+    def fahren(self, kante_bei_s, dauer_s=3.0):
+        """Faehrt los und meldet ab kante_bei_s eine Kante; liefert das Ergebnis von T-07."""
+        ((_, watchdog),) = self.test.timers
+        for schritt in range(round(dauer_s * 100)):
+            self.robot.now += 0.01
+            self.x += self.v * 0.01
+            if schritt % 5 == 0:
+                kante = Bool(schritt >= kante_bei_s * 100)
+                if kante.data and self.x_kante is None:
+                    self.x_kante = self.x
+                self.test.callbacks["/cliff"](kante)
+                self.sicherheit["/cliff"](kante)
+                self.sicherheit["/range/front"](Range(1.0))
+                pose = SimpleNamespace(position=Vector3(self.x))
+                self.test.callbacks["/odom"](SimpleNamespace(pose=SimpleNamespace(pose=pose)))
+                self.sicherheit.get("timer", self.robot.tick)()
+            self._zustellen()
+            watchdog()
+            self._zustellen()
+            if self.test.done:
+                break
+        return self.test.result
+
+
+@pytest.fixture
+def messfahrt(robot, monkeypatch):
+    return Messfahrt(robot, monkeypatch)
+
+
+def test_t07_besteht_mit_kantenstopp_des_sicherheitsknotens(messfahrt):
+    ergebnis = messfahrt.fahren(kante_bei_s=1.0)
+    assert ergebnis["result"] == "PASS" and ergebnis["metrics"]["latenz_ms"] == 0.0
+    assert messfahrt.x > 0.15 and messfahrt.v == 0.0
+    # Der Stopp stammt vom Sicherheitsknoten, T-07 hat selbst nichts auf /cmd_vel gesendet
+    assert messfahrt.test.sent["/cmd_vel"] == []
+    assert messfahrt.test.sent["/nav_cmd_vel"][-1] == STOP
+
+
+def test_t07_erkennt_ausfall_des_kantenstopps(messfahrt):
+    """Der Knoten leitet weiter, reagiert aber nicht auf die Kante (VZ-17)."""
+    kante = messfahrt.sicherheit["/cliff"]
+    messfahrt.sicherheit["/cliff"] = lambda _msg: kante(Bool(False))
+    _nicht_bestanden(messfahrt)
+
+
+def test_t07_erkennt_haengenden_sicherheitsknoten(messfahrt):
+    """Der Knoten haengt ab der Kante: Ein Nullbefehl auf /nav_cmd_vel kaeme nicht durch."""
+    original = dict(messfahrt.sicherheit)
+
+    def haengt(topic):
+        def callback(msg):
+            if messfahrt.test.phase in ("wait_odom", "driving"):
+                original[topic](msg)
+
+        return callback
+
+    messfahrt.sicherheit = {topic: haengt(topic) for topic in original}
+    messfahrt.sicherheit["timer"] = lambda: None
+    _nicht_bestanden(messfahrt)
+
+
+def _nicht_bestanden(messfahrt):
+    ergebnis = messfahrt.fahren(kante_bei_s=1.0)
+    assert ergebnis["result"] == "FAIL" and ergebnis["metrics"]["latenz_ms"] is None
+    assert "kein Nullbefehl des cliff_safety_node" in ergebnis["metrics"]["fehler"]
+    # Eigener Stopp nach 100 ms: bei 0,2 m/s 2 cm hinter der Kantenmeldung
+    assert messfahrt.v == 0.0 and messfahrt.test.sent["/cmd_vel"][0] == STOP
+    assert messfahrt.x - messfahrt.x_kante == pytest.approx(0.02, abs=0.0021)
+
+
+@pytest.mark.parametrize(("verzug_s", "urteil"), [(0.03, "PASS"), (0.07, "FAIL")])
+def test_t07_wertet_spaeten_stopp_nach_der_grenze(messfahrt, verzug_s, urteil):
+    """Der Knoten verarbeitet die Kante erst nach verzug_s und leitet bis dahin weiter."""
+    kante, takt, faellig = messfahrt.sicherheit["/cliff"], messfahrt.test.timers, []
+
+    def verspaetet(msg):
+        if msg.data:
+            faellig.append(messfahrt.robot.now + verzug_s)
+        else:
+            kante(msg)
+
+    ((periode, watchdog),) = takt
+
+    def schritt():
+        if faellig and messfahrt.robot.now >= faellig[0] - 1e-6:
+            faellig.clear()
+            kante(Bool(True))
+        else:
+            watchdog()
+
+    messfahrt.sicherheit["/cliff"], takt[:] = verspaetet, [(periode, schritt)]
+    ergebnis = messfahrt.fahren(kante_bei_s=1.0)
+    assert ergebnis["result"] == urteil
+    assert ergebnis["metrics"]["latenz_ms"] == pytest.approx(verzug_s * 1000, abs=0.1)
+
+
+@pytest.mark.parametrize("vorher", [None, False])
+def test_t07_faehrt_nicht_los_wenn_kante_anliegt(messfahrt, vorher):
+    if vorher is not None:
+        messfahrt.test.callbacks["/cliff"](Bool(vorher))
+    assert messfahrt.fahren(kante_bei_s=0.0) is None
+    assert messfahrt.x == 0.0 and messfahrt.test.phase == "wait_odom"
+    assert messfahrt.test.sent["/nav_cmd_vel"] == []
