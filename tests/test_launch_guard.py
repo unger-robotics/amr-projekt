@@ -30,6 +30,13 @@ if art == "haenger":
 elif art.endswith("_agent"):  # nicht ausschreiben: Der Waechter sucht den Namen in argv
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, ende)
+elif art.startswith("aufraeumer"):  # wie cliff_safety_node nach SIGHUP: ignoriert weitere Signale
+    def aufraeumen(s, _):
+        for x in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): signal.signal(x, signal.SIG_IGN)
+        time.sleep(60 if art == "aufraeumer_haengt" else 0.8)
+        print(art, signal.Signals(s).name, time.monotonic(), flush=True)
+        raise SystemExit
+    signal.signal(signal.SIGHUP, aufraeumen)
 else:
     if signal.getsignal(signal.SIGINT) != signal.SIG_IGN: signal.signal(signal.SIGINT, ende)
     signal.signal(signal.SIGTERM, ende)
@@ -55,6 +62,12 @@ def lebt(pid):
         return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] not in "ZX"
     except OSError:
         return False
+
+
+def ignoriert(pid, signum):
+    status = Path(f"/proc/{pid}/status").read_text().splitlines()
+    maske = next(z for z in status if z.startswith("SigIgn")).split()[1]
+    return bool(int(maske, 16) >> (signum - 1) & 1)
 
 
 def warte(bedingung, sekunden):
@@ -96,9 +109,7 @@ class Start:
 
     def waechter_bereit(self):
         """SIGHUP zu ignorieren ist die letzte Einstellung vor der Schleife."""
-        status = Path(f"/proc/{self.waechter}/status").read_text().splitlines()
-        maske = next(z for z in status if z.startswith("SigIgn")).split()[1]
-        return bool(int(maske, 16) >> (signal.SIGHUP - 1) & 1)
+        return ignoriert(self.waechter, signal.SIGHUP)
 
     def text(self):
         return self.protokoll.read_text()
@@ -170,6 +181,32 @@ def test_haengender_knoten_wird_hart_beendet(start):
     assert enden["sender"][0] == "SIGINT"
     assert enden[AGENT][0] == "SIGTERM"
     assert "haenger" not in enden
+
+
+def test_agent_wartet_auf_aufraeumenden_knoten(start):
+    """Start am Terminal: Der Knoten raeumt nach SIGHUP schon auf und ignoriert SIGINT und SIGTERM."""
+    lauf = start("aufraeumer", AGENT)
+    os.kill(lauf.rollen[0], signal.SIGHUP)
+    assert warte(lambda: ignoriert(lauf.rollen[0], signal.SIGHUP), 2)
+    lauf.launch.kill()
+    assert lauf.beendet(4)
+    enden = lauf.enden()
+    assert enden["aufraeumer"][0] == "SIGHUP"  # selbst beendet, nicht per SIGKILL
+    assert enden[AGENT][0] == "SIGTERM"
+    assert enden[AGENT][1] > enden["aufraeumer"][1]
+
+
+def test_haengendes_aufraeumen_ist_begrenzt(start):
+    lauf = start("aufraeumer_haengt", AGENT)
+    os.kill(lauf.rollen[0], signal.SIGHUP)
+    assert warte(lambda: ignoriert(lauf.rollen[0], signal.SIGHUP), 2)
+    beginn = time.monotonic()
+    lauf.launch.kill()
+    assert lauf.beendet(5)
+    assert time.monotonic() - beginn > 2  # die Frist fuer SIGTERM ist abgelaufen
+    enden = lauf.enden()
+    assert enden[AGENT][0] == "SIGTERM"
+    assert "aufraeumer_haengt" not in enden
 
 
 def test_ignoriertes_sigint_wird_zu_sigterm(start):

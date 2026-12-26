@@ -75,8 +75,10 @@ def request_end(mark, signum, agents, timeout):
                 asked.add(p.pid)
                 with contextlib.suppress(ProcessLookupError):
                     os.kill(p.pid, signum)
-        # Ein Knoten kann das Signal beim Aufraeumen ignorieren, deshalb zaehlt hier nur asked.
-        left = [p for p in running if p.pid in asked]
+        # Knoten ignorieren beim Aufraeumen weitere Signale. Hat SIGHUP das Aufraeumen ausgeloest,
+        # erreicht sie hier kein Signal mehr: Bei SIGTERM deshalb auf alle warten, sonst enden die
+        # Agenten vor dem Nullbefehl. SIGINT kann dauerhaft ignoriert sein (Start mit &).
+        left = [p for p in running if p.pid in asked or signum == signal.SIGTERM]
         if not left or time.monotonic() >= deadline:
             return left
         time.sleep(POLL_S)
