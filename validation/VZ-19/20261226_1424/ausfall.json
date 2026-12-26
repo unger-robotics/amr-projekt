@@ -1,0 +1,31 @@
+{
+  "messung": "vz19_reglerausfall",
+  "bestanden": true,
+  "versuche_gueltig": 1,
+  "groesster_nullbefehl_ms": 474.4,
+  "versuche": [
+    {
+      "versuch": 1,
+      "signal": "SIGKILL",
+      "art": "geradeaus",
+      "befehl": [
+        0.15,
+        0.27
+      ],
+      "t_letzter_befehl": 1798291456.993472,
+      "t_signal": 1798291457.0248032,
+      "bremsbeginn_ms": 424.3,
+      "nullbefehl_glaetter_ms": 474.4,
+      "nullbefehl_cmd_vel_ms": 476.7,
+      "odometrie_steht_ms": 581,
+      "weg_m": 0.063,
+      "befehle_anderer_quellen_nach_ms": [],
+      "wieder_angefahren_nach_ms": null,
+      "eigener_stopp": false,
+      "grenze_ms": 550,
+      "gueltig": true,
+      "bestanden": true
+    }
+  ],
+  "code": 0
+}

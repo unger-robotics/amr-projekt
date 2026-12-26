@@ -1,0 +1,119 @@
+{
+  "messung": "vz19_reglerausfall",
+  "bestanden": false,
+  "versuche_gueltig": 5,
+  "groesster_nullbefehl_ms": 491.0,
+  "versuche": [
+    {
+      "versuch": 1,
+      "signal": "SIGSTOP",
+      "art": "geradeaus",
+      "befehl": [
+        0.15,
+        0.213
+      ],
+      "t_letzter_befehl": 1798290468.9756072,
+      "t_signal": 1798290468.991139,
+      "bremsbeginn_ms": 403.8,
+      "nullbefehl_glaetter_ms": 453.8,
+      "nullbefehl_cmd_vel_ms": 454.3,
+      "odometrie_steht_ms": 568,
+      "weg_m": 0.058,
+      "befehle_anderer_quellen_nach_ms": [],
+      "wieder_angefahren_nach_ms": null,
+      "eigener_stopp": false,
+      "grenze_ms": 550,
+      "gueltig": true,
+      "bestanden": true
+    },
+    {
+      "versuch": 2,
+      "signal": "SIGSTOP",
+      "art": "geradeaus",
+      "befehl": [
+        0.15,
+        0.152
+      ],
+      "t_letzter_befehl": 1798290472.5500793,
+      "t_signal": 1798290472.5547564,
+      "bremsbeginn_ms": 429.6,
+      "nullbefehl_glaetter_ms": 479.4,
+      "nullbefehl_cmd_vel_ms": 479.9,
+      "odometrie_steht_ms": 551,
+      "weg_m": 0.068,
+      "befehle_anderer_quellen_nach_ms": [],
+      "wieder_angefahren_nach_ms": null,
+      "eigener_stopp": false,
+      "grenze_ms": 550,
+      "gueltig": true,
+      "bestanden": true
+    },
+    {
+      "versuch": 3,
+      "signal": "SIGSTOP",
+      "art": "geradeaus",
+      "befehl": [
+        0.15,
+        -0.014
+      ],
+      "t_letzter_befehl": 1798290476.0384696,
+      "t_signal": 1798290476.087376,
+      "bremsbeginn_ms": 441.0,
+      "nullbefehl_glaetter_ms": 491.0,
+      "nullbefehl_cmd_vel_ms": 491.4,
+      "odometrie_steht_ms": 609,
+      "weg_m": 0.067,
+      "befehle_anderer_quellen_nach_ms": [],
+      "wieder_angefahren_nach_ms": null,
+      "eigener_stopp": false,
+      "grenze_ms": 550,
+      "gueltig": true,
+      "bestanden": true
+    },
+    {
+      "versuch": 4,
+      "signal": "SIGSTOP",
+      "art": "geradeaus",
+      "befehl": [
+        0.15,
+        -0.06
+      ],
+      "t_letzter_befehl": 1798290479.6590097,
+      "t_signal": 1798290479.6651962,
+      "bremsbeginn_ms": 420.4,
+      "nullbefehl_glaetter_ms": 470.4,
+      "nullbefehl_cmd_vel_ms": 470.9,
+      "odometrie_steht_ms": 655,
+      "weg_m": 0.069,
+      "befehle_anderer_quellen_nach_ms": [],
+      "wieder_angefahren_nach_ms": null,
+      "eigener_stopp": false,
+      "grenze_ms": 550,
+      "gueltig": true,
+      "bestanden": true
+    },
+    {
+      "versuch": 5,
+      "signal": "SIGSTOP",
+      "art": "geradeaus",
+      "befehl": [
+        0.15,
+        0.008
+      ],
+      "t_letzter_befehl": 1798290483.1695964,
+      "t_signal": 1798290483.1905293,
+      "bremsbeginn_ms": 413.4,
+      "nullbefehl_glaetter_ms": 459.9,
+      "nullbefehl_cmd_vel_ms": 460.4,
+      "odometrie_steht_ms": 555,
+      "weg_m": 0.066,
+      "befehle_anderer_quellen_nach_ms": [],
+      "wieder_angefahren_nach_ms": null,
+      "eigener_stopp": false,
+      "grenze_ms": 550,
+      "gueltig": true,
+      "bestanden": true
+    }
+  ],
+  "code": 5
+}
