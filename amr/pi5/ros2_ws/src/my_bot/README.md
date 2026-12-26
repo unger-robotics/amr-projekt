@@ -107,6 +107,7 @@ my_bot/
     imu_test.py                        # Gyro-Drift und Accelerometer-Bias Test (*)
     kinematic_test.py                  # Kinematik-Verifikation (*)
     motor_test.py                      # Motor-Deadzone-Test (*)
+    nav_cmd_gap_test.py                # Luecken auf /cmd_vel_nav, liest nur mit (*)
     nav_square_test.py                 # Quadratfahrt-Test (*)
     nav_test.py                        # Waypoint-Navigation (*)
     pid_tuning.py                      # PID-Sprungantwort-Analyse (*)
@@ -168,6 +169,7 @@ my_bot/
 | `sensor_test` | Ultraschall- und Cliff-Sensor-Validierung (8 Tests, interaktiv) |
 | `cliff_latency_test` | End-to-End Cliff-Safety-Latenztest (Cliff-Erkennung bis Motorstopp) |
 | `dashboard_latency_test` | Bedien- und Leitstandsebene Validierung: Latenz, Telemetrie, Deadman, Notaus |
+| `nav_cmd_gap_test` | Luecken zwischen Fahrbefehlen aus Nav2 auf `/cmd_vel_nav` (VZ-19); liest nur mit, das Ziel wird getrennt gesetzt |
 
 ## Validierungsskripte
 

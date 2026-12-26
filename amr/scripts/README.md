@@ -40,6 +40,7 @@ Alle Skripte werden via Symlinks aus `my_bot/my_bot/` referenziert und sind als 
 | `nav_square_test.py` | Quadrat-Navigationstest (1 m x 1 m) via /cmd_vel mit Vektornavigation und Sensorfusion (Odom/IMU/Map) |
 | `cliff_latency_test.py` | End-to-End Cliff-Safety-Latenztest (0.2 m/s Vorwaertsfahrt, misst Zeit bis Motorstopp) |
 | `dashboard_latency_test.py` | Phase-5-Validierung: Dashboard-Latenz, Telemetrie-Vollstaendigkeit, Deadman-Timer, Audio, Notaus |
+| `nav_cmd_gap_test.py` | Luecken zwischen Fahrbefehlen aus Nav2 auf `/cmd_vel_nav` (VZ-19); liest nur mit, das Ziel wird getrennt gesetzt |
 
 ## Standalone-Utilities (kein ROS2 erforderlich)
 

@@ -222,7 +222,7 @@ Runtime-Knoten: `odom_to_tf`, `dashboard_bridge`, `cliff_safety_node`, `can_brid
 
 Validierungstests: `encoder_test`, `motor_test`, `pid_tuning`, `kinematic_test`, `imu_test`, `rotation_test`, `straight_drive_test`, `rplidar_test`, `slam_validation`, `nav_test`, `nav_square_test`, `docking_test`, `sensor_test`, `serial_latency_logger`, `aruco_docking`, `can_validation_test`, `cliff_latency_test`, `dashboard_latency_test`
 
-Mess- und Auswertewerkzeuge: `baseline_snapshot` (K0-Baseline), `bag_check` (Pruefung von Referenzaufnahmen, siehe [Referenzaufnahmen](ros2/referenz-bags.md))
+Mess- und Auswertewerkzeuge: `baseline_snapshot` (K0-Baseline), `bag_check` (Pruefung von Referenzaufnahmen, siehe [Referenzaufnahmen](ros2/referenz-bags.md)), `nav_cmd_gap_test` (Luecken zwischen Fahrbefehlen aus Nav2 auf `/cmd_vel_nav`)
 
 ---
 

@@ -55,6 +55,7 @@ setup(
             "dashboard_latency_test = my_bot.dashboard_latency_test:main",
             "baseline_snapshot = my_bot.baseline_snapshot:main",
             "bag_check = my_bot.bag_check:main",
+            "nav_cmd_gap_test = my_bot.nav_cmd_gap_test:main",
         ],
     },
 )
