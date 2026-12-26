@@ -1,0 +1,79 @@
+{
+  "messung": "vz20_sperre_ohne_ziel",
+  "bestanden": true,
+  "versuche_gueltig": 3,
+  "toleranz_s": 0.3,
+  "halt_s": 3.0,
+  "versuche": [
+    {
+      "versuch": 1,
+      "t_halt": 1798294099.9568484,
+      "t_weiter": 1798294102.9719949,
+      "t_ziel_ende": 1798294101.237091,
+      "gueltig": true,
+      "bestanden": true,
+      "ziel_ende_nach_halt_s": 1.28,
+      "t_beobachtet_bis": 1798294110.8307643,
+      "beobachtet_s": 9.3,
+      "fahrbefehle_regler": 94,
+      "fahrbefehle_nav_cmd_vel": 109,
+      "fahrbefehle_cmd_vel": 0,
+      "letzter_fahrbefehl_cmd_vel_vor_ziel_ende_ms": 839,
+      "weg_m": 0.0,
+      "hoechste_geschwindigkeit": [
+        0.0,
+        0.0
+      ],
+      "verstoss": false
+    },
+    {
+      "versuch": 2,
+      "t_halt": 1798294111.5798352,
+      "t_weiter": 1798294114.6012092,
+      "t_ziel_ende": 1798294112.8723338,
+      "gueltig": true,
+      "bestanden": true,
+      "ziel_ende_nach_halt_s": 1.29,
+      "t_beobachtet_bis": 1798294128.404311,
+      "beobachtet_s": 15.2,
+      "fahrbefehle_regler": 202,
+      "fahrbefehle_nav_cmd_vel": 205,
+      "fahrbefehle_cmd_vel": 0,
+      "letzter_fahrbefehl_cmd_vel_vor_ziel_ende_ms": 924,
+      "weg_m": 0.0,
+      "hoechste_geschwindigkeit": [
+        0.0,
+        0.0
+      ],
+      "verstoss": false
+    },
+    {
+      "versuch": 3,
+      "t_halt": 1798294129.1622713,
+      "t_weiter": 1798294132.1751142,
+      "t_ziel_ende": 1798294130.4473758,
+      "gueltig": true,
+      "bestanden": true,
+      "ziel_ende_nach_halt_s": 1.29,
+      "t_beobachtet_bis": 1798294140.095258,
+      "beobachtet_s": 9.3,
+      "fahrbefehle_regler": 126,
+      "fahrbefehle_nav_cmd_vel": 128,
+      "fahrbefehle_cmd_vel": 0,
+      "letzter_fahrbefehl_cmd_vel_vor_ziel_ende_ms": 799,
+      "weg_m": 0.0,
+      "hoechste_geschwindigkeit": [
+        0.0,
+        0.0
+      ],
+      "verstoss": false
+    }
+  ],
+  "neues_ziel_und_abbruch": {
+    "fahrbefehle_mit_neuem_ziel": 34,
+    "t_ziel_ende": 1798294141.8706985,
+    "letzter_fahrbefehl_nach_abbruch_ms": 0.0,
+    "bestanden": true
+  },
+  "code": 0
+}
