@@ -69,6 +69,9 @@ except ImportError:
 # ---------------------------------------------------------------------------
 WS_PORT = 9090
 MJPEG_PORT = 8082
+# Ohne neues Kamerabild wird das letzte in diesem Abstand wiederholt. So bemerkt der Server
+# getrennte Clients, und der Hailo-Runner wartet nicht bis zu seinem Lesezeitlimit
+MJPEG_REPEAT_S = 1.0
 TELEMETRY_HZ = 10.0
 SCAN_BROADCAST_HZ = 2.0
 DEADMAN_TIMEOUT_S = 0.3
@@ -197,19 +200,22 @@ class MjpegHandler(BaseHTTPRequestHandler):
         node = MjpegHandler.bridge_node
         if node is None:
             return
-        while True:
-            jpeg_bytes = node.get_latest_jpeg()
-            if jpeg_bytes is None:
-                time.sleep(0.1)
-                continue
-            try:
-                self.wfile.write(b"--frame\r\n")
-                self.wfile.write(b"Content-Type: image/jpeg\r\n")
-                self.wfile.write(f"Content-Length: {len(jpeg_bytes)}\r\n\r\n".encode())
-                self.wfile.write(jpeg_bytes)
-                self.wfile.write(b"\r\n")
-            except (BrokenPipeError, ConnectionResetError):
-                break
+        seq = 0
+        try:
+            self.wfile.write(b"--frame\r\n")
+            while True:
+                seq, jpeg_bytes = node.wait_for_jpeg(seq, MJPEG_REPEAT_S)
+                if jpeg_bytes is None:
+                    continue
+                # Trennzeile gleich mitsenden: Browser zeigen ein Bild erst, wenn sie eintrifft
+                self.wfile.write(
+                    b"Content-Type: image/jpeg\r\n"
+                    + f"Content-Length: {len(jpeg_bytes)}\r\n\r\n".encode()
+                    + jpeg_bytes
+                    + b"\r\n--frame\r\n"
+                )
+        except OSError:
+            pass  # Client getrennt, bei HTTPS auch als ssl.SSLError
 
 
 def start_mjpeg_server(node, ssl_ctx=None):
@@ -1201,6 +1207,8 @@ class DashboardBridge(Node):
         self.latest_imu = None
         self.latest_scan = None
         self.latest_jpeg = None
+        self.jpeg_seq = 0  # Zaehlt die Kamerabilder, damit jeder Client jedes nur einmal erhaelt
+        self.jpeg_ready = threading.Condition(self.lock)
         self.odom_times = deque(maxlen=HZ_WINDOW)
         self.scan_times = deque(maxlen=HZ_WINDOW)
         self.odom_latencies = deque(maxlen=100)
@@ -1424,6 +1432,8 @@ class DashboardBridge(Node):
             if ok:
                 with self.lock:
                     self.latest_jpeg = buf.tobytes()
+                    self.jpeg_seq += 1
+                    self.jpeg_ready.notify_all()
                     self.camera_image_width = w
                     self.camera_image_height = h
         except Exception as e:
@@ -1835,10 +1845,14 @@ class DashboardBridge(Node):
 
     # --- Daten-Abfragen (thread-safe) ---
 
-    def get_latest_jpeg(self):
-        """Gibt das letzte JPEG-Bild als Bytes zurueck (oder None)."""
-        with self.lock:
-            return self.latest_jpeg
+    def wait_for_jpeg(self, seq, timeout):
+        """Wartet auf ein neueres Bild als seq; liefert Nummer und Bild (oder None).
+
+        Nach timeout Sekunden ohne neues Bild kommt das letzte noch einmal.
+        """
+        with self.jpeg_ready:
+            self.jpeg_ready.wait_for(lambda: self.jpeg_seq != seq, timeout)
+            return self.jpeg_seq, self.latest_jpeg
 
     def _compute_hz(self, timestamps):
         """Berechnet die Frequenz aus einer Timestamp-Deque (Lock muss gehalten werden)."""

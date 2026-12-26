@@ -123,7 +123,7 @@ Ohne Hailo-8L NPU oder bei deaktivierter Vision (`use_vision:=False`) laufen Kam
 
 `timestamp - capture_time` ist die Verarbeitungszeit im Runner. `capture_time` ist dagegen keine Sensorzeit:
 
-- Der Runner liest den MJPEG-Strom mit hoechstens 5 Hz und ohne Puffersteuerung; der Server sendet ungedrosselt. `cap.read()` liefert deshalb das aelteste gepufferte Bild.
+- Der Runner liest den MJPEG-Strom mit hoechstens 5 Hz und ohne Puffersteuerung; der Server sendet jedes Kamerabild einmal (15 Bilder/s). `cap.read()` liefert deshalb das aelteste gepufferte Bild. In einem Test auf dem Mac war es nach 20 s rund 14 s alt; auf dem Pi ist das Bildalter nicht gemessen.
 - Die Stempel von `/camera/image_raw` gehen beim JPEG-Schritt der `dashboard_bridge` verloren.
 - `capture_time` ist damit eine Obergrenze des Bildzeitpunkts (Phase-0-Bericht K7-V, B-V7).
 

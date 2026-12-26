@@ -192,6 +192,7 @@ Zentraler Store in `src/store/telemetryStore.ts` mit 60+ Properties:
 
 - **URL:** `https://amr.local:8082/stream`
 - Direkt in `<img src=...>` Tag eingebunden
+- Jeder Client erhaelt jedes Kamerabild einmal. Kommt 1 s lang kein neues, wiederholt der Server das letzte
 - HTTPS via mkcert-Zertifikate (selbe wie WebSocket)
 
 ### Sicherheitsmechanismen
