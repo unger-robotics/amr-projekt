@@ -62,7 +62,7 @@ class FakeNode:
     def __init__(self, _name):
         self.callbacks, self.sent, self.timers, self.logs = {}, {}, [], []
 
-    def create_subscription(self, _type, topic, callback, _qos):
+    def create_subscription(self, _type, topic, callback, _qos, raw=False):
         self.callbacks[topic] = callback
 
     def create_publisher(self, _type, topic, _qos):
@@ -99,6 +99,7 @@ class Robot:
     def __init__(self, node):
         self.node, self.now = node, 1000.0
         self.cliff, self.sonar = None, None  # None: Topic kommt nicht
+        self.navigator, self.ziele = True, set()  # False: bt_navigator ausgefallen
         ((period, self.tick),) = node.timers
         assert period == 0.05
 
@@ -113,12 +114,21 @@ class Robot:
                 self.node.callbacks["/cliff"](Bool(self.cliff))
             if self.sonar is not None and step % 2 == 0:
                 self.node.callbacks["/range/front"](Range(self.sonar))
+            self.rueckmeldung()
             self.tick()
+
+    def rueckmeldung(self):
+        """Laufende Rueckmeldung des bt_navigator zu jedem aktiven Ziel."""
+        for action in self.ziele if self.navigator else ():
+            self.node.callbacks[f"/{action}/_action/feedback"](b"")
 
     def nav_goals(self, *status, action="navigate_to_pose"):
         """Meldet den Stand der Nav2-Ziele, wie ihn der Aktionsserver veroeffentlicht."""
         goals = GoalStatusArray([SimpleNamespace(status=s) for s in status])
         self.node.callbacks[f"/{action}/_action/status"](goals)
+        aktiv = {ACCEPTED, EXECUTING, CANCELING} & set(status)
+        (self.ziele.add if aktiv else self.ziele.discard)(action)
+        self.rueckmeldung()
 
     def drive(self, command, topic="/nav_cmd_vel"):
         """Sendet einen Fahrbefehl und liefert, was davon auf /cmd_vel ankommt."""
@@ -149,11 +159,15 @@ def robot(monkeypatch):
         ("action_msgs", {"GoalStatus": GoalStatus, "GoalStatusArray": GoalStatusArray}),
         ("geometry_msgs", {"Twist": Twist}),
         ("nav_msgs", {"Odometry": object}),
+        ("nav2_msgs", {}),
         ("sensor_msgs", {"Range": Range}),
         ("std_msgs", {"Bool": Bool, "String": String}),
     ):
         module(package)
         module(package + ".msg", **members)
+
+    action = SimpleNamespace(Impl=SimpleNamespace(FeedbackMessage=object))
+    module("nav2_msgs.action", NavigateToPose=action, NavigateThroughPoses=action)
 
     script = load("cliff_safety_node")
     result = Robot(script.CliffSafetyNode())
@@ -308,6 +322,68 @@ def test_aktives_ziel_hebt_andere_sperren_nicht_auf(robot):
     robot.run(0.1)
     robot.nav_goals(EXECUTING)
     assert robot.drive(FORWARD) == [] and robot.drive(TURN) == []
+
+
+def test_ausfall_des_navigators_stoppt_die_fahrt(robot):
+    """VZ-21: Der bt_navigator stuerzt ab, sein letzter Stand bleibt "aktiv"."""
+    ready(robot)
+    robot.navigator = False
+    robot.cmd_vel.clear()
+    robot.run(0.45)
+    assert robot.cmd_vel == [] and robot.drive(FORWARD) == [FORWARD]
+    robot.cmd_vel.clear()
+    robot.run(0.1)
+    assert robot.cmd_vel == [STOP]  # ohne neuen Fahrbefehl, hoechstens 0,55 s nach dem Ausfall
+    for command in (FORWARD, REVERSE, TURN):
+        assert robot.drive(command) == []
+    assert robot.drive(STOP) == [STOP]
+    assert (
+        len([line for line in robot.node.logs if "ohne Rueckmeldung des Navigators" in line]) == 1
+    )
+    robot.cmd_vel.clear()
+    robot.run(5)
+    assert robot.cmd_vel == []  # genau ein Stopp
+    assert robot.drive(FORWARD, "/dashboard_cmd_vel") == [FORWARD]
+
+
+def test_navigator_kehrt_zurueck_ohne_wiederanlauf(robot):
+    ready(robot)
+    for ausfall in (1, 2):  # auch der zweite Ausfall stoppt und wird gemeldet
+        robot.navigator = False
+        robot.run(1)
+        assert robot.cmd_vel[-1] == STOP and robot.drive(FORWARD) == []
+        assert len([z for z in robot.node.logs if "ohne Rueckmeldung" in z]) == ausfall
+        robot.navigator = True
+        robot.cmd_vel.clear()
+        robot.run(1)
+        assert robot.cmd_vel == []  # faehrt erst mit neuem Fahrbefehl weiter
+        assert robot.drive(FORWARD) == [FORWARD]
+
+
+def test_ausfall_des_navigators_stoert_die_bedienung_nicht(robot):
+    ready(robot)
+    robot.drive(FORWARD, "/dashboard_cmd_vel")
+    robot.navigator = False
+    robot.cmd_vel.clear()
+    robot.run(2)
+    assert robot.cmd_vel == [] and robot.drive(FORWARD) == []
+    assert robot.drive(FORWARD, "/dashboard_cmd_vel") == [FORWARD]
+
+
+def test_rueckmeldung_ohne_aktives_ziel_gibt_nicht_frei(robot):
+    ready(robot)
+    robot.nav_goals(ABORTED)
+    robot.node.callbacks["/navigate_to_pose/_action/feedback"](b"")
+    assert robot.drive(FORWARD) == []
+
+
+def test_ziel_ohne_rueckmeldung_gibt_nicht_frei(robot):
+    """Die Rueckmeldung zu einer Aktion belegt nichts ueber das Ziel der anderen."""
+    ready(robot)
+    robot.navigator = False
+    robot.nav_goals(SUCCEEDED)
+    robot.nav_goals(EXECUTING, action="navigate_through_poses")
+    assert robot.drive(FORWARD) == []
 
 
 class Messfahrt:

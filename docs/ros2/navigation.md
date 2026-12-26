@@ -35,6 +35,7 @@ Sensor-Knoten ──→ /range/front ──→ cliff_safety_node (Stopp < 100 mm
 - **Ultraschall** (< 100 mm): Blockiert Vorwaertsfahrt, Freigabe erst > 140 mm (Hysterese)
 - **Veraltete Sensorwerte** (`/cliff` oder `/range/front` aelter als 0,5 s oder nie empfangen): Blockiert Vorwaertsfahrt, Rueckwaerts und Drehung bleiben frei
 - **Kein aktives Navigationsziel:** Sperrt Fahrbefehle aus Nav2. Sie gelten nur, solange `navigate_to_pose` oder `navigate_through_poses` ein Ziel verfolgt. Endet das Ziel waehrend der Fahrt, folgt sofort ein Null-Twist. `/dashboard_cmd_vel` ist nicht betroffen
+- **Navigator ausgefallen:** Sperrt Fahrbefehle aus Nav2 und sendet einen Null-Twist, wenn die laufende Rueckmeldung zum Ziel laenger als 0,5 s ausbleibt. `/dashboard_cmd_vel` ist nicht betroffen
 - **Not-Halt** (`/emergency_stop` = true): Blockiert alle Fahrbefehle, sendet Null-Twist (20 Hz)
 - **Audio-Alarm:** `cliff_alarm` einmalig je Kante
 

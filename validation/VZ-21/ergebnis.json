@@ -1,0 +1,275 @@
+{
+  "messung": "vz21_ausfall_navigator",
+  "nav2": "1.3.14",
+  "umgebung": "Container auf dem Mac, Ersatzroboter",
+  "frist_s": 0.5,
+  "laeufe": [
+    {
+      "lauf": "alt_kill",
+      "sperre_vz21": false,
+      "cpus": 2,
+      "lastprozesse": 0,
+      "art": "kill",
+      "fahrbefehle_nach_eingriff": {
+        "/cmd_vel_nav": 294,
+        "/nav_cmd_vel": 294,
+        "/cmd_vel": 294
+      },
+      "letzter_fahrbefehl_cmd_vel_ms": 14691,
+      "erster_nullbefehl_ms": 14741,
+      "weg_m": 1.872,
+      "letzter_stand_aktiv": true,
+      "beobachtet_s": 16.0,
+      "bedienung_danach": "10 von 10"
+    },
+    {
+      "lauf": "neu_kill1",
+      "sperre_vz21": true,
+      "cpus": 2,
+      "lastprozesse": 0,
+      "art": "kill",
+      "fahrbefehle_nach_eingriff": {
+        "/cmd_vel_nav": 201,
+        "/nav_cmd_vel": 202,
+        "/cmd_vel": 10
+      },
+      "letzter_fahrbefehl_cmd_vel_ms": 476,
+      "erster_nullbefehl_ms": 531,
+      "weg_m": 0.075,
+      "letzter_stand_aktiv": true,
+      "beobachtet_s": 16.0,
+      "bedienung_danach": "10 von 10"
+    },
+    {
+      "lauf": "neu_kill2",
+      "sperre_vz21": true,
+      "cpus": 2,
+      "lastprozesse": 0,
+      "art": "kill",
+      "fahrbefehle_nach_eingriff": {
+        "/cmd_vel_nav": 202,
+        "/nav_cmd_vel": 204,
+        "/cmd_vel": 10
+      },
+      "letzter_fahrbefehl_cmd_vel_ms": 456,
+      "erster_nullbefehl_ms": 521,
+      "weg_m": 0.067,
+      "letzter_stand_aktiv": true,
+      "beobachtet_s": 16.0,
+      "bedienung_danach": "10 von 10"
+    },
+    {
+      "lauf": "neu_kill_last",
+      "sperre_vz21": true,
+      "cpus": 2,
+      "lastprozesse": 4,
+      "art": "kill",
+      "fahrbefehle_nach_eingriff": {
+        "/cmd_vel_nav": 206,
+        "/nav_cmd_vel": 165,
+        "/cmd_vel": 7
+      },
+      "letzter_fahrbefehl_cmd_vel_ms": 487,
+      "erster_nullbefehl_ms": 504,
+      "weg_m": 0.075,
+      "letzter_stand_aktiv": true,
+      "beobachtet_s": 16.0,
+      "bedienung_danach": "10 von 10"
+    },
+    {
+      "lauf": "neu_pause15",
+      "sperre_vz21": true,
+      "cpus": 2,
+      "lastprozesse": 0,
+      "art": "pause 1.5",
+      "weiterfahrt_nach_fortsetzen_ms": 24,
+      "fahrbefehle_waehrend_pause": 10,
+      "fahrbefehle_nach_eingriff": {
+        "/cmd_vel_nav": 91,
+        "/nav_cmd_vel": 90,
+        "/cmd_vel": 70
+      },
+      "letzter_fahrbefehl_cmd_vel_ms": 4493,
+      "erster_nullbefehl_ms": 548,
+      "weg_m": 0.525,
+      "letzter_stand_aktiv": true,
+      "beobachtet_s": 4.5
+    },
+    {
+      "lauf": "neu_pause03",
+      "sperre_vz21": true,
+      "cpus": 2,
+      "lastprozesse": 0,
+      "art": "pause 0.3",
+      "weiterfahrt_nach_fortsetzen_ms": 30,
+      "fahrbefehle_waehrend_pause": 6,
+      "fahrbefehle_nach_eingriff": {
+        "/cmd_vel_nav": 66,
+        "/nav_cmd_vel": 66,
+        "/cmd_vel": 66
+      },
+      "letzter_fahrbefehl_cmd_vel_ms": 3288,
+      "erster_nullbefehl_ms": null,
+      "weg_m": 0.487,
+      "letzter_stand_aktiv": true,
+      "beobachtet_s": 3.3
+    },
+    {
+      "lauf": "alt_normal",
+      "sperre_vz21": false,
+      "cpus": 2,
+      "lastprozesse": 0,
+      "art": "normal",
+      "ziel_status": 4,
+      "dauer_s": 19.8,
+      "cpu_sicherheitsknoten_prozent": 3.6,
+      "fahrbefehle_nav_cmd_vel": 363,
+      "fahrbefehle_cmd_vel": 362,
+      "weg_m": 2.142
+    },
+    {
+      "lauf": "neu_normal",
+      "sperre_vz21": true,
+      "cpus": 2,
+      "lastprozesse": 0,
+      "art": "normal",
+      "ziel_status": 4,
+      "dauer_s": 19.8,
+      "cpu_sicherheitsknoten_prozent": 7.6,
+      "fahrbefehle_nav_cmd_vel": 367,
+      "fahrbefehle_cmd_vel": 366,
+      "weg_m": 2.135
+    }
+  ],
+  "rueckmeldung_normalbetrieb": [
+    {
+      "lauf": "frei",
+      "cpus": 3,
+      "lastprozesse": 0,
+      "ziele": 6,
+      "aktiv_s": 42.1,
+      "empfang": {
+        "anzahl": 4203,
+        "median_ms": 10.0,
+        "p99_ms": 12.1,
+        "groesste_ms": [
+          13.6,
+          14.5,
+          14.7,
+          15.2,
+          15.8
+        ],
+        "erste_nach_ziel_ms": [
+          3.4,
+          1.5
+        ]
+      },
+      "gesendet": {
+        "anzahl": 4203,
+        "median_ms": 10.0,
+        "p99_ms": 12.0,
+        "groesste_ms": [
+          13.7,
+          14.1,
+          14.5,
+          14.7,
+          15.8
+        ],
+        "erste_nach_ziel_ms": [
+          3.1,
+          1.1
+        ]
+      },
+      "erster_fahrbefehl_ms": [
+        54,
+        28
+      ]
+    },
+    {
+      "lauf": "knapp",
+      "cpus": 1,
+      "lastprozesse": 0,
+      "ziele": 6,
+      "aktiv_s": 42.1,
+      "empfang": {
+        "anzahl": 4204,
+        "median_ms": 10.0,
+        "p99_ms": 11.7,
+        "groesste_ms": [
+          13.3,
+          13.9,
+          14.8,
+          15.1,
+          16.9
+        ],
+        "erste_nach_ziel_ms": [
+          1.4,
+          2.3
+        ]
+      },
+      "gesendet": {
+        "anzahl": 4204,
+        "median_ms": 10.0,
+        "p99_ms": 11.6,
+        "groesste_ms": [
+          12.9,
+          12.9,
+          13.1,
+          14.5,
+          15.8
+        ],
+        "erste_nach_ziel_ms": [
+          1.1,
+          2.0
+        ]
+      },
+      "erster_fahrbefehl_ms": [
+        274,
+        33
+      ]
+    },
+    {
+      "lauf": "last",
+      "cpus": 2,
+      "lastprozesse": 6,
+      "ziele": 6,
+      "aktiv_s": 42.1,
+      "empfang": {
+        "anzahl": 2272,
+        "median_ms": 10.5,
+        "p99_ms": 81.1,
+        "groesste_ms": [
+          86.5,
+          87.6,
+          87.8,
+          88.3,
+          90.2
+        ],
+        "erste_nach_ziel_ms": [
+          1.9,
+          1.7
+        ]
+      },
+      "gesendet": {
+        "anzahl": 2272,
+        "median_ms": 10.7,
+        "p99_ms": 79.0,
+        "groesste_ms": [
+          83.2,
+          85.9,
+          86.0,
+          88.0,
+          90.2
+        ],
+        "erste_nach_ziel_ms": [
+          1.5,
+          1.5
+        ]
+      },
+      "erster_fahrbefehl_ms": [
+        98,
+        79
+      ]
+    }
+  ]
+}

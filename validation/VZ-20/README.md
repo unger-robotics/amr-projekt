@@ -61,4 +61,4 @@ Je Zeile ein Lauf.
 
 - Am Roboter ein Lauf mit drei Versuchen, aufgebockt und bei Geradeausfahrt.
 - Ohne Sicherheitslogik (`use_cliff_safety:=False`) wirkt die Sperre nicht.
-- Stuerzt der `bt_navigator` selbst ab, bleibt sein letzter Stand "aktiv". Der Regler faehrt das zuletzt gesetzte Ziel dann zu Ende (zwei Laeufe, je 1,3 m), obwohl der `lifecycle_manager` den Ausfall nach 4 s meldet. Offen als VZ-21.
+- Stuerzt der `bt_navigator` selbst ab, bleibt sein letzter Stand "aktiv". Der Regler faehrt das zuletzt gesetzte Ziel dann zu Ende (zwei Laeufe, je 1,3 m), obwohl der `lifecycle_manager` den Ausfall nach 4 s meldet. Behandelt in `validation/VZ-21/README.md`.

@@ -244,7 +244,7 @@ cliff_safety_node ──→ /audio/play ──→ audio_feedback_node (einmalige
 - Ultraschall < 100 mm: Blockiert Vorwaertsfahrt, Freigabe > 140 mm (Hysterese)
 - `/cliff` oder `/range/front` aelter als 0,5 s oder noch nie empfangen: Blockiert Vorwaertsfahrt, Rueckwaerts und Drehung bleiben frei. Eine laufende Vorwaertsfahrt endet mit einem Null-Twist. Nach der Rueckkehr der Werte faehrt der Roboter erst mit einem neuen Fahrbefehl weiter
 - `/emergency_stop` = true: Blockiert alle Fahrbefehle wie eine Kante
-- `/nav_cmd_vel` gilt nur, solange `navigate_to_pose` oder `navigate_through_poses` ein Ziel verfolgt (`/<aktion>/_action/status`). Endet das Ziel waehrend der Fahrt, folgt sofort ein Null-Twist. `/dashboard_cmd_vel` ist nicht betroffen
+- `/nav_cmd_vel` gilt nur, solange `navigate_to_pose` oder `navigate_through_poses` ein Ziel verfolgt (`/<aktion>/_action/status`) und der Navigator dazu laufend Rueckmeldung sendet (`/<aktion>/_action/feedback`, 100 Hz). Endet das Ziel waehrend der Fahrt oder bleibt die Rueckmeldung laenger als 0,5 s aus, folgt ein Null-Twist. `/dashboard_cmd_vel` ist nicht betroffen
 - Audio-Alarm (`cliff_alarm`) einmalig je Kante
 
 **Remapping:**

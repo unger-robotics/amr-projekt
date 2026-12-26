@@ -136,7 +136,7 @@ Beispiel: `./run.sh ros2 launch my_bot full_stack.launch.py use_nav:=false use_d
 - ROS 2 Jazzy laeuft auf dem Pi 5 im Docker-Container (einzige Distribution seit 20.12.2026; Humble entfernt, letzter Humble-Stand Commit `b45ada5`)
 - Die serielle Kommunikation erfolgt ueber getrennte Pfade pro Knoten
 - Dashboard, Kamera, Vision (AI-Toggle), Audio und ReSpeaker sind optionale Teilsysteme
-- Cliff-Safety-Node multiplext /cmd_vel: blockiert bei Cliff (alle Richtungen) ODER Ultraschall < 100 mm ODER `/cliff` bzw. `/range/front` aelter als 0,5 s (beides nur Vorwaertsfahrt; Rueckwaerts und Drehung bleiben erlaubt). Mit `use_sensors:=False` bleibt die Vorwaertsfahrt daher gesperrt. `/nav_cmd_vel` gilt ausserdem nur bei aktivem Navigationsziel (VZ-20): Testprogramme ohne Nav2-Ziel senden auf `/dashboard_cmd_vel`
+- Cliff-Safety-Node multiplext /cmd_vel: blockiert bei Cliff (alle Richtungen) ODER Ultraschall < 100 mm ODER `/cliff` bzw. `/range/front` aelter als 0,5 s (beides nur Vorwaertsfahrt; Rueckwaerts und Drehung bleiben erlaubt). Mit `use_sensors:=False` bleibt die Vorwaertsfahrt daher gesperrt. `/nav_cmd_vel` gilt ausserdem nur bei aktivem Navigationsziel (VZ-20) und laufender Rueckmeldung des Navigators (hoechstens 0,5 s alt, VZ-21): Testprogramme ohne Nav2-Ziel senden auf `/dashboard_cmd_vel`
 - Dashboard-Entwicklung erfordert zwei Prozesse: `use_dashboard:=True` im Launch UND `cd dashboard && npm run dev` (HTTPS via mkcert)
 - Lange Tabellen, Parameterlisten und Betriebsprozeduren nicht in diese Datei duplizieren
 
