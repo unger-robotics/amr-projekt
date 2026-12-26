@@ -25,8 +25,9 @@ JSON-Format (Feldtabelle in docs/vision_pipeline.md):
 
   timestamp und capture_time sind Host-Uhr (time.time()) des Runners:
   timestamp beim Versand nach der Inferenz, capture_time direkt nach der
-  Bildentnahme (cap.read()). Wegen des gepufferten MJPEG-Stroms ist
-  capture_time nur eine Obergrenze des Bildzeitpunkts. seq zaehlt die
+  Bildentnahme (cap.read()). Weil das Bild vorher JPEG-Schritt und
+  MJPEG-Strom durchlaeuft, ist capture_time nur eine Obergrenze des
+  Bildzeitpunkts. seq zaehlt die
   gesendeten Pakete ab 0 je Start des Runners. Der Fallback-Modus des Runners
   liefert nur seq, hailo_inference_node keines der beiden Felder. Optional je
   Detektion: reclassified und original_labels (Reklassifizierung im Runner).

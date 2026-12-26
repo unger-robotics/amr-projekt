@@ -9,8 +9,9 @@ Architektur:
 
 JSON-Paket (UDP), Feldtabelle in docs/vision_pipeline.md:
   timestamp     Host-Uhr (time.time()) beim Versand, nach der Inferenz
-  capture_time  Host-Uhr direkt nach cap.read(), nur im Hailo-Modus. Der
-                MJPEG-Strom ist gepuffert; capture_time ist deshalb eine
+  capture_time  Host-Uhr direkt nach cap.read() im Lese-Thread, nur im
+                Hailo-Modus. Das Bild ist da schon durch JPEG-Schritt und
+                MJPEG-Strom gelaufen; capture_time ist deshalb eine
                 Obergrenze des Bildzeitpunkts, keine Sensorzeit
   seq           Laufende Nummer der gesendeten Pakete, ab 0 je Start
   inference_ms  Dauer der Hailo-Inferenz
@@ -32,6 +33,7 @@ import json
 import os
 import socket
 import sys
+import threading
 import time
 
 import cv2
@@ -218,6 +220,7 @@ UDP_PORT = 5005
 # MJPEG-Quelle: HTTPS (mkcert TLS) mit deaktivierter Zertifikatsverifikation (localhost)
 os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "tls_verify;0")
 MJPEG_URL = "https://127.0.0.1:8082/stream"
+RECONNECT_S = 1.0  # Pause vor dem Neuverbinden nach einem Stream-Abbruch
 
 
 def compute_iou(bbox_a: list[float], bbox_b: list[float]) -> float:
@@ -403,6 +406,56 @@ def run_fallback(udp_sock: socket.socket):
         time.sleep(0.2)
 
 
+class LatestFrame:
+    """Liest den MJPEG-Strom laufend in einem Thread und haelt nur das neueste Bild.
+
+    Die Kamera liefert mehr Bilder, als die Inferenz abholt. Ohne laufendes Lesen
+    stauen sie sich, und cap.read() liefert immer das aelteste. Nach dem Start greift
+    nur der Thread auf die VideoCapture zu, auch beim Neuverbinden und Freigeben.
+    """
+
+    def __init__(self, cap):
+        self._cap = cap
+        self._latest = None  # (Bild, Erfassungszeit), None nach der Entnahme
+        self._ready = threading.Condition()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="mjpeg-leser", daemon=True)
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self._stop.set()
+        self._thread.join(timeout=3.0)
+
+    def _run(self):
+        while not self._stop.is_set():
+            ret, frame = self._cap.read()
+            # Erfassungszeit im Runner (Host-Uhr), unmittelbar nach der Entnahme
+            t_capture = time.time()
+            if ret:
+                with self._ready:
+                    self._latest = (frame, t_capture)
+                    self._ready.notify()
+                continue
+            # Reconnect bei Stream-Abbruch
+            self._cap.release()
+            if not self._stop.wait(RECONNECT_S):
+                self._cap = cv2.VideoCapture(MJPEG_URL, cv2.CAP_FFMPEG)
+        self._cap.release()
+
+    def take(self):
+        """Entnimmt das neueste Bild mit Erfassungszeit; wartet, falls es schon abgeholt ist."""
+        with self._ready:
+            while self._latest is None:
+                if not self._thread.is_alive():
+                    raise RuntimeError("Lese-Thread des MJPEG-Stroms ist ausgefallen")
+                self._ready.wait(1.0)
+            latest, self._latest = self._latest, None
+            return latest
+
+
 def run_hailo(model_path: str, threshold: float, udp_sock: socket.socket):
     """Hailo-8 Inference mit MJPEG-Stream als Eingabe."""
     try:
@@ -473,20 +526,13 @@ def run_hailo(model_path: str, threshold: float, udp_sock: socket.socket):
     with (
         network_group.activate(),
         InferVStreams(network_group, input_params, output_params) as pipeline,
+        LatestFrame(cap) as frames,
     ):
         count = 0
         while True:
             t_start = time.monotonic()
 
-            ret, frame = cap.read()
-            # Erfassungszeit im Runner (Host-Uhr), unmittelbar nach der Entnahme
-            t_capture = time.time()
-            if not ret:
-                # Reconnect bei Stream-Abbruch
-                cap.release()
-                time.sleep(1.0)
-                cap = cv2.VideoCapture(MJPEG_URL, cv2.CAP_FFMPEG)
-                continue
+            frame, t_capture = frames.take()
 
             # Kamera ist 180° gedreht montiert — Bild vor Inference drehen
             frame = cv2.rotate(frame, cv2.ROTATE_180)
@@ -539,8 +585,6 @@ def run_hailo(model_path: str, threshold: float, udp_sock: socket.socket):
             sleep_time = 0.2 - elapsed
             if sleep_time > 0:
                 time.sleep(sleep_time)
-
-    cap.release()  # type: ignore[unreachable]
 
 
 def main():

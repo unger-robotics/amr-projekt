@@ -30,10 +30,11 @@ def laden(monkeypatch):
     """Laedt ein Skript, Fremdmodule sind durch Attrappen ersetzt."""
     for name in FREMDMODULE:
         monkeypatch.setitem(sys.modules, name, MagicMock())
-    sys.modules["rclpy.node"].Node = type("Node", (), {})
+    monkeypatch.setattr(sys.modules["rclpy.node"], "Node", type("Node", (), {}))
 
     def _laden(name):
         spec = importlib.util.spec_from_file_location(f"{name}_probe", SCRIPTS / f"{name}.py")
+        assert spec and spec.loader
         modul = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(modul)
         return modul
@@ -106,7 +107,7 @@ def _messen(modul, verzug_s=None, faehrt=True):
     knoten = SimpleNamespace(cmd_vel_queue=queue.Queue(), get_logger=MagicMock())
 
     class Gegenstelle:
-        stopp = None
+        stopp: asyncio.TimerHandle | None = None
 
         async def __aenter__(self):
             return self

@@ -116,14 +116,14 @@ Ohne Hailo-8L NPU oder bei deaktivierter Vision (`use_vision:=False`) laufen Kam
 | Feld | Typ, Einheit | Bedeutung | Vorhanden |
 |---|---|---|---|
 | `timestamp` | float, s | Host-Uhr (`time.time()`) beim Versand, nach Inferenz und Nachverarbeitung | immer |
-| `capture_time` | float, s | Host-Uhr direkt nach `cap.read()`, also Entnahme des Bildes im Runner | Hailo-Modus (seit K7-V) |
+| `capture_time` | float, s | Host-Uhr direkt nach `cap.read()` im Lese-Thread, also Entnahme des Bildes aus dem Strom | Hailo-Modus (seit K7-V) |
 | `seq` | int | Laufende Nummer der gesendeten Pakete, ab 0 je Start des Runners | Hailo- und Fallback-Modus (seit K7-V) |
 | `inference_ms` | float, ms | Dauer der Hailo-Inferenz; im Fallback-Modus 0,0 | immer |
 | `detections` | Liste | Je Objekt `class_id`, `label` (deutsch), `confidence` und `bbox` [x1, y1, x2, y2] in Pixeln des um 180° gedrehten Bildes; optional `reclassified` und `original_labels` | immer |
 
-`timestamp - capture_time` ist die Verarbeitungszeit im Runner. `capture_time` ist dagegen keine Sensorzeit:
+`timestamp - capture_time` umfasst die Wartezeit bis zur Auswertung (bis zu einem Kamerabildabstand, rund 67 ms) und die Verarbeitung im Runner. `capture_time` ist dagegen keine Sensorzeit:
 
-- Der Runner liest den MJPEG-Strom mit hoechstens 5 Hz und ohne Puffersteuerung; der Server sendet jedes Kamerabild einmal (15 Bilder/s). `cap.read()` liefert deshalb das aelteste gepufferte Bild. In einem Test auf dem Mac war es nach 20 s rund 14 s alt; auf dem Pi ist das Bildalter nicht gemessen.
+- Ein eigener Thread (`LatestFrame`) liest den MJPEG-Strom laufend mit und behaelt nur das neueste Bild; die Inferenz holt es mit hoechstens 5 Hz ab. In einem Test auf dem Mac (Container, 15 Bilder/s, 30 s) war das Bild bei der Auswertung hoechstens 0,07 s alt, ohne diesen Thread bis zu 15 s. Auf dem Pi sind Bildalter und zusaetzliche Rechenzeit nicht gemessen.
 - Die Stempel von `/camera/image_raw` gehen beim JPEG-Schritt der `dashboard_bridge` verloren.
 - `capture_time` ist damit eine Obergrenze des Bildzeitpunkts (Phase-0-Bericht K7-V, B-V7).
 
