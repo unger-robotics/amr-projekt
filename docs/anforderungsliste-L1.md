@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.7 (Status von SIA-01, siehe Abschnitt 11)                         |
+| Version             | 1.8 (Status von FA-13 und SIA-01, siehe Abschnitt 11)               |
 | Datum               | 2026-12-26 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -38,7 +38,8 @@ noch nicht gibt. Massgeblich ist die Spalte Status:
 
 Mit dem aktuellen Stand gemessen sind NFA-03, NFA-04, SIA-04, SIA-08 und SIA-14
 (25.12.2026, Roboter aufgebockt, `planung/testanleitung_pr1_100hz.md`), dazu
-NFA-02 unter Jazzy (20.12.2026). SIA-04 wurde mit der direkten Vorversion der
+NFA-02 unter Jazzy (20.12.2026) und FA-13 (26.12.2026, Roboter aufgebockt,
+`planung/messprotokoll_phase5.md`). SIA-04 wurde mit der direkten Vorversion der
 Firmware gemessen (`6b39d14`). Die uebrigen Messwerte mit Status "Erfuellt"
 stammen aus frueheren Pruefungen mit ROS 2 Humble und Firmware 4.0.0 und 3.0.0;
 sie sind mit dem aktuellen Stand nicht wiederholt. Versionen und Nachweise:
@@ -96,7 +97,7 @@ Quelle: Shi, E.; Gasser, T. M.: Klassifizierung automatisierter Fahrfunktionen. 
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | FA-12 | ueberg. | MUSS | Echtzeit-Telemetrie ueber WebSocket und MJPEG-Stream | Telemetrie-Rate, Ports | >= 4 Hz Telemetrie, WS 9090, MJPEG 8082 (Ist: 9,9 Hz) | Kombiinstrument | Messprotokoll P5 (Test 5.2), dashboard_bridge.py | SV-03 | Erfuellt |
-| FA-13 | ueberg. | MUSS | Joystick-Fernsteuerung mit Deadman-Sicherung | Befehlslatenz; Deadman: Zeit vom letzten Lebenszeichen der Benutzeroberflaeche (Heartbeat oder Fahrbefehl) bis zum ersten Nullbefehl auf `/cmd_vel` | Latenz < 300 ms (Ist: 5,9 ms), Deadman < 500 ms | Fernbedienung | Messprotokoll P5 (Test 5.1, 5.3), dashboard_bridge.py | IT-09 (dashboard_latency_test) | Umgesetzt, Nachweis offen (Latenz gemessen; Deadman seit 25.12.2026 mit 50-ms-Pruefraster, rechnerisch 300 bis 350 ms zuzueglich Uebertragung, nicht gemessen; der fruehere Wert 251,6 ms ist eine Einzelmessung mit spaeterem Zeitbeginn) |
+| FA-13 | ueberg. | MUSS | Joystick-Fernsteuerung mit Deadman-Sicherung | Befehlslatenz; Deadman: Zeit vom letzten Lebenszeichen der Benutzeroberflaeche (Heartbeat oder Fahrbefehl) bis zum ersten Nullbefehl auf `/cmd_vel` | Latenz < 300 ms (Ist: Mittel 7,0 ms, Maximum 251,6 ms), Deadman < 500 ms (Ist: hoechstens 348,2 ms, 10 Laeufe) | Fernbedienung | Messprotokoll P5 (Test 5.1, 5.3), dashboard_bridge.py | IT-09 (dashboard_latency_test) | Erfuellt (gemessen am 26.12.2026 mit einem Client auf dem Pi 5; die Uebertragung ueber WLAN ist nicht enthalten) |
 | FA-14 | ueberg. | SOLL | Validierungstab zeigt Phase-5-Testergebnisse an | Dargestellte Testfaelle | >= 5 Phase-5-Tests sichtbar | Diagnosemodus OBD | Messprotokoll P5, Dashboard TestPanel | SV-03 | Erfuellt |
 
 ### 4.3 Ebene C – Intelligente Interaktion
@@ -391,9 +392,9 @@ Verteilung nach Status, Stand 26.12.2026:
 
 | Status | alle Anforderungen | davon Erweiterung K1 |
 |---|---|---|
-| Erfuellt | 37 | 1 |
+| Erfuellt | 38 | 1 |
 | Teilweise erfuellt | 4 | 0 |
-| Umgesetzt, Nachweis offen | 7 | 2 |
+| Umgesetzt, Nachweis offen | 6 | 2 |
 | Teilweise umgesetzt | 4 | 4 |
 | Nicht nachgewiesen | 4 | 3 |
 | Nicht erfuellt | 1 | 1 |
@@ -610,6 +611,8 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | — | — | — | — | Version 1.6: zwei Anforderungen geaendert (Nr. 4 und 5), kein Schwellwert geaendert. FA-13 fuehrt jetzt "Umgesetzt, Nachweis offen". T-07 und T-08 stehen auf R2 statt R1; die Testkategorie der sieben Anforderungen mit diesen Testfaellen ist in Abschnitt 8.2 angeglichen. | 2026-12-25 | — |
 | 6 | SIA-01 | Schwellwert mit "(Ist: 2,0 ms)"; Status "Erfuellt" | Schwellwert ohne Istwert; Status "Umgesetzt, Nachweis offen". Der Schwellwert 50 ms bleibt | Widerlegte Annahme: Der Istwert galt als Latenz des Sicherheitsknotens. Das Messprogramm sendete bei der Kante aber selbst einen Nullbefehl; ein Host-Test zeigt, dass es auch bei ausgefallenem Kantenstopp "bestanden" meldete. Das Programm ist geaendert, T-07 ist zu wiederholen (VZ-17) | 2026-12-26 | — |
 | — | — | — | — | Version 1.7: eine Anforderung geaendert (Nr. 6), kein Schwellwert geaendert. SIA-01 fuehrt jetzt "Umgesetzt, Nachweis offen". | 2026-12-26 | — |
+| 7 | FA-13 | Schwellwert mit "(Ist: 5,9 ms)" nur fuer die Latenz; Status "Umgesetzt, Nachweis offen" | Istwerte fuer Latenz und Deadman; Status "Erfuellt". Die Schwellwerte 300 ms und 500 ms bleiben | Nachweis mit IT-09 am 26.12.2026: Der Deadman stoppt in zehn Laeufen nach hoechstens 348,2 ms. Der Client lief auf dem Pi 5, die Uebertragung ueber WLAN kommt im Betrieb hinzu. Ein Fahrbefehl brauchte 251,6 ms, der Wert liegt unter dem Schwellwert; die Ursache ist offen (VZ-15) | 2026-12-26 | — |
+| — | — | — | — | Version 1.8: eine Anforderung geaendert (Nr. 7), kein Schwellwert geaendert. FA-13 fuehrt jetzt "Erfuellt". | 2026-12-26 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 

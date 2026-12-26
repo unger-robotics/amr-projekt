@@ -10,7 +10,7 @@
 | Datum | 2026-12-25 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
 | Ersetzt | Phasenplan v2.4 (2026-12-25), v2.3 (2026-12-20), v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
-| Bezugsdokumente | Anforderungsliste L1 v1.7 (2026-12-26), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
+| Bezugsdokumente | Anforderungsliste L1 v1.8 (2026-12-26), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
 | Projektfragen | PF1 (Echtzeitarchitektur), PF2 (Navigationsgenauigkeit), PF3 (Bedien- und Leitstandsebene, intelligente Interaktion); Zuordnung fuer Makrozyklus 2 offen (D-04) |
 
 ## 1 Ziel und Abgrenzung
@@ -100,7 +100,7 @@ Kein Paketinhalt geaendert und keine Entscheidung neu getroffen: D-05 ist seit d
 | 4 | A1 ohne Hinweis auf den Timeout aus K1 | Nachtrag zu A1 | Der Wert liegt in L1 Abschnitt 13.3 vor |
 | 5 | Bezug auf L1 v1.3 | Bezug auf L1 v1.4 | Versionsstand nachgezogen |
 
-Nachtrag 2026-12-26: Der Bezug nennt jetzt L1 v1.7. Version 1.5 fasst nur das Einsatzszenario neu. Version 1.6 legt in FA-13 und SIA-01 fest, was gemessen wird, und fuehrt T-07 und T-08 auf R2; die Schwellwerte sind unveraendert, auch die von NFA-15 uebernommenen aus FA-13. Version 1.7 fuehrt SIA-01 auf "Umgesetzt, Nachweis offen". Der Phasenplan bleibt deshalb bei v2.5.
+Nachtrag 2026-12-26: Der Bezug nennt jetzt L1 v1.8. Version 1.5 fasst nur das Einsatzszenario neu. Version 1.6 legt in FA-13 und SIA-01 fest, was gemessen wird, und fuehrt T-07 und T-08 auf R2; die Schwellwerte sind unveraendert, auch die von NFA-15 uebernommenen aus FA-13. Version 1.7 fuehrt SIA-01 auf "Umgesetzt, Nachweis offen", Version 1.8 fuehrt FA-13 nach der Messung mit IT-09 auf "Erfuellt". Der Phasenplan bleibt deshalb bei v2.5.
 
 ## 2 Begriffe, Annahmen, Randbedingungen
 
@@ -544,7 +544,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 
 | Kuerzel | Quelle | Verwendung |
 | --- | --- | --- |
-| L1 | Anforderungsliste L1 v1.7, 2026-12-26 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
+| L1 | Anforderungsliste L1 v1.8, 2026-12-26 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
 | COMM | docs/architecture/communication.md | Dual-Path-Bestand, CAN-Notstopp 0x120/0x141, Latenz < 20 ms |
 | K1 | docs/architecture/signalbedarf.md | Signalbedarf, Betriebsmodi, Safety-Regeln (A1) |
 | PLAN-v1 | Ausbauplan K0–K10, Gesamtueberblick nach K0 und K1 | Paketinhalte, Befunde BA-01–BA-04, T-09, P-CAN2 |

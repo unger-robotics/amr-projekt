@@ -83,6 +83,18 @@ cd amr/docker/
   --output /ros2_ws/build/my_bot/my_bot/"
 ```
 
+Liegen in `dashboard/` Zertifikate, spricht die Bridge nur `wss`. Das
+Messprogramm braucht dann das Stammzertifikat der Stelle, die sie ausgestellt
+hat (`mkcert -CAROOT` auf dem Rechner, auf dem `mkcert` lief). Nur `rootCA.pem`
+kopieren, nie `rootCA-key.pem`:
+
+```bash
+docker cp <pfad>/rootCA.pem amr_ros2:/tmp/mkcert_ca.pem
+./run.sh bash -c "cd /amr_scripts && SSL_CERT_FILE=/tmp/mkcert_ca.pem \
+  python3 dashboard_latency_test.py --ws-url wss://localhost:9090 \
+  --output /ros2_ws/build/my_bot/my_bot/"
+```
+
 **Optionale Parameter:**
 
 | Parameter | Default | Beschreibung |

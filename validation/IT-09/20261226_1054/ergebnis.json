@@ -1,0 +1,126 @@
+{
+  "test_name": "dashboard_phase5",
+  "timestamp": "2026-12-26T09:56:40.043761",
+  "tests": [
+    {
+      "name": "cmd_vel_latenz",
+      "result": "PASS",
+      "metrics": {
+        "avg_ms": 7.0,
+        "p95_ms": 4.4,
+        "max_ms": 251.6,
+        "min_ms": 1.1,
+        "samples": 100
+      },
+      "kriterien": {
+        "p95_ms_max": 100.0,
+        "avg_ms_max": 50.0
+      }
+    },
+    {
+      "name": "telemetrie_vollstaendigkeit",
+      "result": "PASS",
+      "metrics": {
+        "empfangen": 5,
+        "erwartet": 5,
+        "raten": {
+          "vision_status_hz": 0.0,
+          "telemetry_hz": 9.9,
+          "audio_status_hz": 2.0,
+          "sensor_status_hz": 2.0,
+          "scan_hz": 2.0,
+          "nav_status_hz": 1.0,
+          "system_hz": 1.0,
+          "map_hz": 0.5
+        },
+        "details": {
+          "telemetry": {
+            "count": 296,
+            "hz": 9.9,
+            "min_hz": 8.0,
+            "ok": true
+          },
+          "system": {
+            "count": 29,
+            "hz": 1.0,
+            "min_hz": 0.5,
+            "ok": true
+          },
+          "nav_status": {
+            "count": 29,
+            "hz": 1.0,
+            "min_hz": 0.5,
+            "ok": true
+          },
+          "sensor_status": {
+            "count": 59,
+            "hz": 2.0,
+            "min_hz": 1.0,
+            "ok": true
+          },
+          "audio_status": {
+            "count": 59,
+            "hz": 2.0,
+            "min_hz": 1.0,
+            "ok": true
+          }
+        }
+      },
+      "kriterien": {
+        "pflicht_typen": 5
+      }
+    },
+    {
+      "name": "deadman_timer",
+      "result": "PASS",
+      "metrics": {
+        "stopp_ms": 348.2,
+        "stopp_ms_median": 331.8,
+        "stopp_ms_laeufe": [
+          335.4,
+          343.3,
+          304.6,
+          317.9,
+          330.9,
+          341.3,
+          307.6,
+          321.8,
+          332.7,
+          348.2
+        ]
+      },
+      "kriterien": {
+        "stopp_ms_max": 500.0,
+        "laeufe": 10
+      }
+    },
+    {
+      "name": "audio_feedback",
+      "result": "PASS",
+      "metrics": {
+        "empfangen": 4,
+        "erwartet": 4,
+        "keys": [
+          "startup",
+          "nav_start",
+          "nav_reached",
+          "cliff_alarm"
+        ]
+      },
+      "kriterien": {
+        "keys_min": 4
+      }
+    },
+    {
+      "name": "notaus",
+      "result": "PASS",
+      "metrics": {
+        "stopp_ms": 1.5
+      },
+      "kriterien": {
+        "stopp_ms_max": 100.0
+      }
+    }
+  ],
+  "all_passed": true
+}

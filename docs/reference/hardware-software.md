@@ -7,7 +7,7 @@ description: >-
 
 # AMR – Hardware, Software, Versionen, Tests und Normen
 
-Stand 25.12.2026
+Stand 26.12.2026
 
 Diese Seite nennt nur verbaute Hardware und umgesetzte Software mit ihrer Version. Was geprueft ist und mit welchem Stand, zeigt Abschnitt 3.
 
@@ -53,7 +53,7 @@ Umgesetzter Stand auf dem Roboter, am 25.12.2026 auf dem Pi 5 ausgelesen.
 
 ### 3.1 Aktueller Stand
 
-ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Labornetzteil. Protokoll: `planung/testanleitung_pr1_100hz.md`. Die Stoppzeiten zaehlen bis Motor-PWM 0 und sind obere Schranken, weil der Drive-Knoten die PWM nur alle 100 ms meldet.
+ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Labornetzteil. Protokoll: `planung/testanleitung_pr1_100hz.md`. Die Zeilen zur Benutzeroberflaeche und zur Audio-Ausgabe stammen vom 26.12.2026 (Protokoll: `planung/messprotokoll_phase5.md`), ihre Zeiten zaehlen bis zum Fahr- oder Nullbefehl auf `/cmd_vel`. Die uebrigen Stoppzeiten zaehlen bis Motor-PWM 0 und sind obere Schranken, weil der Drive-Knoten die PWM nur alle 100 ms meldet.
 
 | Pruefung | Ergebnis |
 |---|---|
@@ -63,6 +63,9 @@ ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Laborne
 | Stopp bei Batteriesperre | hoechstens 98 ms (3 Laeufe); Sperre bei 9,5 V, Freigabe ueber 9,8 V |
 | Stopp nach dem letzten Fahrbefehl | 521 ms |
 | Stopp bei `docker stop` | 80 ms |
+| Benutzeroberflaeche: Deadman | hoechstens 348,2 ms ab dem letzten Lebenszeichen (10 Laeufe, Client auf dem Pi 5, ohne WLAN) |
+| Benutzeroberflaeche: Fahrbefehl, Not-Halt | Fahrbefehl im Mittel 7,0 ms, hoechstens 251,6 ms; Not-Halt 1,5 ms |
+| Audio-Ausgabe | 4 von 4 Kennungen auf `/audio/play` empfangen, Ton nicht protokolliert |
 | Servos Pan/Tilt | 9 von 9 Stellungen erreicht |
 | micro-ROS-Agent endet beim Verbindungsaufbau | 10 von 10 Faellen ohne Watchdog-Neustart, danach wieder verbunden |
 | Host-Tests ohne Hardware (`tests/`) | 145 bestanden am 26.12.2026; ohne Fachbibliothek 144, die Pruefung der Buchseiten entfaellt dann |
@@ -81,8 +84,6 @@ Diese Pruefungen liefen mit ROS 2 Humble, Firmware 4.0.0 und 3.0.0. Mit dem aktu
 | SLAM, Pfadfehler (ATE, RMSE) | 10.03.2026 | 0,19 m | `planung/messprotokoll_phase3.md` |
 | Navigation, 4 Wegpunkte im Quadrat 1 m x 1 m | 15.03.2026 | 4 von 4 erreicht, hoechstens 2,2 cm Fehler | `planung/messprotokoll_phase4.md` |
 | ArUco-Docking | 15.03.2026 | 10 von 10, im Mittel 0,73 cm Versatz | ebenda |
-| Benutzeroberflaeche: Deadman, Not-Halt | 15.03.2026 | 251,6 ms, 2,1 ms bis Nullbefehl; Deadman: Einzelmessung, Zeitbeginn bis zu 100 ms nach dem letzten Senden, als Nachweis fuer FA-13 nicht verwendbar | `planung/messprotokoll_phase5.md` |
-| Audio-Ausgabe | 15.03.2026 | 4 von 4 Kennungen auf `/audio/play` empfangen, Ton nicht protokolliert | ebenda |
 | CAN-Bridge | 31.03.2026 | alle periodischen Nachrichten empfangen | `planung/messprotokoll_can.md` |
 | Objekterkennung mit Hailo-8L | 08.10.2026 | 5 Hz, Inferenz etwa 35 ms | `docs/plan/bericht-k7v-phase1-4.md` |
 

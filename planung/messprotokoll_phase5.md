@@ -101,3 +101,49 @@ F05 (Bedien- und Leitstandsebene):
 
 JSON-Ergebnisdateien:
 - `dashboard_results.json`
+
+---
+
+## Wiederholung am 26.12.2026 (IT-09)
+
+Anlass: Der Deadman prueft seit 25.12.2026 alle 50 ms statt alle 300 ms, Test 5.3
+misst ab dem letzten Lebenszeichen (VZ-15). Die Werte vom 15.03.2026 oben bleiben
+unveraendert; der dortige Deadman-Wert zaehlt ab einem spaeteren Zeitpunkt und ist
+nicht vergleichbar.
+
+| Parameter | Wert |
+|---|---|
+| Zeit | 26.12.2026, 10:54 bis 10:56 |
+| Aufbau | aufgebockt, Raeder frei, helle Flaeche unter dem Kantensensor, Ultraschall 4,01 m |
+| Software | Commit `20befe2`, ROS 2 Jazzy; Stack mit SLAM, Nav2, Benutzeroberflaeche, Audio und Sicherheitsknoten |
+| Firmware | Drive-Knoten 4.2.0, Sensor-Knoten 3.2.0 |
+| Spannung im Lauf | 11,51 bis 11,66 V am INA260 |
+| Client | Messprogramm auf dem Pi 5, `wss://localhost:9090`; kein Browser verbunden |
+| Ergebnisdatei | `validation/IT-09/20261226_1054/ergebnis.json` (Zeitstempel in UTC) |
+
+| Testfall | Ergebnis | Akzeptanz | Urteil |
+|---|---|---|---|
+| 5.1 cmd_vel-Latenz, 100 Werte | Minimum 1,1 ms, Mittel 7,0 ms, p95 4,4 ms, Maximum 251,6 ms | p95 < 100 ms, Mittel < 50 ms | PASS |
+| 5.2 Telemetrie | 5 von 5 Pflicht-Typen, `telemetry` 9,9 Hz | 5 von 5 | PASS |
+| 5.3 Deadman, 10 Laeufe | hoechstens 348,2 ms, Median 331,8 ms | < 500 ms in jedem Lauf | PASS |
+| 5.4 Audio-Feedback | 4 von 4 Kennungen auf `/audio/play`, Ton nicht protokolliert | 4 von 4 | PASS |
+| 5.5 Notaus | 1,5 ms | < 100 ms | PASS |
+
+Einzelwerte zu 5.3 in ms: 335,4 / 343,3 / 304,6 / 317,9 / 330,9 / 341,3 / 307,6 /
+321,8 / 332,7 / 348,2. Sie liegen im rechnerischen Bereich von 300 bis 350 ms.
+
+**Gegenprobe am CAN-Bus (passiv mitgeschrieben):** Die Motor-PWM war in jedem der
+zehn Deadman-Laeufe ungleich 0 und ging danach auf 0. Hoechste Raddrehzahl
+1,82 rad/s (Soll bei 0,05 m/s: 1,52 rad/s). Keine Kantenmeldung, kein Neustart
+eines Knotens. Nach dem Lauf und nach dem Beenden des Stacks blieb die PWM 0.
+
+**Einschraenkungen:**
+
+- Die Uebertragung ueber WLAN ist nicht enthalten. Bis zur Grenze von 500 ms
+  bleiben rund 150 ms.
+- Der Wert 251,6 ms in 5.1 ist ein einzelner Ausreisser kurz nach Fahrbeginn. Zur
+  selben Zeit stand die Motor-PWM fuer einen Messpunkt auf 0. Wahrscheinlich
+  stockte die Verbindung und der Deadman griff ein; belegt ist das nicht, weil
+  die `dashboard_bridge` Deadman-Stopps nicht protokolliert.
+
+**Bewertung:** FA-13 ist nachgewiesen (L1 v1.8).

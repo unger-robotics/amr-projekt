@@ -468,7 +468,7 @@ Der Knoten `respeaker_doa_node` pollt Direction-of-Arrival und Voice Activity De
 
 ### 9.1 Gestaffelte Sicherheitsebenen
 
-Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen. Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, der Messwert der Ebene 5 stammt vom Maerz 2026 (Firmware 4.0.0 und 3.0.0, ROS 2 Humble).
+Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 liegen auf Ebene A (MCU), Ebene 5 auf Ebene B (ROS2) und Ebene 6 auf Ebene B (Benutzeroberflaeche). Die Redundanz stellt sicher, dass bei Ausfall von Ebene B die MCU-eigenen Mechanismen den Roboter schuetzen. Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, der Messwert der Ebene 5 stammt vom Maerz 2026 (Firmware 4.0.0 und 3.0.0, ROS 2 Humble), der der Ebene 6 vom 26.12.2026 (aufgebockt, 10 Laeufe).
 
 | Ebene | Mechanismus | Ausloeser | Latenz | Abhaengigkeit |
 |---|---|---|---|---|
@@ -477,7 +477,7 @@ Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die Ebenen 1–4 lieg
 | 3 | CAN-Notstopp | Cliff (0x120), Battery-Shutdown (0x141) oder 0x120 fehlt laenger als 200 ms | gemessen ≤ 48 ms (Cliff), ≤ 278 ms (Ausfall) | CAN-Bus, kein Pi 5 noetig |
 | 4 | Inter-Core-Watchdog | 50 Durchlaeufe von `loop()` ohne Fortschritt auf Core 1 | nicht gemessen | Lokal auf Fahrkern |
 | 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` ODER `/range/front` < 100 mm ODER Sensorwert aelter als 0,5 s (beides nur Vorwaertsfahrt) | 2,0 ms auf dem Pi 5 von `/cliff` bis Nullbefehl, dem Knoten nicht eindeutig zugeordnet, Messung zu wiederholen | Pi 5, Docker, micro-ROS |
-| 6 | Dashboard Deadman-Timer | Weder Heartbeat noch Fahrbefehl > 300 ms | rechnerisch 300 bis 350 ms zuzueglich Uebertragung, nicht gemessen | Netzwerk, Browser |
+| 6 | Dashboard Deadman-Timer | Weder Heartbeat noch Fahrbefehl > 300 ms | gemessen hoechstens 348,2 ms bis Nullbefehl, ohne WLAN | Netzwerk, Browser |
 
 Zusaetzliche MCU-Schutzmechanismen ergaenzen die gestaffelten Ebenen:
 
