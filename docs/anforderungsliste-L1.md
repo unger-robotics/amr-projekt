@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.10 (Kennungen des Phasenplans aufgenommen, siehe Abschnitt 11)    |
+| Version             | 1.11 (SIA-21: Fahrbefehl am CAN-Gateway ueberwacht, Abschnitt 11)   |
 | Datum               | 2026-12-26 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -196,7 +196,7 @@ reserviert (Abschnitt 11.4). Schwellwerte mit dem Zusatz *(Vorschlag)* legt K7 f
 | ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | SA-10 | PF1 | MUSS | Die CAN-Signalmatrix liegt als versionierte Signaldatenbank vor und ist alleinige Quelle fuer Firmware-Konstanten und Pi-seitige Dekodierung | Abweichungen zwischen Signaldatenbank und abgeleiteten Artefakten | 0 Abweichungen | CAN-Datenbank (DBC) | Ausbaupaket K2 | T-09 | Teilweise umgesetzt (DBC und T-09 vorhanden; Firmware und `can_bridge_node` nutzen eigene Definitionen) |
-| SA-11 | PF1 | MUSS | Das Fahrzeug-CAN-Gateway sendet den zuletzt gueltigen Fahrbefehl zyklisch mit 50 Hz, unabhaengig von der Aktualisierungsrate des ROS-2-Eingangstopics; ein neuer Sollwert aktualisiert den gehaltenen Wert. Zusaetzlich wird der Betriebsmodus uebertragen. | Sendefrequenz auf dem Bus bei beliebiger Eingangsrate, Nutzdatenlaenge | 50 Hz +/- 10 % auch bei ruhendem oder unregelmaessigem Eingangstopic, 8 Byte | Antriebs-CAN Sollwertuebertragung | Ausbaupaket K4, Abschnitt 13 | T-11, IT-11 | Nicht umgesetzt |
+| SA-11 | PF1 | MUSS | Das Fahrzeug-CAN-Gateway sendet den zuletzt gueltigen Fahrbefehl zyklisch mit 50 Hz, unabhaengig von der Aktualisierungsrate des ROS-2-Eingangstopics; ein neuer Sollwert aktualisiert den gehaltenen Wert, nach Ablauf der Frist aus SIA-21 tritt der Nullbefehl an seine Stelle. Zusaetzlich wird der Betriebsmodus uebertragen. | Sendefrequenz auf dem Bus bei beliebiger Eingangsrate, Nutzdatenlaenge | 50 Hz +/- 10 % auch bei ruhendem oder unregelmaessigem Eingangstopic, 8 Byte | Antriebs-CAN Sollwertuebertragung | Ausbaupaket K4, Abschnitt 13 | T-11, IT-11 | Nicht umgesetzt |
 | SA-12 | PF1 | MUSS | Genau ein ROS-2-Knoten kapselt den gesamten CAN-Zugriff des Pi 5 in Sende- und Empfangsrichtung | Anzahl Knoten mit SocketCAN-Zugriff | genau 1 | Zentrales Gateway-Steuergeraet | Ausbaupaket K6 | SV-04 | Teilweise umgesetzt (`can_bridge_node` ist der einzige Laufzeitknoten mit SocketCAN; kein Fahrbefehl, SV-04 fehlt) |
 | SA-13 | PF3 | SOLL | Radar-Abstraktionsschnittstelle mit Nachrichtendefinition, Koordinatensystem und abschaltbarem Simulationsmodus; die Abstraktion ist von der Datenquelle unabhaengig | Topic, Transformation, Publikationsrate im Simulationsmodus | `/radar/targets`, `base_link` nach `radar_link`, >= 10 Hz | Sensorabstraktion Restbussimulation | Ausbaupaket K7 | T-12 | Nicht umgesetzt |
 | SA-14 | PF2 | MUSS | Die Umfeldmodell-Schnittstelle ist als versionierte ROS-2-Nachricht definiert | Topic, Publikationsrate | `/environment/objects`, >= 5 Hz | Objektliste im Umfeldmodell | Ausbaupakete K7 und K8 | IT-12 | Nicht umgesetzt |
@@ -249,7 +249,13 @@ reserviert (Abschnitt 11.4). Schwellwerte mit dem Zusatz *(Vorschlag)* legt K7 f
 |---|---|---|---|---|---|---|---|---|---|
 | SIA-18 | PF1 | MUSS | Der Pi 5 erkennt den Ausfall des Lebenszeichens eines Steuergeraets | Fehlende Lebenszeichen bis zur Meldung | <= 3 Zyklen *(Vorschlag)* | Steuergeraete-Ausfallerkennung | Ausbaupaket K3 | IT-10 | Nicht umgesetzt (`can_bridge_node` empfaengt 0x1F0 und 0x2F0, meldet einen Ausfall aber nicht) |
 | SIA-19 | PF1 | MUSS | Fehler in Pruefsumme und Zaehler der Kommandonachrichten sowie Wiederholungen werden erkannt; im Modus CAN_SHADOW werden sie nur gezaehlt | Erkennungsrate bei eingespeisten Fehlern | 100 von 100 Fehlern erkannt, keine Fahrreaktion in CAN_SHADOW | E2E-Fehlererkennung | Ausbaupaket K4, SA-19 | T-14 | Nicht umgesetzt (Referenzrechnung in `can_e2e.py` vorhanden, Pruefung in der Firmware fehlt) |
-| SIA-20 | PF1 | MUSS | Zaehler und Pruefsumme der Kommandonachrichten entstehen ausschliesslich im Fahrzeug-CAN-Gateway; die Bedien- und Leitstandsebene liefert nur Sollwerte | Herkunft des Zaehlers bei blockierter Dashboard-Bridge | Zaehler laeuft bei 5 s blockierter `dashboard_bridge` lueckenlos weiter | Alive-Counter im Gateway statt im Infotainment | Ausbaupaket K4, SA-11, SA-19, SA-21 | T-14, IT-10 | Nicht umgesetzt (kein CAN-Fahrbefehl; Verhalten bei ausbleibendem Sollwert aus ROS 2 noch festzulegen) |
+| SIA-20 | PF1 | MUSS | Zaehler und Pruefsumme der Kommandonachrichten entstehen ausschliesslich im Fahrzeug-CAN-Gateway; die Bedien- und Leitstandsebene liefert nur Sollwerte | Herkunft des Zaehlers bei blockierter Dashboard-Bridge | Zaehler laeuft bei 5 s blockierter `dashboard_bridge` lueckenlos weiter | Alive-Counter im Gateway statt im Infotainment | Ausbaupaket K4, SA-11, SA-19, SA-21, SIA-21 | T-14, IT-10 | Nicht umgesetzt (kein CAN-Fahrbefehl) |
+
+### 7.3 Sicherheitsanforderung zum Fahrzeug-CAN-Gateway (Version 1.11)
+
+| ID | PF | Prio | Beschreibung | Messgroesse | Schwellwert | Kfz-Pendant | Referenz | Testfall-ID | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| SIA-21 | PF1 | MUSS | Das Fahrzeug-CAN-Gateway ueberwacht das Alter des letzten Fahrbefehls aus ROS 2. Nach Ablauf der Frist und vor dem ersten Fahrbefehl sendet es den Nullbefehl (v = 0, omega = 0) mit 50 Hz, bis ein neuer Fahrbefehl eintrifft | Abschaltzeit vom letzten Fahrbefehl auf dem Fahrbefehls-Topic bis Motor-PWM = 0; in K4 vom letzten Fahrbefehl bis zum ersten Nullbefehl auf dem Bus; Sendefrequenz waehrend des Ausfalls | Frist 300 ms *(in K4 zu bestaetigen)*; Abschaltzeit nach Abschnitt 13.5: Eingang des Gateways <= 400 ms; Nullbefehl auf dem Bus nach hoechstens 350 ms; Sendefrequenz 50 Hz +/- 10 % | Ersatzwert bei Signalausfall im Gateway | Abschnitte 13.3 und 13.5, Ausbaupakete K4 und K5, SA-11, SIA-17, SIA-20 | T-15, IT-11 | Nicht umgesetzt (kein CAN-Fahrbefehl) |
 
 ---
 
@@ -330,6 +336,9 @@ Radaranbindung reserviert (Abschnitt 11.4).
 
 IT-18 prueft SIA-15 schon in K3: genau ein Publisher auf dem Fahrbefehls-Topic, und
 die Sicherheitslogik setzt sich in 100 von 100 Faellen gegen Joystick und Nav2 durch.
+
+T-15 prueft zwei Ausfaelle: Das Gateway sendet nicht mehr (SIA-17), und aus ROS 2
+kommt kein Fahrbefehl mehr, waehrend das Gateway weiter sendet (SIA-21).
 
 Bereits vorhanden und in K0 rein passiv ausgefuehrt: `baseline_snapshot`
 (Referenzaufnahme, kein Abnahmetest) und `can_validation_test` (IT-08).
@@ -440,6 +449,12 @@ Aus dem Phasenplan (Version 1.10):
 | SIA-19 | T-14 | PF1 | Pruefstandtest | — | K4 |
 | SIA-20 | T-14, IT-10 | PF1 | Fahrversuch | — | K4 |
 
+Mit Version 1.11 hinzugekommen (Abschnitt 11.5):
+
+| Anforderung | Testfall-IDs | PF | Kfz-Testkategorie | Messprotokoll | Ausbaupaket |
+|---|---|---|---|---|---|
+| SIA-21 | T-15, IT-11 | PF1 | Fahrversuch | P-CAN3 | K4, K5 |
+
 Neue Messprotokolle: P-CAN2 (K2 und K3), P-CAN3 (K4 bis K6), P-AD1 (K7 und
 K8), P-AD2 (K9), P-AD3 (K10).
 
@@ -447,15 +462,15 @@ K8), P-AD2 (K9), P-AD3 (K10).
 
 | Projektfrage | Anforderungen | Anzahl | Schwerpunkt |
 |---|---|---|---|
-| PF1 (Echtzeitarchitektur) | FA-06, FA-07, FA-30, NFA-01, NFA-03, NFA-04, NFA-09, NFA-10, NFA-12 bis NFA-16, NFA-18 bis NFA-21, SA-01 bis SA-03, SA-06, SA-09 bis SA-12, SA-15, SA-16, SA-18 bis SA-21, SIA-01 bis SIA-05, SIA-07, SIA-11 bis SIA-14, SIA-16 bis SIA-20 | 46 | Regelfrequenz, Kommunikation, Steuergeraetearchitektur, Sicherheit |
+| PF1 (Echtzeitarchitektur) | FA-06, FA-07, FA-30, NFA-01, NFA-03, NFA-04, NFA-09, NFA-10, NFA-12 bis NFA-16, NFA-18 bis NFA-21, SA-01 bis SA-03, SA-06, SA-09 bis SA-12, SA-15, SA-16, SA-18 bis SA-21, SIA-01 bis SIA-05, SIA-07, SIA-11 bis SIA-14, SIA-16 bis SIA-21 | 47 | Regelfrequenz, Kommunikation, Steuergeraetearchitektur, Sicherheit |
 | PF2 (Navigationsgenauigkeit) | FA-01 bis FA-05, FA-09 bis FA-11, FA-18 bis FA-22, FA-31, FA-32, NFA-02, NFA-05, NFA-07, NFA-11, NFA-17, SA-14, SA-22, SIA-06, SIA-15 | 24 | SLAM, Navigation, Pfadverfolgung, Funktionskette |
 | PF3 (Navigation und Bedien- und Leitstandsebene) | FA-15 bis FA-17, FA-23, FA-29, SA-08, SA-13, SA-17 | 8 | Vision, Docking, Sprachschnittstelle, Radar |
 | Uebergreifend | FA-08, FA-12 bis FA-14, NFA-06, NFA-08, SA-04, SA-05, SA-07, SIA-08 bis SIA-10 | 12 | Bedienung, Batterie, Infrastruktur |
 
-Gesamtzahl: 90 Anforderungen (27 FA, 21 NFA, 22 SA, 20 SIA). Von der
+Gesamtzahl: 91 Anforderungen (27 FA, 21 NFA, 22 SA, 21 SIA). Von der
 Erweiterung K1 stammen 30 (FA-18 bis FA-23, NFA-13 bis NFA-20, SA-10 bis SA-18,
 SIA-11 bis SIA-17), aus dem Phasenplan 12 (FA-29 bis FA-32, NFA-21, SA-19 bis
-SA-22, SIA-18 bis SIA-20).
+SA-22, SIA-18 bis SIA-20). SIA-21 kam mit Version 1.11 hinzu.
 
 Verteilung nach Status, Stand 26.12.2026:
 
@@ -467,8 +482,8 @@ Verteilung nach Status, Stand 26.12.2026:
 | Teilweise umgesetzt | 7 | 4 | 3 |
 | Nicht nachgewiesen | 5 | 3 | 1 |
 | Nicht erfuellt | 1 | 1 | 0 |
-| Nicht umgesetzt | 28 | 19 | 7 |
-| **Summe** | **90** | **30** | **12** |
+| Nicht umgesetzt | 29 | 19 | 7 |
+| **Summe** | **91** | **30** | **12** |
 
 ---
 
@@ -687,6 +702,9 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | 9 | SIA-15 | Testfall-ID IT-13; Referenz "Ausbaupaket K9" | Testfall-ID IT-13, IT-18; Referenz "Ausbaupakete K3 und K9". Beschreibung und Schwellwert bleiben | Der Phasenplan prueft den Vorrang der Sicherheitslogik schon in K3, bevor in K4 ein Fahrbefehl ueber CAN hinzukommt (VZ-2) | 2026-12-26 | K3 |
 | 10 | SIA-17 | Testfall-ID T-01, IT-11; Referenz "Ausbaupaket K5" | Testfall-ID T-01, T-15, IT-11; Referenz "Ausbaupakete K4 und K5". Beschreibung und Schwellwert bleiben | Der Timeout des CAN-Fahrbefehls wird auf dem Pruefstand geprueft, bevor er in K5 wirksam wird (VZ-2) | 2026-12-26 | K4 |
 | — | — | — | — | Version 1.10: zwoelf Anforderungen und fuenf Testfaelle aus dem Phasenplan aufgenommen (Abschnitt 11.4), zwei Anforderungen um einen Testfall ergaenzt (Nr. 9 und 10). Kein bestehender Schwellwert und kein bestehender Status geaendert. | 2026-12-26 | — |
+| 11 | SA-11 | Das Gateway haelt den letzten gueltigen Fahrbefehl ohne zeitliche Grenze | Das Gateway haelt ihn bis zum Ablauf der Frist aus SIA-21, danach sendet es den Nullbefehl. Schwellwert bleibt | Sonst faehrt der Roboter nach einem Ausfall der Quelle in ROS 2 mit dem letzten Sollwert weiter, weil der Timeout ueber CAN nicht ausloest (VZ-18) | 2026-12-26 | K4 |
+| 12 | SIA-20 | Status mit dem Zusatz "Verhalten bei ausbleibendem Sollwert aus ROS 2 noch festzulegen" | Zusatz gestrichen, Referenz um SIA-21 ergaenzt. Beschreibung und Schwellwert bleiben | Das Verhalten legt jetzt SIA-21 fest (VZ-18) | 2026-12-26 | K4 |
+| — | — | — | — | Version 1.11: SIA-21 aufgenommen (Abschnitt 11.5), Abschnitte 13.3 und 13.5 um den Eingang des Gateways ergaenzt, zwei Anforderungen angepasst (Nr. 11 und 12). Kein bestehender Schwellwert geaendert. | 2026-12-26 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 
@@ -725,6 +743,16 @@ Kennung umgestellt; der Rest ist hier neu aufgenommen:
 FA-24 bis FA-27 und IT-16 standen nur im Phasenplan und werden nicht wieder
 vergeben. FA-28 und IT-17 bleiben bis zur Entscheidung ueber die Radaranbindung
 reserviert (VZ-3).
+
+### 11.5 Aufnahme zum Fahrzeug-CAN-Gateway (Version 1.11)
+
+| Bereich | Neue IDs | Anzahl | Gegenstand |
+|---|---|---|---|
+| Sicherheit | SIA-21 | 1 | Ausbleibender Fahrbefehl aus ROS 2 am Gateway |
+
+Entschieden am 26.12.2026 (VZ-18 in `docs/plan/verzahnung-leitbuch-winner.md`),
+bevor das Gateway in K4 entsteht. Ein neuer Testfall ist nicht noetig, T-15 und
+IT-11 decken die Anforderung mit ab.
 
 ---
 
@@ -877,6 +905,7 @@ SERVICE  <-->  SERIAL_REFERENCE       (nur im Stillstand)
 | `SERIAL_REFERENCE` | Fahrbefehl ueber micro-ROS | 500 ms (`failsafe_timeout_ms`) | `FAILSAFE`, v = 0 und omega = 0 |
 | `CAN_SHADOW` | Fahrbefehl ueber micro-ROS | 500 ms | `FAILSAFE`; der CAN-Fahrbefehl bleibt auch dann wirkungslos |
 | `CAN_PRIMARY` | Fahrbefehl ueber CAN | 300 ms | `FAILSAFE`, v = 0 und omega = 0 |
+| alle Modi, sobald das Gateway 0x400 sendet | Eingang des Gateways: Fahrbefehl aus ROS 2 | 300 ms | Das Gateway sendet den Nullbefehl weiter, v = 0 und omega = 0; kein `FAILSAFE` (SIA-21) |
 | alle Modi | Kantensignal ueber CAN, sofern scharf geschaltet | 200 ms | Sperrung der Vorwaertsfahrt (SIA-12) |
 
 Die Timeouts sind Erkennungszeiten. Abschaltung und Stillstand folgen in
@@ -888,12 +917,28 @@ gelten als Ausfall der Quelle.
 
 Voraussetzung dafuer ist, dass das Gateway **zyklisch** sendet und nicht nur
 bei Aenderung: Es haelt den zuletzt gueltigen Fahrbefehl und uebertraegt ihn
-mit 50 Hz weiter, auch wenn das ROS-2-Eingangstopic langsamer, unregelmaessig
-oder gar nicht publiziert (SA-11). Ein ausbleibender Frame ist damit ein
+mit 50 Hz weiter, auch wenn das ROS-2-Eingangstopic langsamer oder
+unregelmaessig publiziert (SA-11). Ein ausbleibender Frame ist damit ein
 belastbares Ausfallkriterium und nicht nur ein Hinweis darauf, dass sich der
 Sollwert nicht geaendert hat. Der Wert liegt unterhalb des bestehenden
 Failsafe-Timeouts von 500 ms, damit der schnellere Pfad auch schneller
 abgesichert ist.
+
+Gerade weil das Gateway zyklisch sendet, bemerkt der Fahrkern nicht, wenn die
+Quelle in ROS 2 ausfaellt. Deshalb ueberwacht das Gateway seinen Eingang selbst
+(SIA-21):
+
+* **Frist 300 ms.** Der Joystick sendet alle 100 ms, Nav2 alle 50 ms. Faellt
+  ein Joystick-Befehl aus, ist die Luecke 200 ms lang und loest keinen Stopp
+  aus. Bei zwei in Folge sind es 300 ms, das liegt an der Grenze. Die Frist
+  zaehlt ab dem Empfang im Gateway und laeuft auf einer monotonen Uhr, damit
+  ein Uhrensprung auf dem Pi 5 sie nicht verfaelscht.
+* **Nullbefehl statt Sendepause.** Stellte das Gateway das Senden ein, liefe
+  danach noch der Timeout von `CAN_PRIMARY` ab.
+* **Weiterfahrt.** Kommt wieder ein Fahrbefehl, faehrt der Roboter ohne
+  Moduswechsel weiter. Das ist gewollt: Im Stand muss keine Quelle senden, eine
+  Pause ist also kein Fehler. Setzt eine Quelle waehrend der Fahrt kurz aus,
+  haelt der Roboter an und faehrt danach von selbst weiter.
 
 ### 13.4 Abgrenzung zum urspruenglichen Entwurf
 
@@ -936,6 +981,7 @@ Daraus ergeben sich die Schwellwerte:
 | Fahrbefehl in `SERIAL_REFERENCE` | 150 ms | 500 ms | <= 700 ms (SIA-17) | <= 900 ms (NFA-18) |
 | Fahrbefehl in `CAN_SHADOW` | 150 ms | 500 ms | <= 700 ms (SIA-17) | <= 900 ms (NFA-18) |
 | Fahrbefehl in `CAN_PRIMARY` | 0 ms | 300 ms | <= 350 ms (SIA-17) | <= 550 ms (NFA-18) |
+| Eingang des Gateways (Fahrbefehl aus ROS 2) | 50 ms | 300 ms | <= 400 ms (SIA-21) | <= 600 ms (Rechenwert) |
 | Kantensignal ueber CAN | 0 ms | 200 ms | <= 250 ms (SIA-12) | keine eigene Anforderung |
 
 Rechenregel: Abschaltzeit = Verarbeitung + Timeout + 50 ms. Stillstandszeit =
@@ -949,6 +995,13 @@ Beispiel weil eine Nachricht verloren geht oder der Agent nicht mehr
 antwortet. Ohne diese Wartezeit endet die Abschaltung rund 150 ms frueher.
 Ueber CAN gibt es die Wartezeit nicht: Der Fahrkern liest die Frames in jedem
 Grundtakt.
+
+**Verarbeitung, 50 ms am Eingang des Gateways.** Sie enthaelt die Uebertragung in
+ROS 2, den naechsten Sendetakt des Gateways (20 ms) und den Bus. Mit der Frist
+von 300 ms steht der erste Nullbefehl nach hoechstens 350 ms auf dem Bus. Der
+Fahrkern setzt die Motor-PWM bei einem Nullbefehl ohne Rampe auf null. Mit einer
+Sendepause statt des Nullbefehls waeren es rund 300 + 350 = 650 ms bis zur
+Abschaltung.
 
 **Abschaltung, 50 ms.** Das sind fuenf Grundtakte des Fahrkerns von je 10 ms.
 Der Fahrkern prueft den Timeout einmal je Grundtakt und setzt die Motor-PWM
@@ -967,7 +1020,8 @@ Geschwindigkeit ist der Auslauf laenger.
 
 **Weg in dieser Zeit, Rechenbeispiel fuer 0,2 m/s.** Bis zur Abschaltung legt
 der Roboter im Modus `CAN_PRIMARY` hoechstens 0,2 m/s x 0,35 s = 7 cm zurueck,
-im Modus `SERIAL_REFERENCE` hoechstens 0,2 m/s x 0,70 s = 14 cm. Dazu kommen
+im Modus `SERIAL_REFERENCE` hoechstens 0,2 m/s x 0,70 s = 14 cm. Faellt die
+Quelle vor dem Gateway aus, sind es hoechstens 0,2 m/s x 0,40 s = 8 cm. Dazu kommen
 hoechstens rund 2 cm Auslauf. Den groessten Teil des Wegs bestimmt der
 Timeout.
 
@@ -977,7 +1031,8 @@ Moduswechsel verlassen (Abschnitt 13.2). Im Dauerlauf vom 25.12.2026 trat auf
 dem Pi 5 einmal eine Luecke von 0,27 bis 0,33 s in vier Topics zugleich auf;
 die Ursache ist nicht bewiesen (`planung/testanleitung_pr1_100hz.md`). Ob
 300 ms genug Abstand zu solchen Luecken haben, zeigen die Ankunftsluecken des
-Fahrbefehls im Modus `CAN_SHADOW` (Ausbaupaket K4).
+Fahrbefehls im Modus `CAN_SHADOW` (Ausbaupaket K4), am Fahrkern fuer `CAN_PRIMARY`
+und am Eingang des Gateways fuer SIA-21.
 
 **Nachweis.** Die Abschaltzeit braucht eine Messaufloesung von hoechstens
 10 ms, zum Beispiel ein Oszilloskop am PWM-Ausgang des Fahrkerns. Die

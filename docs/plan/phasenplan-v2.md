@@ -1,4 +1,4 @@
-# Phasenplan v2.6 – Ausbau nach VDI 2206 in zwei Makrozyklen
+# Phasenplan v2.7 – Ausbau nach VDI 2206 in zwei Makrozyklen
 
 ## Kopfbereich
 
@@ -6,11 +6,11 @@
 | --- | --- |
 | Projekt | Autonomer Mobiler Roboter (AMR) – Lernplattform fuer autonomes Fahren (Kfz) |
 | Dokumenttyp | Phasenplan (Ausbauplan) nach VDI 2206, zwei Makrozyklen |
-| Version | 2.6 (Entwurf) |
+| Version | 2.7 (Entwurf) |
 | Datum | 2026-12-26 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
-| Ersetzt | Phasenplan v2.5 und v2.4 (beide 2026-12-25), v2.3 (2026-12-20), v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
-| Bezugsdokumente | Anforderungsliste L1 v1.10 (2026-12-26), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
+| Ersetzt | Phasenplan v2.6 (2026-12-26), v2.5 und v2.4 (beide 2026-12-25), v2.3 (2026-12-20), v2.2 (2026-09-03), v2.1 und v2.0 (beide 2026-09-03) und Phasenplan v1 (linearer Ausbauplan K0–K10, Stand nach K1) |
+| Bezugsdokumente | Anforderungsliste L1 v1.11 (2026-12-26), docs/architecture/communication.md, docs/architecture/signalbedarf.md (K1), planung/roadmap.md, docs/plan/arbeitsplan-k0-k2-s-a.md, validation/P-CAN2/ (Teil A, 2026-09-03) |
 | Projektfragen | PF1 (Echtzeitarchitektur), PF2 (Navigationsgenauigkeit), PF3 (Bedien- und Leitstandsebene, intelligente Interaktion); Zuordnung fuer Makrozyklus 2 offen (D-04) |
 
 ## 1 Ziel und Abgrenzung
@@ -104,7 +104,7 @@ Nachtrag 2026-12-26: Der Bezug nennt jetzt L1 v1.9. Version 1.5 fasst nur das Ei
 
 ### 1.7 Aenderungen v2.5 → v2.6 (Kennungen an L1 angeglichen, 2026-12-26)
 
-Kein Paket geaendert. D-06 ist entschieden: Es gelten die Kennungen der L1 (VZ-2). Die Abschnitte 1.1 bis 1.6 nennen weiter die damaligen Kennungen.
+Kein Paket hinzugefuegt oder entfernt; in K3 aendert sich der Liefergegenstand (Nr. 2). D-06 ist entschieden: Es gelten die Kennungen der L1 (VZ-2). Die Abschnitte 1.1 bis 1.6 nennen weiter die damaligen Kennungen.
 
 **Zusammengelegt.** L1 fordert dasselbe schon unter einer anderen Nummer:
 
@@ -142,6 +142,16 @@ FA-29 behaelt die Nummer und steht jetzt auch in L1. FA-28 und IT-17 bleiben bis
 | 5 | Zeitversatz <= 1 Sendezyklus, beim Fahrbefehl <= 1 Tick | Median <= 25 ms, 95-Prozent-Quantil <= 60 ms | L1 (NFA-20, Herleitung in Abschnitt 12.4); lockert die Vorgabe fuer schnelle Signale |
 | 6 | SIA-15 (alt): Der Fahrkern haelt bei blockierter Bridge den letzten Sollwert | Verhalten offen | Sicherheitsluecke, Entscheidung vor K4 (VZ-18) |
 | 7 | Bezug auf L1 v1.9 | Bezug auf L1 v1.10 | Versionsstand nachgezogen |
+
+### 1.8 Aenderungen v2.6 → v2.7 (Fahrbefehl am Gateway ueberwacht, 2026-12-26)
+
+Kein Paket hinzugefuegt oder entfernt. Offen aus Abschnitt 1.7, Nr. 6, war das Verhalten ohne neuen Fahrbefehl aus ROS 2. Es ist jetzt entschieden (D-11, VZ-18).
+
+| Nr. | v2.6 | v2.7 | Grund |
+| --- | --- | --- | --- |
+| 1 | Verhalten offen (SIA-20) | SIA-21 in K4 und K5: Nach 300 ms ohne neuen Fahrbefehl aus ROS 2 sendet das Gateway den Nullbefehl mit 50 Hz | Ohne Ueberwachung wiederholt das Gateway den letzten Fahrbefehl, der CAN-Timeout loest dann nicht aus |
+| 2 | K4: Sollwert aus dem Arbiter-Ausgang | K4: Sollwert aus dem Ausgang der Sicherheitslogik | Folge aus Abschnitt 1.7, Nr. 2: Einziger Publisher vor dem Fahrkern ist die Sicherheitslogik (SIA-15) |
+| 3 | Bezug auf L1 v1.10 | Bezug auf L1 v1.11 | Versionsstand nachgezogen |
 
 ## 2 Begriffe, Annahmen, Randbedingungen
 
@@ -351,7 +361,7 @@ G1 umfasst NFA-19 mit dem strengeren Wert < 0,1 % und NFA-21 (BA-05, Tabelle K3)
 | Feld | Inhalt |
 | --- | --- |
 | Eingangsbedingung | G1 bestanden; SIA-15 in K3 nachgewiesen (IT-18) |
-| Liefergegenstand | Pi 5 sendet VCU_DRIVE_COMMAND aus dem Gateway-Prozess (alive_counter und crc8 entstehen dort, nicht in der Bedien- und Leitstandsebene; Sollwert aus dem Arbiter-Ausgang) ueber CAN; Fahrkern dekodiert, prueft E2E, vergleicht mit micro-ROS-Sollwert, faehrt weiterhin nach micro-ROS; Vergleichszaehler und Abweichungsstatistik als Diagnosenachricht |
+| Liefergegenstand | Pi 5 sendet VCU_DRIVE_COMMAND aus dem Gateway-Prozess (alive_counter und crc8 entstehen dort, nicht in der Bedien- und Leitstandsebene; Sollwert aus dem Ausgang der Sicherheitslogik, nach 300 ms ohne neuen Sollwert Nullbefehl nach SIA-21) ueber CAN; Fahrkern dekodiert, prueft E2E, vergleicht mit micro-ROS-Sollwert, faehrt weiterhin nach micro-ROS; Vergleichszaehler und Abweichungsstatistik als Diagnosenachricht |
 | Noch nicht | CAN als wirksame Kommandoquelle |
 | Ausgangsbedingung | G2: IT-10, T-14, T-15 bestanden |
 
@@ -360,7 +370,8 @@ G1 umfasst NFA-19 mit dem strengeren Wert < 0,1 % und NFA-21 (BA-05, Tabelle K3)
 | NFA-16, NFA-20 | PF1 | MUSS | CAN-Kommandopfad liefert im Shadow Mode dieselben Sollwerte wie der micro-ROS-Pfad | Sollwertabweichung nach Skalierung, Versatz | NFA-16: <= 1 Quantisierungsstufe; NFA-20: Zeitversatz Median <= 25 ms, 95-Prozent-Quantil <= 60 ms; zusaetzlich im Paket: 0 Quantisierungsschritte in >= 99,9 % der Ticks, Frameverlust < 0,1 % | Schattenbetrieb neuer Funktion vor Freigabe | L1 Abschnitt 12 (der Fahrbefehl fehlt dort noch als Signal, in K4 nachzutragen), amr_vehicle.dbc, NFA-01; Hardware-Zeitstempel des MCP2518FD nutzen (Treiberstand mcp251xfd pruefen) | IT-10 (can_shadow_test) |
 | SIA-19 | PF1 | MUSS | E2E-Fehler (CRC, Counter-Sprung, Wiederholung) werden erkannt; im Shadow Mode nur gezaehlt, keine Fahrreaktion | Erkennungsrate bei Fehlerinjektion | 100/100 injizierte Fehler erkannt; 0 Fahrreaktionen | E2E-Fehlererkennung | SA-19 | T-14 (can_e2e_test) |
 | SIA-17 | PF1 | MUSS | Kommando-Timeout auf CAN: kein gueltiges VCU_DRIVE_COMMAND fuer t_timeout → Degraded Mode (v=0, omega=0, Motor-PWM 0 ohne Rampe) | t_timeout, Reaktionszeit | t_timeout = 300 ms (15 ausbleibende Nachrichten bei 50 Hz; D-05, entschieden am 2026-09-03); Abschaltzeit und Stillstandszeit nach L1 Abschnitt 13.5; SIA-04 (500 ms) bleibt uebergeordnet | Steuergeraete-Notlauf / E2E-Timeout | NFA-01, SIA-04, SIA-05 | T-15 (can_cmd_timeout_test); IT-11 in K5 |
-| SIA-20 | PF1 | MUSS | alive_counter und crc8 der Kommandoframes werden ausschliesslich im Gateway-Prozess (vehicle_can_gateway, erhoehte Prioritaet) erzeugt; die Bedien- und Leitstandsebene liefert nur Sollwerte | Herkunft des Zaehlers; Verhalten bei blockierter Bridge | Bei kuenstlich blockierter dashboard_bridge (5 s) laeuft der alive_counter lueckenlos weiter; keine SIA-04-Ausloesung durch UI-Last. Was der Roboter tut, wenn aus ROS kein neuer Fahrbefehl mehr kommt, ist offen (VZ-18) | Gateway-/VCU-Alive-Counter statt Infotainment | BA-05, SA-19, SA-21 | T-14, IT-10 |
+| SIA-20 | PF1 | MUSS | alive_counter und crc8 der Kommandoframes werden ausschliesslich im Gateway-Prozess (vehicle_can_gateway, erhoehte Prioritaet) erzeugt; die Bedien- und Leitstandsebene liefert nur Sollwerte | Herkunft des Zaehlers; Verhalten bei blockierter Bridge | Bei kuenstlich blockierter dashboard_bridge (5 s) laeuft der alive_counter lueckenlos weiter; keine SIA-04-Ausloesung durch UI-Last. Inhalt der Frames waehrend der Blockade nach SIA-21 | Gateway-/VCU-Alive-Counter statt Infotainment | BA-05, SA-19, SA-21, SIA-21 | T-14, IT-10 |
+| SIA-21 | PF1 | MUSS | Das Gateway ueberwacht das Alter des letzten Fahrbefehls aus ROS 2 und sendet nach Ablauf der Frist den Nullbefehl (v=0, omega=0) mit 50 Hz, bis ein neuer Fahrbefehl eintrifft | Zeit vom letzten Fahrbefehl bis zum ersten Nullbefehl auf dem Bus (K4) und bis Motor-PWM 0 (K5) | Frist 300 ms (D-11); Nullbefehl nach hoechstens 350 ms, Motor-PWM 0 nach hoechstens 400 ms (L1 Abschnitt 13.5); in K4 mit den Ankunftsluecken am Eingang des Gateways zu bestaetigen | Ersatzwert bei Signalausfall im Gateway | SA-11, SIA-17, SIA-20, VZ-18 | T-15 (can_cmd_timeout_test, zusaetzlicher Fall: Quelle in ROS 2 faellt aus); IT-11 in K5 |
 
 ### K5 – CAN_PRIMARY
 
@@ -518,6 +529,7 @@ K7 ist fuer MZ2, was K1 fuer MZ1 war: linke Seite des V.
 | SIA-19 | T-14 | PF1 | Pruefstandtest | K4 | — |
 | SIA-17 | T-15, IT-11 | PF1 | Fahrversuch | K4, K5 | P-CAN3 |
 | SIA-20 | T-14, IT-10 | PF1 | Fahrversuch | K4 | — |
+| SIA-21 | T-15, IT-11 | PF1 | Fahrversuch | K4, K5 | P-CAN3 |
 | FA-30 | IT-02, IT-03, IT-06 | PF1 | Fahrversuch | K5 | P1/P2, P4 (Wiederholung) |
 | SIA-16 | SV-04 | PF1 | Typgenehmigung | K5, K6 | P-CAN3 |
 | SA-16 | SV-04 | PF1 | Typgenehmigung | K6 | — |
@@ -563,7 +575,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 
 ## 8 Entscheidungen
 
-### 8.1 Entschieden (D-01, D-02 und D-05 am 2026-09-03, D-06 am 2026-12-26)
+### 8.1 Entschieden (D-01, D-02 und D-05 am 2026-09-03, D-06 und D-11 am 2026-12-26)
 
 | ID | Entscheidung | Begruendung (Daten → Regel → Schluss) | Wirkung |
 | --- | --- | --- | --- |
@@ -571,6 +583,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 | D-02 | Dritter XIAO ESP32-S3 als Radar-ECU, reiner CAN-Knoten, Objektliste ueber CAN | Drive-ECU 11/11 Pins, Sensor-ECU >= 7/11; Radar braucht 5. Alle USB-Ports belegt → Knoten ohne USB, Versorgung aus 5-V-Rail, Flashen am Laptop. Entspricht dem Kfz-Muster Radarsteuergeraet mit Objektliste | K2 (Node RADAR_ECU, 0x300 ff.), S-B, K10 |
 | D-05 | Timeout des CAN-Kommandos im Modus `CAN_PRIMARY`: 300 ms. Entschieden in K1 am 2026-09-03 (Arbeitsplan K0–K2, K1.4), hier nachgetragen am 2026-12-25 | Der Fahrbefehl kommt zyklisch mit 50 Hz; 15 ausbleibende Nachrichten in Folge gelten als Ausfall der Quelle. Der Wert liegt unter dem Failsafe-Timeout von 500 ms, damit der schnellere Pfad schneller abgesichert ist (L1 Abschnitt 13.3) → 300 ms. Bestaetigung mit den Ankunftsluecken von 0x400 aus dem Modus `CAN_SHADOW` in K4 | Abschnitt 4; L1 SIA-17 und NFA-18 mit Abschnitt 13.5 |
 | D-06 | ID-Vergabe: Es gelten die Kennungen der Anforderungsliste L1. Die doppelt belegten Kennungen dieses Plans sind zusammengelegt oder neu nummeriert (Abschnitt 1.7). Neue Kennungen vergibt nur noch L1 | L1 und dieser Plan hatten ab FA-18, NFA-13, SA-11, SIA-11, T-10 und IT-11 dieselben Nummern verschieden belegt; nach Annahme A3 gelten die Kennungen aus K1 → Plan umbenannt, neue Anforderungen und Testfaelle in L1 v1.10 aufgenommen. Freigegeben am 2026-12-26 (VZ-2) | Alle Tabellen |
+| D-11 | Bleibt der Fahrbefehl aus ROS 2 am Gateway 300 ms aus, sendet das Gateway den Nullbefehl mit 50 Hz weiter. Kommt wieder ein Fahrbefehl, faehrt der Roboter ohne Moduswechsel weiter. Die Nummer D-10 ist fuer die Vorrangregel aus K3 vorgesehen | Der Joystick sendet alle 100 ms, Nav2 alle 50 ms; ein ausgefallener Joystick-Befehl (Luecke 200 ms) loest keinen Stopp aus, zwei in Folge (300 ms) liegen an der Grenze. Eine Sendepause statt des Nullbefehls wuerde den CAN-Timeout anhaengen: rund 650 statt hoechstens 400 ms bis Motor-PWM 0 → Nullbefehl nach 300 ms. Freigegeben am 2026-12-26 (VZ-18), Bestaetigung der Frist in K4 | K4, K5; L1 SA-11, SIA-20, SIA-21, Abschnitte 13.3 und 13.5 |
 
 ### 8.2 Offen
 
@@ -587,7 +600,7 @@ Verteidigbare Zwischenstaende (jeder mit geschlossenem Nachweis):
 
 | Kuerzel | Quelle | Verwendung |
 | --- | --- | --- |
-| L1 | Anforderungsliste L1 v1.10, 2026-12-26 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
+| L1 | Anforderungsliste L1 v1.11, 2026-12-26 (docs/anforderungsliste-L1.md) | ID-Schema, Spalten, Randbedingungen, Bestandsschwellwerte |
 | COMM | docs/architecture/communication.md | Dual-Path-Bestand, CAN-Notstopp 0x120/0x141, Latenz < 20 ms |
 | K1 | docs/architecture/signalbedarf.md | Signalbedarf, Betriebsmodi, Safety-Regeln (A1) |
 | PLAN-v1 | Ausbauplan K0–K10, Gesamtueberblick nach K0 und K1 | Paketinhalte, Befunde BA-01–BA-04, T-09, P-CAN2 |

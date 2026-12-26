@@ -3,7 +3,7 @@
 | Feld | Inhalt |
 | --- | --- |
 | Dokumenttyp | Claude-Code-Auftrag und Ablauf fuer Ausbaupaket K3 (Phasenplan v2.2, Abschnitt 4) |
-| Version | 1.1 (Entwurf; Kennungen und Arbiter am 2026-12-26 an Phasenplan v2.6 und L1 v1.10 angeglichen, sonst Stand 2026-09-03) |
+| Version | 1.2 (Entwurf; Kennungen, Arbiter und Testnummern am 2026-12-26 an Phasenplan v2.6 und L1 v1.10 angeglichen, sonst Stand 2026-09-03) |
 | Datum | 2026-09-03 |
 | Eingangsbedingung | G0 erfuellt: Tag k2-dbc-v1, T-09 65/65, P-CAN2 Teil A (Fall 1). Nachtraege aus der K2-Abnahme (0x131-Offset, C-Compile-Test, NFA-Abgleich) erledigt oder in Phase 0 enthalten |
 | Ausgangsbedingung | IT-10, IT-18, IT-09 (erweitert) bestanden; P-CAN2 Teil B mit dem G1-Kriterium zu NFA-19 erfuellt; BA-04 geklaert; BA-05 Ursache benannt und behoben; Tag k3-sensor-can-v1 |
@@ -24,7 +24,7 @@ Jan                                    Claude Code
    BA-04 mit Raedern am Boden                   IT-09 erweitert
 4  Freigabe Sensor-Flash               Phase 2  Sensor-Firmware: Offsets,
                                                 Pack-Funktionen, ggf. S-02
-5  T-06/IT-07 (Failsafe) wiederholen,  Phase 5  Protokolle, Doku, Tests
+5  T-01, T-07, IT-08 wiederholen,      Phase 5  Protokolle, Doku, Tests
    P-CAN2 Teil C (optional, Offsets)
 6  Review, Tag k3-sensor-can-v1
 ```
@@ -41,7 +41,7 @@ Phase 0 bis 1 und 3 koennen sofort starten; sie aendern keine Firmware. Phase 2 
 | J4 | BA-05 Diagnoseleiter mit aktiver Objekterkennung: (1) `ros2 topic hz /servo_cmd`; (2) `ros2 topic hz /imu` parallel zu `candump can0,1F0:7FF`; (3) `top -H` je Thread fuer hailo_runner, micro_ros_agent, dashboard_bridge + Rate des Deadman-Topics | Drei Messwerte an Claude Code (Phase 4) |
 | J5 | BA-04: Roboter mit Raedern am Boden, 10 min Stand, `/cliff` muss false bleiben; T-05 wiederholen | T-05-Protokoll |
 | J6 | Freigabe Sensor-Flash erst nach J3 (Teil B liegt vor) | — |
-| J7 | Nach dem Flash: T-06 und IT-07 wiederholen (Failsafe, Cliff-Direktpfad SIA-01/SIA-03 < 20 ms) — das ist ein geaenderter Sicherheitspfad, kein Doku-Update | Testprotokolle |
+| J7 | Nach dem Flash: T-01 (Failsafe, SIA-04), T-07 (Kantenstopp auf dem Pi 5, SIA-01 < 50 ms) und IT-08 (CAN-Direktpfad, SIA-03 < 20 ms) wiederholen — das ist ein geaenderter Sicherheitspfad, kein Doku-Update | Testprotokolle |
 | J8 | Optional Teil C (`C1`, `C2`): dieselben Profile mit Offsets aktiv; zeigt den Offset-Effekt getrennt vom Controller | P-CAN2-C |
 
 ## 3 Claude-Code-Auftrag K3
@@ -126,8 +126,8 @@ Phase 2 – Sensor-Firmware (einziger Flash in K3; erst nach meiner Freigabe,
    den Wert. Sonst S-02 -> K4, im Bericht markieren, DBC-Attribut bleibt.
  - Kein Empfang neuer Frames (0x160, 0x170, 0x410) — K4/K5.
  - Versionsstring config_sensors.h hochziehen, CHANGELOG.
- - Testskripte fuer T-06/IT-07 (Failsafe, Cliff-Direktpfad) unveraendert
-   lauffaehig; ich messe nach dem Flash.
+ - Testskripte fuer T-01, T-07 und IT-08 (Failsafe, Kantenstopp,
+   CAN-Direktpfad) unveraendert lauffaehig; ich messe nach dem Flash.
 
 Phase 3 – Vorrang der Kommandoquellen (BA-03, SIA-15):
  - Prioritaeten: Sicherheitslogik (Cliff/LiDAR-Stop) > Joystick > Nav2 >
@@ -175,8 +175,8 @@ Wichtig:
    0x160 rastend, Freigabe ueber operating_mode. Alle drei werden im
    Gateway-Prozess erzeugt, nie in der Bedien- und Leitstandsebene (SIA-20).
  - Punkt 5 (S-02, 0x141 zyklisch): aendert den Notstopppfad. Nur mit
-   Wertpruefung im Fahrkern; danach T-06/IT-07 pflichtig (SIA-01/SIA-03
-   < 20 ms). Im Zweifel nach K4 verschieben.
+   Wertpruefung im Fahrkern; danach T-01, T-07 und IT-08 pflichtig
+   (SIA-04, SIA-01 < 50 ms, SIA-03 < 20 ms). Im Zweifel nach K4 verschieben.
  - Punkt 6 (t_timeout 300 ms, L1 13.3): in K3 nicht anfassen. Der Shadow
    Mode in K4 liefert die Ankunftsluecken von 0x400; erst dann D-05 mit
    Daten nachschaerfen.
@@ -204,7 +204,7 @@ Noch nicht committen. Nicht flashen ohne Freigabe.
 | IT-18 | 1 Publisher; Vorrang 100/100 | SIA-15 |
 | IT-09 erweitert | FA-13-Schwellwerte unter Lastprofil A2 | NFA-21 |
 | T-05 | 0 Cliff-Fehlalarme in 10 min mit Bodenkontakt | BA-04 |
-| T-06, IT-07 | Failsafe und Cliff-Direktpfad nach Sensor-Flash unveraendert | SIA-01, SIA-03 |
+| T-01, T-07, IT-08 | Failsafe, Kantenstopp und CAN-Direktpfad nach Sensor-Flash unveraendert | SIA-04, SIA-01, SIA-03 |
 | Bericht | S-02-Entscheidung, Vorrangregel-Vorschlag (D-10), NFA-Abgleich | D-06, Punkt 4/5 |
 
 G1 ist bestanden, wenn NFA-19 mit < 0,1 % ueber 10 min und NFA-21 erfuellt sind. Dann K4.

@@ -10,11 +10,12 @@ Firmware nach:
   z2  In Abschnitt 13.5 gilt je Quelle: Timeout wie in 13.3,
       Abschaltzeit = Verarbeitung + Timeout + 50 ms,
       Stillstandszeit = Abschaltzeit + 200 ms, soweit angegeben.
-  z3  NFA-18, SIA-12 und SIA-17 nennen je Quelle genau die Werte aus 13.5.
+  z3  NFA-18, SIA-12, SIA-17 und SIA-21 nennen je Quelle genau die Werte aus
+      13.5.
 
 Aendert sich ein Timeout, schlaegt der Test fehl, bis die Schwellwerte
-nachgezogen sind. Den Timeout in CAN_PRIMARY (D-05) gibt es in der Firmware
-noch nicht, z1 prueft ihn deshalb nicht. Zu jeder Regel gibt es eine
+nachgezogen sind. Den Timeout in CAN_PRIMARY (D-05) und die Frist am Eingang
+des Gateways (D-11) gibt es im Code noch nicht, z1 prueft sie deshalb nicht. Zu jeder Regel gibt es eine
 Negativprobe mit genau einer eingebauten Abweichung.
 
 Auftrag: transfer/auftrag-zeitkette.md, Abschnitt 3.
@@ -39,13 +40,15 @@ ZUSCHLAG_AUSLAUF_MS = 200
 MICRO_ROS = ("SERIAL_REFERENCE", "CAN_SHADOW")
 FAHRBEFEHL = (*MICRO_ROS, "CAN_PRIMARY")
 KANTE = "Kantensignal"
-QUELLEN = (*FAHRBEFEHL, KANTE)
+GATEWAY = "Eingang des Gateways"
+QUELLEN = (*FAHRBEFEHL, KANTE, GATEWAY)
 
 #: Anforderung -> ueberwachte Quellen und Spalte in der Schwellwerttabelle von 13.5
 ANFORDERUNGEN = {
     "NFA-18": (FAHRBEFEHL, "Stillstandszeit"),
     "SIA-12": ((KANTE,), "Abschaltzeit"),
     "SIA-17": (FAHRBEFEHL, "Abschaltzeit"),
+    "SIA-21": ((GATEWAY,), "Abschaltzeit"),
 }
 
 
@@ -180,11 +183,11 @@ def _schwellwerte(zelle):
 
 
 def regel_z3(l1):
-    """NFA-18, SIA-12 und SIA-17 nennen je Quelle genau die Werte aus 13.5."""
+    """NFA-18, SIA-12, SIA-17 und SIA-21 nennen je Quelle genau die Werte aus 13.5."""
     kette = _kette(l1)
     zeilen = {
         zeile["ID"]: zeile
-        for abschnitt in ("5.1", "7.1")
+        for abschnitt in ("5.1", "7.1", "7.3")
         for tabelle in _tabellen(l1, abschnitt)
         for zeile in tabelle
         if "ID" in zeile
@@ -264,3 +267,18 @@ def test_negativprobe_z3_alter_schwellwert(tmp_path):
     befunde = regel_z3(_kopie(tmp_path, L1, muster, r"\g<1>300 ms"))
     print("\n" + "\n".join(befunde))
     assert befunde == ["NFA-18 CAN_PRIMARY: 300 ms, 13.5 nennt 550 ms"]
+
+
+def test_negativprobe_z2_frist_am_gateway(tmp_path):
+    """Eine laengere Frist in 13.3 faellt auf, wenn 13.5 nicht nachgezogen ist."""
+    muster = r"^(\| alle Modi, .*Eingang des Gateways: Fahrbefehl aus ROS 2 \| )300 ms"
+    befunde = regel_z2(_kopie(tmp_path, L1, muster, r"\g<1>1000 ms"))
+    print("\n" + "\n".join(befunde))
+    assert befunde == ["13.5 Eingang des Gateways Timeout: 300 ms, erwartet 1000 ms (13.3)"]
+
+
+def test_negativprobe_z3_abschaltzeit_am_gateway(tmp_path):
+    muster = r"^(\| SIA-21 \| PF1 \| MUSS \|.*Eingang des Gateways <= )400 ms"
+    befunde = regel_z3(_kopie(tmp_path, L1, muster, r"\g<1>650 ms"))
+    print("\n" + "\n".join(befunde))
+    assert befunde == ["SIA-21 Eingang des Gateways: 650 ms, 13.5 nennt 400 ms"]
