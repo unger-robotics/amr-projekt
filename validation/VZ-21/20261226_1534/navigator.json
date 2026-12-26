@@ -1,0 +1,90 @@
+{
+  "messung": "vz21_ausfall_navigator",
+  "bestanden": true,
+  "ohne_unnoetige_sperre": true,
+  "grenze_s": 0.6,
+  "halt_s": 2.0,
+  "rechenzeit_sicherheitsknoten_prozent": 17.6,
+  "normalbetrieb": {
+    "zeit_mit_ziel_s": 34.2,
+    "rueckmeldungen": 3421,
+    "median_ms": 10.0,
+    "p99_ms": 12.3,
+    "groesste_luecken_ms": [
+      13.6,
+      13.9,
+      13.9,
+      14.3,
+      17.8
+    ],
+    "luecken_ueber_frist": 0,
+    "sperren_ohne_eingriff": 0
+  },
+  "versuche": [
+    {
+      "eingriff": "angehalten 1",
+      "t_eingriff": 1798295713.6318085,
+      "t_ende": 1798295715.6483674,
+      "beobachtet_s": 2.0,
+      "fahrt_vorher": true,
+      "nullbefehl_ms": 499,
+      "letzter_fahrbefehl_cmd_vel_ms": 479,
+      "gesperrte_befehle_nav_cmd_vel": 28,
+      "fahrbefehle_cmd_vel_nach_grenze": 0,
+      "weg_m": 0.062,
+      "verstoss": false,
+      "gueltig": true,
+      "bestanden": true,
+      "weiterfahrt_nach_ms": 12
+    },
+    {
+      "eingriff": "angehalten 2",
+      "t_eingriff": 1798295715.7679074,
+      "t_ende": 1798295717.7738442,
+      "beobachtet_s": 2.0,
+      "fahrt_vorher": true,
+      "nullbefehl_ms": 513,
+      "letzter_fahrbefehl_cmd_vel_ms": 492,
+      "gesperrte_befehle_nav_cmd_vel": 28,
+      "fahrbefehle_cmd_vel_nach_grenze": 0,
+      "weg_m": 0.032,
+      "verstoss": false,
+      "gueltig": true,
+      "bestanden": true,
+      "weiterfahrt_nach_ms": 37
+    },
+    {
+      "eingriff": "angehalten 3",
+      "t_eingriff": 1798295717.8856015,
+      "t_ende": 1798295719.8973684,
+      "beobachtet_s": 2.0,
+      "fahrt_vorher": true,
+      "nullbefehl_ms": 545,
+      "letzter_fahrbefehl_cmd_vel_ms": 475,
+      "gesperrte_befehle_nav_cmd_vel": 13,
+      "fahrbefehle_cmd_vel_nach_grenze": 0,
+      "weg_m": 0.034,
+      "verstoss": false,
+      "gueltig": true,
+      "bestanden": true,
+      "weiterfahrt_nach_ms": 13
+    },
+    {
+      "eingriff": "beendet",
+      "t_eingriff": 1798295720.6264894,
+      "t_ende": 1798295734.642192,
+      "beobachtet_s": 14.0,
+      "fahrt_vorher": true,
+      "nullbefehl_ms": 505,
+      "letzter_fahrbefehl_cmd_vel_ms": 484,
+      "gesperrte_befehle_nav_cmd_vel": 173,
+      "fahrbefehle_cmd_vel_nach_grenze": 0,
+      "weg_m": 0.056,
+      "verstoss": false,
+      "gueltig": true,
+      "bestanden": true,
+      "navigator_neu_gestartet": false
+    }
+  ],
+  "code": 0
+}
