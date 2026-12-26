@@ -1,0 +1,51 @@
+# Messung zu VZ-19: Haltezeit des velocity_smoother
+
+Faellt der Nav2-Regler waehrend der Fahrt aus, wiederholt der `velocity_smoother` den letzten Fahrbefehl bis zum Ablauf von `velocity_timeout`. Gesucht ist der kleinste Wert, bei dem der Roboter im normalen Betrieb nicht unnoetig bremst. Hintergrund: VZ-19 in `docs/plan/verzahnung-leitbuch-winner.md`.
+
+**Ergebnis:** `velocity_timeout` ist in `nav2_params.yaml` auf 0,4 s gesetzt (vorher 1,0 s aus der Voreinstellung von Nav2). Festgelegt am 26.12.2026.
+
+## 1 Luecken zwischen den Fahrbefehlen am Roboter
+
+| Feld | Inhalt |
+| --- | --- |
+| Datum | 26.12.2026, 12:31 bis 12:32 (Zeiten in `ergebnis.json` in UTC) |
+| Aufbau | aufgebockt, Raeder frei; Pi auf `6366ca5`, Nav2 1.3.14, `velocity_timeout` 1,0 s |
+| Stack | `full_stack.launch.py` mit Voreinstellungen: SLAM, Nav2, Sicherheitslogik; ohne Kamera, Objekterkennung, Benutzeroberflaeche und CAN-Bridge |
+| Messprogramm | `ros2 run my_bot nav_cmd_gap_test --dauer 60`, dazu drei Nav2-Ziele 1,2 bis 1,5 m vor dem Roboter |
+| Rohdaten | `20261226_1231/ergebnis.json` |
+
+| Groesse | Wert |
+| --- | --- |
+| Fahrbefehle, davon ungleich null | 1123, 1119 |
+| Fahrzeit | 57,1 s (mindestens 30 s) |
+| Median, 99-Prozent-Quantil | 50,0 ms, 100,0 ms |
+| Groesste Luecke | 101,7 ms |
+| Luecken ueber 0,2 s | 0 |
+| Hoechste Last des Pi 5 (1-Minuten-Mittel) | 1,94 bei vier Kernen |
+
+- Die laengsten Luecken stammen vom `behavior_server`, der beim Drehen auf der Stelle planmaessig mit 10 Hz sendet. Der Regler (20 Hz) meldete keinen verpassten Takt.
+- Zwei von drei Zielen wurden erreicht. Zum dritten fand der Planer keinen Weg; das loeste die Drehung aus.
+- Keine Kantenmeldung, keine Batteriesperre, Motor-PWM nach dem Ende der Messung 0 (CAN 0x220).
+
+## 2 Wirkung der Haltezeit
+
+Gemessen am 26.12.2026 auf dem Mac im Container mit dem echten `velocity_smoother` 1.3.14 und der `nav2_params.yaml` des Projekts, ohne Roboter. Eingespielt wurden Fahrbefehle von 0,15 m/s mit 20 Hz.
+
+| `velocity_timeout` | Laeufe | Nullbefehl nach dem letzten Fahrbefehl, hoechstens | Luecke 250 ms | Luecke 350 ms | Luecke 450 ms |
+| --- | --- | --- | --- | --- | --- |
+| 1,0 s (vorher) | 10 | 1101 ms | bremst nicht | bremst nicht | bremst nicht |
+| 0,5 s | 5 | 575 ms | bremst nicht | nicht geprueft | bremst nicht |
+| **0,4 s** | 10 | 499 ms | bremst nicht | bremst nicht | bremst |
+| 0,3 s | 5 | 402 ms | bremst nicht | nicht geprueft | bremst |
+
+## 3 Begruendung fuer 0,4 s
+
+- 0,4 s sind rund das Vierfache der groessten gemessenen Luecke.
+- Der Regler wartet selbst bis zu 0,3 s auf eine aktuelle Costmap (`costmap_update_timeout`, Voreinstellung in Nav2 1.3.14), bevor er abbricht und einen Nullbefehl sendet. Mit einem Takt von 50 ms entsteht so eine Luecke bis 350 ms, die noch zum normalen Betrieb gehoert. Mit 0,3 s wuerde der Roboter dabei schon bremsen.
+- Faellt der Regler aus, legt der Roboter bei 0,15 m/s rechnerisch noch hoechstens rund 8 cm zurueck statt rund 17 cm.
+
+## 4 Grenzen
+
+- Ein einzelner Lauf, aufgebockt. Der LiDAR sah dabei keine Bewegung.
+- Ohne Kamera, Objekterkennung und Benutzeroberflaeche. **Offen:** dieselbe Messung unter voller Last. Liegt dort eine Luecke ueber 0,35 s, ist der Wert neu festzulegen.
+- Am Roboter ist der Ausfall des Reglers mit 0,4 s nicht geprueft.

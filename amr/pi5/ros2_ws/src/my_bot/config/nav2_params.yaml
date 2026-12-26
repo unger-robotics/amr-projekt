@@ -13,6 +13,7 @@
 #   N6  collision_monitor, docking_server, route_server: nicht gestartet
 #       (E-J4, eigene Launch-Datei nav2_navigation.launch.py), daher ohne Abschnitt
 #   3.3 enable_stamped_cmd_vel: false ausdruecklich (Twist bleibt Standard)
+# Seit dem 26.12.2026 ausserdem velocity_timeout: 0.4 im velocity_smoother (VZ-19).
 # Alle uebrigen Werte unveraendert gegenueber Humble.
 # =============================================================================
 amcl:
@@ -257,3 +258,7 @@ velocity_smoother:
   ros__parameters:
     use_sim_time: false
     enable_stamped_cmd_vel: false
+    # So lange (s) wiederholt der Knoten den letzten Fahrbefehl, wenn der Regler ausfaellt,
+    # danach bremst er (VZ-19). Nav2-Standard: 1.0. Nicht unter 0.35 setzen: Der Regler
+    # wartet selbst bis zu 0.3 s auf eine aktuelle Costmap (costmap_update_timeout).
+    velocity_timeout: 0.4

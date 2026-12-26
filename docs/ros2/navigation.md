@@ -12,6 +12,7 @@ Der Nav2-Stack (`use_nav:=True`) stellt autonome Zielnavigation bereit:
 - **Controller:** Regulated Pure Pursuit (RPP), 20 Hz, desired_linear_vel: 0.15 m/s (Projektwert; Nav2-Default: 0.5 m/s)
 - **Planer:** NavFn (Dijkstra), 10 Hz
 - **Costmap:** 2D, 0.05 m Aufloesung
+- **Haltezeit:** Faellt der Controller aus, wiederholt der `velocity_smoother` den letzten Fahrbefehl hoechstens 0,4 s lang und bremst dann (`velocity_timeout`, Projektwert; Nav2-Default: 1,0 s)
 - **Konfiguration:** `config/nav2_params.yaml`
 
 Zielpunkte koennen ueber RViz2 (`2D Nav Goal`), per Kartenklick in der Benutzeroberflaeche oder programmatisch gesetzt werden.

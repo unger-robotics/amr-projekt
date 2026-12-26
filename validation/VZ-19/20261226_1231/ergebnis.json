@@ -1,0 +1,85 @@
+{
+  "messung": "nav_cmd_gap",
+  "topic": "/cmd_vel_nav",
+  "quellen": [
+    "behavior_server",
+    "controller_server"
+  ],
+  "auswertbar": true,
+  "befehle": 1123,
+  "fahrbefehle_ungleich_null": 1119,
+  "fahrzeit_s": 57.1,
+  "median_ms": 50.0,
+  "p99_ms": 100.0,
+  "groesste_ms": 101.7,
+  "ueberschreitungen": {
+    "0.2": 0,
+    "0.3": 0,
+    "0.4": 0,
+    "0.5": 0,
+    "1.0": 0
+  },
+  "groesste_luecken": [
+    {
+      "uhrzeit": "11:32:12.371",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 101.7,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:11.771",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.4,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:11.971",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.2,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:10.671",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.2,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:10.371",
+      "sendezeit_ms": 100.2,
+      "empfangszeit_ms": 100.1,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:11.571",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.1,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:11.171",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.1,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:10.971",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.1,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:11.271",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.0,
+      "offen": false
+    },
+    {
+      "uhrzeit": "11:32:12.171",
+      "sendezeit_ms": 100.0,
+      "empfangszeit_ms": 100.0,
+      "offen": false
+    }
+  ],
+  "timestamp": "2026-12-26T11:32:16.649326"
+}
