@@ -128,7 +128,7 @@ Fahrversuche und Phasentests vom Maerz 2026, CAN-Baseline vom 02.09.2026, jeweil
 | PID-Regelfrequenz        | 50 Hz, Jitter < 2 ms                     | ECU-Zykluszeit         | PASS   |
 | Geradeausfahrt mit IMU   | 2,1 cm Drift, 0,06° Heading              | Spurhaltung (LKA)      | PASS   |
 | Rotation 360°            | 1,88° Fehler                             | Lenkwinkelkalibrierung | PASS   |
-| Cliff-Latenz (Pi 5)      | 2,0 ms                                   | AEB-Ansprechzeit       | PASS   |
+| Cliff-Latenz (Pi 5)      | 2,0 ms, Zuordnung nicht eindeutig        | AEB-Ansprechzeit       | offen  |
 | Cliff-Bremsweg           | 1,0 cm                                   | Bremsweg bei v_max     | PASS   |
 | LiDAR-Scanrate           | 7,7 Hz                                   | Lidar-Scanrate         | PASS   |
 | Datenverlust micro-ROS   | < 0,1 %                                  | Botschaftsverlust      | PASS   |

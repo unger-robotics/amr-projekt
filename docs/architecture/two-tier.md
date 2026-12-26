@@ -42,7 +42,7 @@ Der AMR implementiert sechs gestaffelte Sicherheitsebenen. Die ersten vier liege
 | 2 | Batterie-Unterspannung | < 9.5 V (Hysterese +0.3 V), Messfehler oder kein Batteriestatus fuer 1500 ms | gemessen ≤ 98 ms (Unterspannung) | Sensor- und Sicherheitsbasis, INA260 |
 | 3 | CAN-Notstopp | Cliff (0x120), Battery-Shutdown (0x141) oder 0x120 fehlt laenger als 200 ms | gemessen ≤ 48 ms (Cliff), ≤ 278 ms (Ausfall) | CAN-Bus, kein Pi 5 noetig |
 | 4 | Inter-Core-Watchdog | 50 Durchlaeufe von `loop()` ohne Fortschritt auf Core 1 | nicht gemessen | Lokal auf Fahrkern |
-| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` OR `/range/front` < 100 mm OR Sensorwert aelter als 0,5 s (nur Vorwaertsfahrt) | gemessen 2,0 ms auf dem Pi 5 von `/cliff` bis Nullbefehl | Pi 5, Docker, micro-ROS |
+| 5 | Cliff-Safety-Knoten (ROS2) | `/cliff` OR `/range/front` < 100 mm OR Sensorwert aelter als 0,5 s (nur Vorwaertsfahrt) | 2,0 ms auf dem Pi 5 von `/cliff` bis Nullbefehl, dem Knoten nicht eindeutig zugeordnet, Messung zu wiederholen | Pi 5, Docker, micro-ROS |
 | 6 | Dashboard Deadman-Timer | Weder Heartbeat noch Fahrbefehl > 300 ms | rechnerisch 300 bis 350 ms zuzueglich Uebertragung, nicht gemessen | Netzwerk, Browser |
 
 Die Messwerte der Ebenen 1 bis 3 stammen vom 25.12.2026 (aufgebockt, Firmware 4.2.0 und 3.2.0) und sind obere Schranken, weil der Drive-Knoten die Motor-PWM nur alle 100 ms meldet. Der Messwert der Ebene 5 stammt vom Maerz 2026 (Firmware 4.0.0 und 3.0.0, ROS 2 Humble). Nach jeder Sperre der Ebenen 1 bis 3 faehrt der Roboter erst mit einem neuen Fahrbefehl weiter.

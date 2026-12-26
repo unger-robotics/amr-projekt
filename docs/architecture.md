@@ -137,7 +137,7 @@ Beispiel: Cliff-Erkennung bis Dashboard-Anzeige und Motorstopp:
                                             tv=0, tw=0
 ```
 
-Zwei parallele Pfade: ROS2 (ueber den Pi 5; dort gemessen 2,0 ms von `/cliff` bis Nullbefehl) und CAN (direkt MCU-zu-MCU, gemessen ≤ 48 ms bis Motor-PWM 0). Der CAN-Pfad ist die Rueckfallebene bei Ausfall von Pi 5 oder micro-ROS.
+Zwei parallele Pfade: ROS2 (ueber den Pi 5; 2,0 ms von `/cliff` bis Nullbefehl, Zuordnung nicht eindeutig, Messung zu wiederholen) und CAN (direkt MCU-zu-MCU, gemessen ≤ 48 ms bis Motor-PWM 0). Der CAN-Pfad ist die Rueckfallebene bei Ausfall von Pi 5 oder micro-ROS.
 
 ## Architekturregel
 

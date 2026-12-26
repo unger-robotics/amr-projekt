@@ -108,4 +108,4 @@ graph TD
   style CAN_Pfad fill:#0B131E,stroke:#00FF66,color:#cdd9e5
 ```
 
-Zwei parallele Pfade: ROS2 (ueber den Pi 5; dort gemessen 2,0 ms von `/cliff` bis Nullbefehl) und CAN (direkt MCU-zu-MCU, gemessen ≤ 48 ms bis Motor-PWM 0).
+Zwei parallele Pfade: ROS2 (ueber den Pi 5; 2,0 ms von `/cliff` bis Nullbefehl, Zuordnung nicht eindeutig, Messung zu wiederholen) und CAN (direkt MCU-zu-MCU, gemessen ≤ 48 ms bis Motor-PWM 0).

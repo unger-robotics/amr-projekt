@@ -65,7 +65,7 @@ ROS 2 Jazzy, Firmware 4.2.0 und 3.2.0, 25.12.2026, Roboter aufgebockt am Laborne
 | Stopp bei `docker stop` | 80 ms |
 | Servos Pan/Tilt | 9 von 9 Stellungen erreicht |
 | micro-ROS-Agent endet beim Verbindungsaufbau | 10 von 10 Faellen ohne Watchdog-Neustart, danach wieder verbunden |
-| Host-Tests ohne Hardware (`tests/`) | 138 bestanden am 25.12.2026; ohne Fachbibliothek 137, die Pruefung der Buchseiten entfaellt dann |
+| Host-Tests ohne Hardware (`tests/`) | 145 bestanden am 26.12.2026; ohne Fachbibliothek 144, die Pruefung der Buchseiten entfaellt dann |
 
 Der Stopp nach dem letzten Fahrbefehl und der Lauf mit 275 ms entstanden mit der Vorversion `6b39d14`.
 
@@ -77,7 +77,7 @@ Diese Pruefungen liefen mit ROS 2 Humble, Firmware 4.0.0 und 3.0.0. Mit dem aktu
 |---|---|---|---|
 | Geradeausfahrt 1 m mit IMU-Korrektur | 09.03.2026 | 2,1 cm Drift, 0,06° Richtungsfehler | `planung/messprotokoll_phase1_phase2.md` |
 | Drehung 360° | 09.03.2026 | 1,88° Fehler | ebenda |
-| Sicherheitsknoten: `/cliff` bis Nullbefehl auf `/cmd_vel` | 09.03.2026 | 2,0 ms auf dem Pi 5 | ebenda |
+| Sicherheitsknoten: `/cliff` bis Nullbefehl auf `/cmd_vel` | 09.03.2026 | 2,0 ms auf dem Pi 5; das Messprogramm sendete bei der Kante selbst einen Nullbefehl, der Wert ist dem Sicherheitsknoten daher nicht eindeutig zugeordnet | ebenda |
 | SLAM, Pfadfehler (ATE, RMSE) | 10.03.2026 | 0,19 m | `planung/messprotokoll_phase3.md` |
 | Navigation, 4 Wegpunkte im Quadrat 1 m x 1 m | 15.03.2026 | 4 von 4 erreicht, hoechstens 2,2 cm Fehler | `planung/messprotokoll_phase4.md` |
 | ArUco-Docking | 15.03.2026 | 10 von 10, im Mittel 0,73 cm Versatz | ebenda |
