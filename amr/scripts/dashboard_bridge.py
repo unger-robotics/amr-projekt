@@ -2376,6 +2376,7 @@ def _interrupt_once(_signum, _frame):
     """
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
     raise KeyboardInterrupt
 
 
@@ -2388,6 +2389,8 @@ def main(args=None):
     rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
     signal.signal(signal.SIGINT, _interrupt_once)
     signal.signal(signal.SIGTERM, _interrupt_once)
+    # launch am Terminal weggefallen: Der Kernel sendet SIGHUP an die ganze Gruppe.
+    signal.signal(signal.SIGHUP, _interrupt_once)
     node = DashboardBridge()
     try:
         rclpy.spin(node)

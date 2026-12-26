@@ -12,6 +12,7 @@ Alle Skripte werden via Symlinks aus `my_bot/my_bot/` referenziert und sind als 
 | `gemini_semantic_node.py` | Gemini Cloud semantische Analyse mit Sensorfusion (Ultraschall + LiDAR + Kamera, `/vision/semantics`, nur bei `/vision/enable`=True) |
 | `hailo_inference_node.py` | (Legacy) Direkter Hailo-8 Zugriff, ersetzt durch UDP-Pattern |
 | `cliff_safety_node.py` | cmd_vel-Multiplexer mit Cliff-Notbremse (subscribt /cliff, muxed Nav2+Dashboard) |
+| `launch_guard.py` | Waechter, kein ROS-Knoten: beendet den Stack geordnet, wenn `ros2 launch` selbst wegfaellt (SIGTERM, SIGKILL, Absturz) |
 | `audio_feedback_node.py` | WAV-Wiedergabe via aplay/MAX98357A (subscribt /audio/play) |
 | `can_bridge_node.py` | CAN-Bus Bridge: Empfaengt CAN-Frames und publiziert auf Standard-Sensor-Topics (/imu, /range/front, /cliff, /battery), fensterbasierte Heartbeat-Drift-Erkennung (30 s) |
 | `respeaker_doa_node.py` | ReSpeaker DoA/VAD (USB, `/sound_direction`, `/is_voice`) |

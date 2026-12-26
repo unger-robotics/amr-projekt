@@ -17,7 +17,7 @@ Sicherheitsverhalten:
   - Navigator ausgefallen: Fahrbefehle aus Nav2 gesperrt, wenn die laufende Rueckmeldung zum Ziel
                            laenger als 0,5 s ausbleibt (VZ-21). Stuerzt der bt_navigator ab,
                            bleibt sein letzter gemeldeter Stand "aktiv"
-  - Shutdown:              Finaler Null-Twist auf /cmd_vel (SIGINT oder SIGTERM)
+  - Shutdown:              Finaler Null-Twist auf /cmd_vel (SIGINT, SIGTERM oder SIGHUP)
 """
 
 import math
@@ -293,9 +293,11 @@ def main(args=None):
     # Eigene Signalbehandlung statt der von rclpy: Der rclpy-Handler faehrt den
     # Kontext bei SIGINT sofort herunter, danach laesst sich der finale
     # Null-Twist nicht mehr senden (on_shutdown-Callbacks laufen erst nach
-    # rcl_shutdown). SIGTERM (Eskalation von ros2 launch) wie SIGINT behandeln.
+    # rcl_shutdown). SIGTERM (Eskalation von ros2 launch) und SIGHUP (launch am
+    # Terminal weggefallen) wie SIGINT behandeln.
     rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
     signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
+    signal.signal(signal.SIGHUP, _raise_keyboard_interrupt)
     node = CliffSafetyNode()
     try:
         rclpy.spin(node)
@@ -306,6 +308,7 @@ def main(args=None):
         # beide an) duerfen das Aufraeumen nicht unterbrechen.
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
         node.send_final_stop()
         node.destroy_node()
         rclpy.try_shutdown()

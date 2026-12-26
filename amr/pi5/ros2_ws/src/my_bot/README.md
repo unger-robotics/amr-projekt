@@ -106,6 +106,7 @@ my_bot/
     hailo_udp_receiver_node.py         # Hailo UDP Receiver im Container (*)
     imu_test.py                        # Gyro-Drift und Accelerometer-Bias Test (*)
     kinematic_test.py                  # Kinematik-Verifikation (*)
+    launch_guard.py                    # Waechter: beendet den Stack, wenn launch wegfaellt (*)
     motor_test.py                      # Motor-Deadzone-Test (*)
     nav_cmd_gap_test.py                # Luecken auf /cmd_vel_nav, liest nur mit (*)
     nav_square_test.py                 # Quadratfahrt-Test (*)
@@ -142,6 +143,7 @@ my_bot/
 | `odom_to_tf` | Wandelt `/odom` (Odometry) in dynamischen TF `odom -> base_link` um |
 | `aruco_docking` | Visual Servoing mit ArUco-Markern (State Machine: SEARCHING -> APPROACHING -> DOCKED) |
 | `cliff_safety_node` | cmd_vel-Multiplexer mit Cliff-Notbremse (muxed Nav2 + Dashboard) |
+| `launch_guard` | Waechter, kein ROS-Knoten: beendet den Stack geordnet, wenn `ros2 launch` selbst wegfaellt; startet nur ueber `full_stack.launch.py` |
 | `audio_feedback_node` | WAV-Wiedergabe via aplay/MAX98357A (subscribt /audio/play) |
 | `can_bridge_node` | CAN-to-ROS2 Bridge: SocketCAN-Frames zu Sensor-Topics (select-basiert, ~8% CPU) |
 | `dashboard_bridge` | WebSocket- (Port 9090) und MJPEG-Bridge (Port 8082) fuer das Dashboard |

@@ -83,6 +83,8 @@ docker compose build
 
 **Beenden:** Als PID 1 startet `entrypoint.sh` den Waechter `stop_guard.py`. Bei `docker stop` und `docker compose down` sendet er allen Prozessen im Container SIGINT (wie Strg+C), wartet auf ihr Ende und beendet die micro-ROS-Agenten zuletzt, damit der finale Nullbefehl den Fahrkern erreicht. `docker kill` und `docker rm -f` umgehen den Waechter. `init: true` in der Compose-Datei wuerde ihn abschalten, weil `entrypoint.sh` dann nicht mehr PID 1 ist.
 
+**launch faellt weg:** Nach SIGTERM oder SIGKILL endet `ros2 launch`, ohne seine Knoten zu beenden. `full_stack.launch.py` startet deshalb `launch_guard`: Er bemerkt das Ende von `launch` nach hoechstens rund 50 ms, beendet alle Prozesse dieses Starts in derselben Reihenfolge wie `stop_guard.py` und meldet das in `docker logs amr_ros2`. Grenze: Werden `launch` und `launch_guard` zugleich hart beendet, bleiben Prozesse zurueck, die `docker stop amr_ros2` beendet. Nach einem Start am Terminal sind das nur die Agenten, der Antrieb steht. Nach einem Start ohne Terminal oder aus einer Shell laufen alle Knoten weiter und der Antrieb faehrt weiter.
+
 ## Hilfs-Skripte
 
 **run.sh** -- Convenience-Wrapper fuer `docker compose up -d` + `docker compose exec`. Beliebige Befehle via `./run.sh <befehl>` ausfuehrbar (z.B. `./run.sh ros2 topic list`). Bei jedem Aufruf:

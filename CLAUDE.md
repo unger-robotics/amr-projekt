@@ -158,7 +158,7 @@ except ImportError:
     from my_bot.amr_utils import quaternion_to_yaw
 ```
 
-**Beenden:** In `main()` `rclpy.try_shutdown()` statt `rclpy.shutdown()` (der rclpy-Signalhandler hat den Kontext nach Strg+C schon beendet) und `ExternalShutdownException` mit abfangen. Knoten, die beim Beenden einen Stopp auf `/cmd_vel` senden, initialisieren mit `SignalHandlerOptions.NO` und setzen SIGINT/SIGTERM auf `signal.default_int_handler` (Vorbild `dashboard_bridge.py`), sonst scheitert der Stopp am geschlossenen Kontext.
+**Beenden:** In `main()` `rclpy.try_shutdown()` statt `rclpy.shutdown()` (der rclpy-Signalhandler hat den Kontext nach Strg+C schon beendet) und `ExternalShutdownException` mit abfangen. Knoten, die beim Beenden einen Stopp auf `/cmd_vel` senden, initialisieren mit `SignalHandlerOptions.NO` und setzen SIGINT/SIGTERM auf `signal.default_int_handler` (Vorbild `dashboard_bridge.py`), sonst scheitert der Stopp am geschlossenen Kontext. Startet `full_stack.launch.py` einen solchen Knoten, behandelt er auch SIGHUP: Faellt launch am Terminal weg, sendet der Kernel es an alle, den Rest beendet `launch_guard`.
 
 ## Voraussetzungen
 

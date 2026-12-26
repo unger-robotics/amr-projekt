@@ -20,6 +20,7 @@ Verwendung:
   ros2 launch my_bot full_stack.launch.py use_slam:=False  # Nur Navigation mit bestehender Karte
 """
 
+import os
 import signal
 
 from launch import LaunchDescription
@@ -29,6 +30,7 @@ from launch.actions import (
     ExecuteProcess,
     IncludeLaunchDescription,
     RegisterEventHandler,
+    SetEnvironmentVariable,
 )
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit, OnProcessStart, OnShutdown
@@ -149,6 +151,18 @@ def generate_launch_description():
         "(erfordert use_respeaker:=True)",
     )
 
+    # --- 0. Waechter: beendet den Stack, wenn launch selbst wegfaellt (SIGTERM, SIGKILL, Absturz) ---
+    # launch beendet seine Knoten nur nach SIGINT, sonst liefen sie verwaist weiter. Die Variable
+    # kennzeichnet alle Prozesse dieses Starts; beide Eintraege stehen deshalb vor allen anderen.
+    mark_processes = SetEnvironmentVariable("AMR_LAUNCH_PID", str(os.getpid()))
+    launch_guard = ExecuteProcess(
+        respawn=True,
+        respawn_delay=1.0,
+        cmd=[ExecutableInPackage(package="my_bot", executable="launch_guard")],
+        name="launch_guard",
+        output="screen",
+    )
+
     # --- 0a. RPLIDAR A1 (immer aktiv) ---
     # Jazzy (rplidar_ros 2.1.0): nur das Programm rplidar_composition, kein
     # Parameter scan_frequency (unter Humble 7,0); Scanrate in J4 gegen
@@ -197,10 +211,11 @@ def generate_launch_description():
     # Die Agenten ignorieren SIGINT (trap vor exec, die PID bleibt gleich). Strg+C trifft sonst alle
     # Prozesse der Gruppe gleichzeitig, die Agenten enden ohne eigene Signalbehandlung sofort, und der
     # finale Nullbefehl der Sicherheitslogik bzw. der Dashboard-Bridge erreicht den Fahrkern nicht mehr.
-    # Beendet werden sie per SIGTERM, siehe Abschnitt 9a.
+    # Beendet werden sie per SIGTERM, siehe Abschnitt 9a. SIGHUP ebenso: Der Kernel sendet es an die
+    # ganze Gruppe, wenn launch als Sitzungsfuehrer am Terminal (run.sh) wegfaellt.
     # Aufruf ohne ros2 run: Dessen Python-Prozess gibt SIGTERM nicht an den Agenten weiter, der Agent
     # liefe verwaist weiter.
-    agent_ignores_sigint = ["sh", "-c", 'trap "" INT; exec "$@"', "micro_ros_agent"]
+    agent_ignores_sigint = ["sh", "-c", 'trap "" INT HUP; exec "$@"', "micro_ros_agent"]
 
     # --- 1a. micro-ROS Agent Drive (Serial Transport) ---
     # Verbindet Drive ESP32-S3 ueber UART/USB-CDC mit dem ROS2-Graphen.
@@ -638,6 +653,8 @@ def generate_launch_description():
             declare_use_respeaker,
             declare_use_voice,
             # Nodes / Prozesse
+            mark_processes,
+            launch_guard,
             rplidar_node,
             laser_tf,
             *agent_stop_order,
