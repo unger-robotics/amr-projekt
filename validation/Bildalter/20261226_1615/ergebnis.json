@@ -1,0 +1,63 @@
+{
+  "messung": "bildalter_hailo_runner",
+  "urteil": "BESTANDEN",
+  "pruefungen": {
+    "Alter 95 % <= 0.2 s": true,
+    "Alter max <= 0.3 s": true,
+    "Alter waechst <= 0.05 s": true,
+    "Rate >= 4.8 Hz": true,
+    "Pause <= 0.5 s": true
+  },
+  "alt": {
+    "bilder": 125,
+    "marken_lesbar": 1.0,
+    "rate_hz": 5.0,
+    "groesste_pause_s": 0.201,
+    "alter_ab_bridge_s": {
+      "median": 8.356,
+      "p95": 15.827,
+      "max": 16.628
+    },
+    "alter_erste_5_s": 1.684,
+    "alter_letzte_5_s": 15.027,
+    "alter_ab_kamerastempel_s": {
+      "median": 8.359,
+      "max": 16.632
+    },
+    "kamera_hz": 14.96,
+    "timestamp_minus_capture_ms": {
+      "median": 38.5,
+      "max": 40.1
+    },
+    "inferenz_ms_median": 35.4,
+    "cpu_runner_prozent_eines_kerns": 9.5,
+    "cpu_bridge_prozent_eines_kerns": 15.6,
+    "cpu_pi_gesamt_prozent": 10.7
+  },
+  "neu": {
+    "bilder": 125,
+    "marken_lesbar": 1.0,
+    "rate_hz": 5.0,
+    "groesste_pause_s": 0.2,
+    "alter_ab_bridge_s": {
+      "median": 0.038,
+      "p95": 0.044,
+      "max": 0.166
+    },
+    "alter_erste_5_s": 0.034,
+    "alter_letzte_5_s": 0.043,
+    "alter_ab_kamerastempel_s": {
+      "median": 0.042,
+      "max": 0.17
+    },
+    "kamera_hz": 15.0,
+    "timestamp_minus_capture_ms": {
+      "median": 69.1,
+      "max": 75.7
+    },
+    "inferenz_ms_median": 35.4,
+    "cpu_runner_prozent_eines_kerns": 11.8,
+    "cpu_bridge_prozent_eines_kerns": 15.7,
+    "cpu_pi_gesamt_prozent": 11.1
+  }
+}

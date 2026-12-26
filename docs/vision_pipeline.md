@@ -123,7 +123,7 @@ Ohne Hailo-8L NPU oder bei deaktivierter Vision (`use_vision:=False`) laufen Kam
 
 `timestamp - capture_time` umfasst die Wartezeit bis zur Auswertung (bis zu einem Kamerabildabstand, rund 67 ms) und die Verarbeitung im Runner. `capture_time` ist dagegen keine Sensorzeit:
 
-- Ein eigener Thread (`LatestFrame`) liest den MJPEG-Strom laufend mit und behaelt nur das neueste Bild; die Inferenz holt es mit hoechstens 5 Hz ab. In einem Test auf dem Mac (Container, 15 Bilder/s, 30 s) war das Bild bei der Auswertung hoechstens 0,07 s alt, ohne diesen Thread bis zu 15 s. Auf dem Pi sind Bildalter und zusaetzliche Rechenzeit nicht gemessen.
+- Ein eigener Thread (`LatestFrame`) liest den MJPEG-Strom laufend mit und behaelt nur das neueste Bild; die Inferenz holt es mit hoechstens 5 Hz ab. Auf dem Pi 5 (15 Bilder/s, 25 s, ohne SLAM und Nav2) war das Bild bei der Auswertung im Median 0,04 s und hoechstens 0,17 s alt, ohne diesen Thread bis zu 16,6 s. Der Runner braucht 11,8 % statt 9,5 % eines Kerns (`validation/Bildalter/README.md`).
 - Die Stempel von `/camera/image_raw` gehen beim JPEG-Schritt der `dashboard_bridge` verloren.
 - `capture_time` ist damit eine Obergrenze des Bildzeitpunkts (Phase-0-Bericht K7-V, B-V7).
 
