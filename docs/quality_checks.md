@@ -26,6 +26,29 @@ pip3 install pre-commit
 pre-commit install
 ```
 
+## Lokal pruefen mit make
+
+Das `Makefile` im Projektstamm buendelt Pruefungen und Tests fuer Python, C und C++. Es braucht weder Roboter noch ROS 2 und flasht nichts.
+
+```bash
+make check SRC=amr/scripts/launch_guard.py   # eine Datei pruefen
+make all                                     # alles pruefen und testen
+make test FALL=Battery                       # nur passende Testfaelle, in allen Sprachen
+```
+
+| Befehl | Wirkung |
+|---|---|
+| `make` | Uebersicht aller Befehle |
+| `make check` | ruff, mypy, clang-format, Vergleich des erzeugten C-Codes mit der DBC, C und C++ uebersetzen |
+| `make test` | pytest und GoogleTest |
+| `make python`, `make c`, `make cpp` | nur eine Sprache pruefen und testen |
+| `make test-c17`, `test-c23`, `test-cpp17`, `test-cpp20` | nur ein Sprachstandard (die Firmware nutzt C++17) |
+| `make asan` | C- und C++-Tests mit AddressSanitizer und UndefinedBehaviorSanitizer |
+| `make test-linux` | Tests zu `launch_guard` im Jazzy-Container; auf dem Mac ueberspringt `make test` sie |
+| `make clean` | `build/lokal` loeschen |
+
+Die Ziele laufen gleichzeitig. Ohne Fehler erscheint eine Zeile je Testdatei, sonst die ganze Ausgabe. Voraussetzung auf dem Mac: `.venv` nach `requirements-dev.txt` und `brew install cmake googletest llvm`.
+
 ## Pre-commit Hooks (11 Hooks)
 
 | # | Hook | Quelle | Aufgabe |
@@ -119,9 +142,22 @@ Die Tests laufen auf dem Host ohne Hardware (`.venv/bin/python -m pytest tests/`
 | `tests/test_launch_guard.py` | Waechter `amr/scripts/launch_guard.py` mit nachgestelltem launch: Reihenfolge beim Beenden (Agenten zuletzt), haengender Knoten, nach SIGHUP schon aufraeumender Knoten, fremder Start, Strg+C; nur unter Linux, sonst uebersprungen |
 | `tests/test_verzahnung.py` | Zuordnung von Leitbuch, Anforderungsliste L1 und Phasenplan: Kennungen, Pfade, Projektstand, Versionen, Buchseiten, Umlaute; je Regel eine Negativprobe. Buchseiten nur mit `AMR_FACHBIBLIOTHEK`, Projektstand nicht in einem flachen Klon |
 | `tests/test_zeitkette.py` | Zeitkette vom letzten Fahrbefehl bis zum Stillstand (L1 Abschnitt 13.5): Timeouts wie in `config_drive.h` und `ros_topics.hpp`, Rechenregel, Schwellwerte von NFA-18, SIA-12, SIA-17 und SIA-21; je Regel mindestens eine Negativprobe |
+| `tests/test_can_bridge.py` | CAN-Bridge `amr/scripts/can_bridge_node.py` gegen die Signaldatenbank: Kennungen, Skalierungen, zu kurze Rahmen, Servobefehl; `rclpy` und der Socket durch Attrappen ersetzt |
 | `tests/test_nav_cmd_gap.py` | ROS-freie Auswertung von `amr/scripts/nav_cmd_gap_test.py` (Luecken zwischen Fahrbefehlen aus Nav2) mit synthetischen Daten |
 
 GitHub Actions fuehrt alle Suiten ueber `.github/workflows/can-dbc-check.yml` aus.
+
+## Automatisierte Tests (GoogleTest)
+
+Die C- und C++-Tests in `tests/gtest/` startet `make test` auf dem Host, GitHub Actions fuehrt sie nicht aus:
+
+| Datei | Gegenstand |
+|---|---|
+| `can_code_test.cpp` | aus der DBC erzeugter C-Code (`amr_vehicle.c`) gegen von Hand berechnete Rahmen, in C17 und C23 |
+| `drive_test.cpp` | gesendete CAN-Rahmen des Drive-Knotens gegen die DBC, PID-Regler, Kinematik, in C++17 und C++20 |
+| `sensor_test.cpp` | gesendete CAN-Rahmen des Sensor-Knotens gegen die DBC, in C++17 und C++20 |
+
+Damit ist die CAN-Schnittstelle auf beiden Seiten gegen dieselbe Signaldatenbank geprueft: das Senden in der Firmware (C++) und das Empfangen in der Bridge (`tests/test_can_bridge.py`).
 
 ## Grenzen
 

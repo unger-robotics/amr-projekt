@@ -273,7 +273,7 @@ Einmalig einrichten: `python3 -m venv .venv && .venv/bin/pip install -r requirem
 
 ### Tests und Validierung
 
-Automatisierte Tests gibt es nur auf dem Host, ohne Hardware: `.venv/bin/python -m pytest tests/` (CAN-DBC-Pruefung T-09 und `bag_check`). GitHub Actions fuehrt die Host-Tests bei Aenderungen an `hardware/can-bus/`, `scripts/can_*`, `tests/`, `docs/anforderungsliste-L1.md`, `docs/plan/phasenplan-v2.md`, `docs/plan/verzahnung-leitbuch-winner.md` oder an den Zeitkonstanten der Firmware (`config_drive.h`, `ros_topics.hpp`) aus (`.github/workflows/can-dbc-check.yml`); `./scripts/can_generate.sh` erzeugt C-Code und Signalkatalog aus der DBC.
+Automatisierte Tests gibt es nur auf dem Host, ohne Hardware: `make all` prueft und testet Python, C und C++ (Uebersicht mit `make`, Einzelheiten in `docs/quality_checks.md`), `.venv/bin/python -m pytest tests/` nur Python. GitHub Actions fuehrt die Host-Tests bei Aenderungen an `hardware/can-bus/`, `scripts/can_*`, `tests/`, `docs/anforderungsliste-L1.md`, `docs/plan/phasenplan-v2.md`, `docs/plan/verzahnung-leitbuch-winner.md` oder an den Zeitkonstanten der Firmware (`config_drive.h`, `ros_topics.hpp`) aus (`.github/workflows/can-dbc-check.yml`); `./scripts/can_generate.sh` erzeugt C-Code und Signalkatalog aus der DBC.
 
 Die uebrige Validierung erfolgt experimentell ueber ROS2-Testknoten auf dem Pi 5 (V-Modell-Phasenplan). Aktorik- und Fahrtests nur nach Freigabe (siehe Freigaberegeln):
 
@@ -332,7 +332,7 @@ Ein Wartungsskript fuer das Host-System gibt es nicht mehr (`rover_wartung.sh` e
 - `planung/vortrag/` — Beamer-Praesentationen
 - `hardware/` — Hardware-Spezifikationen; `hardware/can-bus/amr_vehicle.dbc` ist die CAN-Signaldatenbank (Single Source of Truth). `hardware/latex/` und `hardware/kosten/` sind nur lokal (gitignored)
 - `validation/` — Messdaten und Auswertungen je Pruefung (P-CAN2, P-AD1)
-- `tests/` — pytest auf dem Host (CAN-DBC, bag_check)
+- `tests/` — pytest auf dem Host, C- und C++-Tests mit GoogleTest in `tests/gtest/` (Start ueber das `Makefile` im Projektstamm)
 - `transfer/` — Eingangsordner fuer Auftraege; uebernommene Inhalte gehoeren nach `docs/plan/` bzw. `validation/`
 
 Detaillierte CLAUDE.md fuer Teilbereiche: `amr/CLAUDE.md`, `amr/mcu_firmware/CLAUDE.md` und `dashboard/CLAUDE.md`.

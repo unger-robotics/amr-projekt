@@ -316,7 +316,7 @@ amr-projekt/
 ├── planung/                        Roadmap, Testanleitungen, Messprotokolle
 ├── projektarbeit/                  Projektarbeit (Markdown + LaTeX)
 ├── validation/                     Messdaten und Auswertungen (P-CAN2, P-AD1, PR1)
-├── tests/                          pytest auf dem Host (CAN-DBC, bag_check, Sicherheitslogik, Firmware)
+├── tests/                          pytest und GoogleTest auf dem Host (CAN, bag_check, Sicherheitslogik, Firmware)
 ├── scripts/                        Wartung, CAN-Codegenerator, Sync
 ├── sources/                        Literatur-Kernaussagen
 ├── suche/                          Literaturrecherche
@@ -328,6 +328,9 @@ Detaillierte Entwicklerdokumentation in `CLAUDE.md` (Root), `amr/CLAUDE.md`, `am
 ## Linting, Tests und CI
 
 ```bash
+# Python, C und C++ lokal pruefen und testen (Uebersicht: make)
+make all
+
 # Python
 ruff check amr/                    # Lint (Zeilenlaenge 100, Python 3.12)
 ruff format --check amr/           # Format
