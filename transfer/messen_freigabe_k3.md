@@ -32,7 +32,7 @@ Gleiche Dashboard-Ansichten wie in A1/A2, gleiche 600 s. Das Skript arbeitet nur
 
 **Lesen — drei Zahlen entscheiden:**
 
-| Groesse                      | Soll (NFA-13) | Teil A zum Vergleich (A1 / A2) | Bruecke A1-B2 |
+| Groesse                      | Soll (G1, NFA-19) | Teil A zum Vergleich (A1 / A2) | Bruecke A1-B2 |
 |----------------------------|---------------|--------------------------------|--------------|
 | Verlust 0x200 in B1 und B2 | < 0,1 %       | 21,5 / 27,4 %                  | aus P-CAN2-B |
 | `rx_over_errors` Δ         | 0             | 6674 / 6001                    | aus P-CAN2-B |

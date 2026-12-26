@@ -44,7 +44,7 @@ Paketindex packages.ros.org, `noble` bzw. `jammy`, `main`, `binary-arm64`, Stand
 | `ros-*-cv-bridge` | 3.2.1 | 4.1.0 | verfuegbar; haengt an `python3-numpy` und `python3-opencv` des Systems [Q12] |
 | `ros-*-rviz2`, `rqt` | 11.2.30, 1.1.10 | 14.1.24, 1.6.4 | verfuegbar |
 | `ros-*-micro-ros-agent` | fehlt | fehlt | wie heute aus Source; Zweig `jazzy` in micro-ROS-Agent und micro_ros_msgs vorhanden [Q14]; `ros-jazzy-micro-ros-msgs` 1.0.0 als Paket vorhanden |
-| `ros-*-twist-mux`, `twist-stamper` | 4.3.0, 0.0.5 | 4.5.0, 0.0.5 | verfuegbar (Arbiter FA-19, Adapter Twist/TwistStamped) |
+| `ros-*-twist-mux`, `twist-stamper` | 4.3.0, 0.0.5 | 4.5.0, 0.0.5 | verfuegbar (moeglicher Arbiter vor der Sicherheitslogik, SIA-15; Adapter Twist/TwistStamped) |
 | `ros-*-ros2-socketcan` | 1.4.0 | 1.4.0 | verfuegbar (heute nicht genutzt) |
 | Firmware `micro_ros_platformio` | `board_microros_distro = humble` | `jazzy` ist unterstuetzter Wert, auch am festgelegten Commit `cfee17f` | [Q13]; Standardwert dort ist `kilted`, daher den Wert immer ausdruecklich setzen |
 

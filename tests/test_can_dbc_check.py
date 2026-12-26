@@ -206,7 +206,7 @@ def test_schritt_5_generat_aktuell():
 def test_schritt_6_buslast(db):
     last = can_model.bus_load_percent(db)
     print(f"\nRechnerische Buslast: {last:.2f} Prozent bei {can_model.BITRATE_BIT_S} bit/s")
-    assert last < 30.0, "NFA-14: Buslast hoechstens 30 Prozent"
+    assert last < 30.0, "NFA-13: Buslast hoechstens 30 Prozent"
 
 
 # --- Schritt 7: Pruefsumme -------------------------------------------------

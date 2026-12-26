@@ -60,5 +60,5 @@ zusaetzlich die Summe aller Aenderungen.
 | Profil A2: Verlust je ID [%] | |
 | Profil A2: Burst-Fenster und IDs als 3. Frame | |
 | Profil A2: Ueberlauf-Error-Frames im Log | |
-| Bewertung NFA-13 (< 0,1 % je ID ueber 10 min; rx_over_errors und Bus-Error Delta = 0) | |
+| Bewertung fuer G1, NFA-19 (< 0,1 % je ID ueber 10 min; rx_over_errors und Bus-Error Delta = 0) | |
 | Unterschrift / Freigabe | offen |

@@ -3,11 +3,11 @@
 | Feld | Inhalt |
 | --- | --- |
 | Dokumenttyp | Arbeitsplan zu Phasenplan v2.1 (Pakete K0, K1, K2; Spike S-A Teil A) |
-| Version | 1.3 (Entwurf; 1.2 um Nachtraege zum Stand 2026-12-25 ergaenzt, der Text von damals bleibt stehen; 1.1 um die Ergebnisse von S-A vorher ergaenzt: Tick-Regel und Zykluszeit 0x200/0x201 = 40 ms, T-09 Schritte 9 und 10, Umsetzungsstand K2 in Anhang A.8) |
+| Version | 1.4 (Entwurf; 1.4 stellt die Kennungen auf L1 v1.10 um, sonst unveraendert; 1.2 um Nachtraege zum Stand 2026-12-25 ergaenzt, der Text von damals bleibt stehen; 1.1 um die Ergebnisse von S-A vorher ergaenzt: Tick-Regel und Zykluszeit 0x200/0x201 = 40 ms, T-09 Schritte 9 und 10, Umsetzungsstand K2 in Anhang A.8) |
 | Datum | 2026-09-03 |
 | Autor | Jan (Entwurf erstellt mit KI-Assistent, Freigabe offen) |
 | Bezug | docs/plan/phasenplan-v2.md (v2.1), Anforderungsliste L1 v1.1 (docs/anforderungsliste-L1.md), docs/firmware/sensors-actuators.md, docs/architecture/signalbedarf.md (K1), amr/mcu_firmware/*/include/twai_can.hpp (Bestandslayout) |
-| Nachtrag | Nachtrag 2026-12-25: Der Plan wurde gegen Phasenplan v2.1 und Anforderungsliste L1 v1.1 erstellt. Heutiger Stand der Bezugsdokumente: Phasenplan v2.4, Anforderungsliste L1 v1.3 |
+| Nachtrag | Nachtrag 2026-12-25: Der Plan wurde gegen Phasenplan v2.1 und Anforderungsliste L1 v1.1 erstellt. Heutiger Stand der Bezugsdokumente: Phasenplan v2.4, Anforderungsliste L1 v1.3. Nachtrag 2026-12-26: Kennungen, die der Phasenplan anders belegt hatte als L1, sind im ganzen Dokument auf L1 v1.10 umgestellt; die Zuordnung steht im Phasenplan v2.6, Abschnitt 1.7 |
 | Zweck | Was liegt vor (K0, K1), was ist vor K2 zu pruefen, was liefert K2 in welcher Reihenfolge, wie wird S-A vorher gemessen und ausgewertet |
 
 Reihenfolge der Arbeit: **S-A vorher zuerst** (10 min je Lastprofil, Bestand unveraendert), dann K2. Grund: S-A misst das System, wie es heute ist; jede K2-Aenderung an Firmware oder Verdrahtung wuerde die Vorher-Messung entwerten. K2 aendert weder Firmware noch Verdrahtung, kann also parallel beginnen — aber der Messlauf laeuft vor dem ersten Commit.
@@ -27,11 +27,11 @@ Befunde und Besitzer:
 
 | Befund | Inhalt | Wird geklaert in | Nachweis |
 | --- | --- | --- | --- |
-| BA-01 | 0x200: 4,58 % Frameverlust (K0, MCP2515) | S-A vorher (Ursache), G1 (Behebung) | P-CAN2 Teil A/B, NFA-13 |
+| BA-01 | 0x200: 4,58 % Frameverlust (K0, MCP2515) | S-A vorher (Ursache), G1 (Behebung) | P-CAN2 Teil A/B, NFA-19 |
 | BA-02 | steigende CAN-rx_errors | S-A vorher | P-CAN2 Teil A |
-| BA-03 | zwei /cmd_vel-Publisher | K3 (Arbiter, FA-19) | IT-11 |
+| BA-03 | zwei /cmd_vel-Publisher | K3 (Vorrang der Sicherheitslogik, SIA-15) | IT-18 |
 | BA-04 | /cliff waehrend K0 dauerhaft true | K3 (Bodenkontakt) | T-05 |
-| BA-05 | Steuerungsverlust bei aktiver Objekterkennung | K3 (Diagnoseleiter, NFA-15) | IT-09 erweitert |
+| BA-05 | Steuerungsverlust bei aktiver Objekterkennung | K3 (Diagnoseleiter, NFA-21) | IT-09 erweitert |
 
 S-A vorher misst bewusst mit und ohne Objekterkennung (Lastprofile A1/A2, Abschnitt 4): BA-01/BA-02 und BA-05 koennten dieselbe Ursache haben (Host-Latenz unter Last).
 
@@ -46,7 +46,7 @@ K1 ist fertig. K2 braucht aus signalbedarf.md konkrete Antworten. Was fehlt, leg
 | K1.3 | IDs fuer Pi-Frames (Kommandos) | uebernehmen | Vorschlag Bereich 0x400–0x4F0 (Abschnitt 3.3) |
 | K1.4 | Timeout-/Degraded-Regeln fuer den CAN-Kommandopfad | uebernehmen | D-05 (60 ms oder 500 ms), in DBC als Kommentar |
 | K1.5 | Zuordnung Anforderung ↔ Test mit ID-Reihen ab FA-18/SA-10/T-09 | IDs des Phasenplans daran ausrichten (D-06) | Phasenplan-IDs gelten vorlaeufig |
-| K1.6 | Servo-/Hardware-Kommandos (Pan, Tilt, Speed, LED, Motor-Limit) als Signalbedarf gelistet | uebernehmen | SA-15 wie im Phasenplan; LED/Motor-Limit → D-07 |
+| K1.6 | Servo-/Hardware-Kommandos (Pan, Tilt, Speed, LED, Motor-Limit) als Signalbedarf gelistet | uebernehmen | SA-21 wie im Phasenplan; LED/Motor-Limit → D-07 |
 | K1.7 | Layout von 0x150 (Servo-Status, in Plan v1 gelistet, in sensors-actuators.md nicht) | uebernehmen | aus config_sensors.h lesen; sonst als Platzhalter mit Kommentar "Layout zu bestaetigen" |
 
 Ausgang der Eingangspruefung: eine kurze Liste "aus K1 uebernommen" / "in K2 vorgeschlagen" am Kopf der DBC (als Kommentarblock) — das ist die Traceability K1 → K2.
@@ -201,7 +201,7 @@ Testtyp: Komponententest ohne Hardware (pytest, laeuft in CI). Abdeckungsziel: j
 | 3 | Roundtrip je Nachricht: encode(min), encode(max), encode(Zufall) → decode | Abweichung <= 1 Quantisierungsschritt; float32 exakt |
 | 4 | Attribute: jede zyklische Nachricht hat GenMsgCycleTime > 0 und GenMsgStartDelayTime gesetzt; Event-Nachrichten (0x141) GenMsgSendType = Event | vollstaendig |
 | 5 | Codegenerierung: generierte C-Header aus DBC neu erzeugen und mit eingecheckten vergleichen | diff leer |
-| 6 | Buslast: Summe(Rate x Bits) / 1e6 ausgeben; Bits je Frame = 47 + 8 x DLC (ohne Stuffing) | < 30 % (NFA-14); Wert im Testprotokoll |
+| 6 | Buslast: Summe(Rate x Bits) / 1e6 ausgeben; Bits je Frame = 47 + 8 x DLC (ohne Stuffing) | < 30 % (NFA-13); Wert im Testprotokoll |
 | 7 | E2E: crc8-Berechnung gegen drei bekannte Vektoren (Referenzimplementierung in Python) | Gleichheit |
 | 8 | ID-Regel: alle PI_VCU-IDs numerisch > 0x141; zusaetzlich Sicherheit vor Diagnose (0x160/0x170 vor der 0x2xx-Reihe) | wahr |
 | 9 | Tick-Regel: GenMsgCycleTime jeder DRIVE_ECU-Nachricht ist ganzzahliges Vielfaches von 20 ms und jeder SENSOR_ECU-Nachricht von 10 ms; 0x200/0x201 == 40 ms | wahr |
@@ -322,12 +322,12 @@ Das Skript zeichnet `candump -L "can0,0:0,#FFFFFFFF"` auf (Zeitstempel in us, Da
 | Fall | Beobachtung | Schluss | Konsequenz |
 | --- | --- | --- | --- |
 | 1 | `rx_over_errors` steigt (Delta > 0), `bus-error` bleibt 0; Verlust konzentriert auf IDs, die in Bursts als 3. Frame ankommen (im Bestand vor allem 0x200 als 3. Frame des 100-ms-Bursts 0x210, 0x220, 0x200, 0x201 des Fahrkerns; daneben 0x200/0x201 hinter 0x130/0x131, wenn beide Sender zusammenfallen, Anhang A.2) | MCP2515 ist das Problem (2 RX-Puffer, Host-Latenz) | Tausch auf MCP2518FD in K3, wie geplant. Kein Schieben. D-01 bestaetigt |
-| 2 | `rx_over_errors` bleibt 0, `bus-error` steigt; Verlust ueber IDs gleichverteilt; V4 nicht 60 Ohm oder Abtastpunkt 75 % vs. 80 % | Physikalische Schicht: Terminierung oder Abtastpunkt | Terminierung korrigieren, `sample-point 0.8`, Messung wiederholen. MCP2515 unschuldig: Tausch darf bis vor SV-04 (K6) geschoben werden, nicht weiter; K2 packt die Bestandsframes um (Kuer wird Pflicht), damit NFA-13 an G1 haelt |
+| 2 | `rx_over_errors` bleibt 0, `bus-error` steigt; Verlust ueber IDs gleichverteilt; V4 nicht 60 Ohm oder Abtastpunkt 75 % vs. 80 % | Physikalische Schicht: Terminierung oder Abtastpunkt | Terminierung korrigieren, `sample-point 0.8`, Messung wiederholen. MCP2515 unschuldig: Tausch darf bis vor SV-04 (K6) geschoben werden, nicht weiter; K2 packt die Bestandsframes um (Kuer wird Pflicht), damit NFA-19 an G1 haelt |
 | 3 | beide Zaehler 0, Verlust auf 0x200 trotzdem > 0,1 % | Dritte Ursache: Sender (TWAI-TX-Queue der Drive-ECU voll, Task-Timing), Messwerkzeug (candump-Puffer), oder Zaehlfehler in K0 | Erst finden, dann Hardware kaufen: TWAI-Alerts (TX-Fehler, Bus-Off) am Fahrkern loggen; candump mit groesserem Socket-Puffer; K0-Zaehlmethode gegen candump-Zaehlung pruefen |
 | 4 | beide Zaehler steigen | Zwei Ursachen ueberlagert | Erst Fall 2 beheben, Messung wiederholen, dann Fall 1 bewerten |
-| 5 | A2 deutlich schlechter als A1 | Host-Latenz unter Last ist beteiligt | Verstaerkt Fall 1; zusaetzlich Eingang fuer BA-05/NFA-15 |
+| 5 | A2 deutlich schlechter als A1 | Host-Latenz unter Last ist beteiligt | Verstaerkt Fall 1; zusaetzlich Eingang fuer BA-05/NFA-21 |
 
-Schwelle fuer "steigt": Delta >= 10 ueber 600 s. Schwelle fuer "Verlust": > 0,1 % je ID (NFA-13-Niveau); BA-01 lag bei 4,58 % auf 0x200 (erwartet: ca. 550 von 12 000 Frames in 10 min).
+Schwelle fuer "steigt": Delta >= 10 ueber 600 s. Schwelle fuer "Verlust": > 0,1 % je ID (Kriterium von G1 zu NFA-19); BA-01 lag bei 4,58 % auf 0x200 (erwartet: ca. 550 von 12 000 Frames in 10 min).
 
 ### 4.6 Protokollvorlage (validation/P-CAN2/P-CAN2-A.md)
 
@@ -473,7 +473,7 @@ und Verdrahtung sind unveraendert. Kein Flash, kein CAN-TX, keine Fahrbewegung.
 | Signalkatalog | `docs/architecture/can-signalkatalog.md` | erzeugt, in mkdocs eingehaengt |
 | Werkzeuge | `requirements-dev.txt` | cantools 43.0.2, pytest; Host-venv, Docker-Image unveraendert |
 
-Ergebnisse: Buslast rechnerisch 3,94 % bei 1 Mbit/s (NFA-14 Grenze 30 %);
+Ergebnisse: Buslast rechnerisch 3,94 % bei 1 Mbit/s (NFA-13 Grenze 30 %);
 Tick-Regel erfuellt (0x200/0x201 = 40 ms); alle Bestandslayouts unveraendert
 gegenueber Anhang A.3; jede Zeile des Signalbedarfs ist genau einer Nachricht
 zugeordnet (SA-10).
