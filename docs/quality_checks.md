@@ -39,11 +39,13 @@ make test FALL=Battery                       # nur passende Testfaelle, in allen
 | Befehl | Wirkung |
 |---|---|
 | `make` | Uebersicht aller Befehle |
-| `make check` | ruff, mypy, clang-format, Vergleich des erzeugten C-Codes mit der DBC, C und C++ uebersetzen |
+| `make check` | ruff, mypy, clang-format, clang-tidy, Vergleich des erzeugten C-Codes mit der DBC, C und C++ uebersetzen |
 | `make test` | pytest und GoogleTest |
 | `make python`, `make c`, `make cpp` | nur eine Sprache pruefen und testen |
 | `make test-c17`, `test-c23`, `test-cpp17`, `test-cpp20` | nur ein Sprachstandard (die Firmware nutzt C++17) |
 | `make asan` | C- und C++-Tests mit AddressSanitizer und UndefinedBehaviorSanitizer |
+| `make coverage` | Zeilenabdeckung mit HTML-Berichten in `build/lokal/coverage`; einzeln mit `coverage-python`, `coverage-c`, `coverage-cpp`. C und C++ nur auf dem Mac (Werkzeuge von Xcode) |
+| `make tidy` | clang-tidy mit Fehlerregeln, Abbruch bei Befund; `make tidy ALLE=1` listet auch die Stilhinweise nach `.clang-tidy`, ohne Abbruch |
 | `make test-linux` | Tests zu `launch_guard` im Jazzy-Container; auf dem Mac ueberspringt `make test` sie |
 | `make clean` | `build/lokal` loeschen |
 
@@ -145,11 +147,11 @@ Die Tests laufen auf dem Host ohne Hardware (`.venv/bin/python -m pytest tests/`
 | `tests/test_can_bridge.py` | CAN-Bridge `amr/scripts/can_bridge_node.py` gegen die Signaldatenbank: Kennungen, Skalierungen, zu kurze Rahmen, Servobefehl; `rclpy` und der Socket durch Attrappen ersetzt |
 | `tests/test_nav_cmd_gap.py` | ROS-freie Auswertung von `amr/scripts/nav_cmd_gap_test.py` (Luecken zwischen Fahrbefehlen aus Nav2) mit synthetischen Daten |
 
-GitHub Actions fuehrt alle Suiten ueber `.github/workflows/can-dbc-check.yml` aus.
+GitHub Actions fuehrt alle Suiten ueber `.github/workflows/can-dbc-check.yml` aus (Workflow "Host-Tests").
 
 ## Automatisierte Tests (GoogleTest)
 
-Die C- und C++-Tests in `tests/gtest/` startet `make test` auf dem Host, GitHub Actions fuehrt sie nicht aus:
+Die C- und C++-Tests in `tests/gtest/` startet `make test` auf dem Host. GitHub Actions fuehrt sie im selben Workflow aus, dazu ASan, UBSan und clang-tidy (`make test-c test-cpp asan tidy`):
 
 | Datei | Gegenstand |
 |---|---|
@@ -159,7 +161,9 @@ Die C- und C++-Tests in `tests/gtest/` startet `make test` auf dem Host, GitHub 
 
 Damit ist die CAN-Schnittstelle auf beiden Seiten gegen dieselbe Signaldatenbank geprueft: das Senden in der Firmware (C++) und das Empfangen in der Bridge (`tests/test_can_bridge.py`).
 
+Neue Host-Tests fuer die Firmware entstehen mit GoogleTest: Jeder Testfall ist einzeln waehlbar und meldet erwarteten und tatsaechlichen Wert. Die Pruefprogramme mit `assert` in `tests/firmware/` bleiben bestehen und laufen mit.
+
 ## Grenzen
 
-- **clang-tidy:** Auf Xtensa-Toolchain (ESP32) nicht verfuegbar. Statische C++-Analyse beschraenkt sich auf `clang-format`.
+- **clang-tidy:** Prueft die Header der Firmware auf dem Host gegen die Nachbildungen in `tests/firmware/`. `main.cpp` beider Knoten braucht die Xtensa-Toolchain (ESP32) und bleibt ungeprueft.
 - **Tests:** Automatisiert sind nur die Host-Tests ohne Hardware (siehe oben). Uebrige ROS-2-Knoten, `main.cpp` beider Firmwares und die Benutzeroberflaeche haben keine Unit-Tests; ihre Validierung erfolgt experimentell ueber ROS2-Testknoten (V-Modell-Phasenplan). Das Lesen einer Aufnahme mit `rosbag2_py` wird im Container mit einer Probeaufnahme geprueft.

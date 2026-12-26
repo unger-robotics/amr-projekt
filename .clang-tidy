@@ -1,5 +1,5 @@
 # clang-tidy Konfiguration fuer AMR ESP32 Firmware
-# Voraussetzung: compile_commands.json via 'pio run -t compiledb'
+# Aufruf: make tidy (Fehlerregeln), make tidy ALLE=1 (alle Regeln dieser Datei)
 ---
 Checks: >
   -*,
@@ -21,7 +21,7 @@ Checks: >
   -misc-non-private-member-variables-in-classes,
   -misc-no-recursion,
 WarningsAsErrors: ''
-HeaderFilterRegex: '(src/.*\.hpp|hardware/config\.h)'
+HeaderFilterRegex: 'mcu_firmware/(common|[a-z]+_node/include)/[^/]+\.(hpp|h)$'
 CheckOptions:
   - key: readability-identifier-naming.ClassCase
     value: CamelCase

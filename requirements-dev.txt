@@ -18,6 +18,7 @@
 # (reference_bags.yaml); ohne PyYAML wird sie uebersprungen.
 
 cantools==43.0.2
+coverage==7.18.0
 mkdocs-material==9.8.1
 mkdocs-minify-plugin==0.8.0
 mypy==2.4.1

@@ -1,14 +1,12 @@
-# T-09 can_dbc_check: prueft die CAN-Signaldatenbank ohne Hardware.
-# Testplan: docs/plan/arbeitsplan-k0-k2-s-a.md, Abschnitt 3.6.
-name: CAN-DBC pruefen
+# Host-Tests ohne Hardware: Python (pytest, darin T-09 can_dbc_check) sowie C und C++ (GoogleTest).
+# Testplan zu T-09: docs/plan/arbeitsplan-k0-k2-s-a.md, Abschnitt 3.6.
+name: Host-Tests
 
 on:
   push:
     paths:
       - "hardware/can-bus/**"
-      - "amr/mcu_firmware/common/can/**"
-      - "amr/mcu_firmware/common/ros_topics.hpp"
-      - "amr/mcu_firmware/drive_node/include/config_drive.h"
+      - "amr/mcu_firmware/**"
       - "amr/scripts/can_bridge_node.py"
       - "amr/scripts/can_e2e.py"
       - "amr/scripts/bag_check.py"
@@ -26,14 +24,14 @@ on:
       - "scripts/can_*.py"
       - "scripts/can_generate.sh"
       - "tests/**"
+      - "Makefile"
+      - ".clang-tidy"
       - "requirements-dev.txt"
       - ".github/workflows/can-dbc-check.yml"
   pull_request:
     paths:
       - "hardware/can-bus/**"
-      - "amr/mcu_firmware/common/can/**"
-      - "amr/mcu_firmware/common/ros_topics.hpp"
-      - "amr/mcu_firmware/drive_node/include/config_drive.h"
+      - "amr/mcu_firmware/**"
       - "amr/scripts/can_bridge_node.py"
       - "amr/scripts/can_e2e.py"
       - "amr/scripts/bag_check.py"
@@ -51,6 +49,8 @@ on:
       - "scripts/can_*.py"
       - "scripts/can_generate.sh"
       - "tests/**"
+      - "Makefile"
+      - ".clang-tidy"
       - "requirements-dev.txt"
       - ".github/workflows/can-dbc-check.yml"
   workflow_dispatch:
@@ -70,7 +70,20 @@ jobs:
       - name: Werkzeuge installieren
         run: pip install -r requirements-dev.txt
 
-      - name: T-09 ausfuehren
+      - name: pytest (T-09 und uebrige Host-Tests)
         env:
           PYTHON: python
         run: python -m pytest tests/ -v
+
+  c-cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Werkzeuge installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-tidy libgtest-dev libgmock-dev
+
+      - name: GoogleTest, ASan/UBSan und clang-tidy
+        run: make test-c test-cpp asan tidy

@@ -16,6 +16,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON) # fuer clang-tidy
 
 find_package(GTest CONFIG REQUIRED) # macOS: brew install googletest
 include(GoogleTest)
@@ -25,6 +26,9 @@ if(MODUS STREQUAL "asan")
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer
                         -fno-sanitize-recover=undefined)
     add_link_options(-fsanitize=address,undefined)
+elseif(MODUS STREQUAL "coverage")
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
 endif()
 
 set(MCU "${CMAKE_CURRENT_SOURCE_DIR}/../../amr/mcu_firmware")

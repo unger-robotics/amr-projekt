@@ -26,7 +26,8 @@ struct MockWire {
     uint8_t pca[256]{}, mpu[256]{};
     int short_reg = -1, nack = -1, missing = -1;
     bool stuck = false, mismatch = false;
-    int address = 0, reg = 0, index = 0, size = 0;
+    uint8_t address = 0, reg = 0;
+    int index = 0, size = 0;
     int pairs = 0, off_attempts = 0, reads = 0, samples = 0, pulses = 0;
     uint32_t sample_ms = 0; // Uhr laeuft waehrend der INA260-Abfrage weiter
     std::vector<uint8_t> tx;
