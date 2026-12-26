@@ -12,7 +12,7 @@ description: >-
 |---------------------|---------------------------------------------------------------------|
 | Projekt             | Autonomer Mobiler Roboter (AMR) fuer Intralogistik mit KLT-Transport |
 | Dokumenttyp         | Anforderungsliste nach VDI 2206, Stufe L1 (Lastenheft)             |
-| Version             | 1.11 (SIA-21: Fahrbefehl am CAN-Gateway ueberwacht, Abschnitt 11)   |
+| Version             | 1.12 (OP-13: Geltung fuer Akku- und Netzteilbetrieb, Abschnitt 9)   |
 | Datum               | 2026-12-26 (Erstfassung 2026-03-22)                                 |
 | Autor               | Jan                                                                 |
 | VDI-2206-Stufe      | L1 – Anforderungen definieren                                      |
@@ -602,6 +602,13 @@ ausschalten, ebenso nach jedem Betrieb (Benutzerhandbuch). Fuer die Umsetzung
 festlegen, ob die Firmware oder ein Knoten auf dem Pi 5 `/battery` auswertet
 und den Shutdown ausloest und welche Schaltung (BMS oder
 Unterspannungs-Lasttrennung) die Last vor der Tiefentladung trennt.
+**Festlegung 2026-12-26:** Ein BMS wird vorerst nicht eingebaut. Zwei
+3S-Schutzplatinen (25 A) sind vorhanden, aber nicht verbaut
+(`planung/kosten.md`). OP-13 gilt nur fuer den Betrieb am Akku. Am
+Labornetzteil mit abgeklemmtem Akku kann nichts tiefentladen; wo Versuche
+OP-13 voraussetzen, entfaellt diese Bedingung dort. Die Freigabe der
+Fahrversuche bleibt in jedem Fall noetig. Am Akku trennt nur der
+Hauptschalter von Hand, SIA-09 bleibt deshalb "Nicht umgesetzt".
 
 ---
 
@@ -705,6 +712,7 @@ Versionsnummer im Kopfbereich wird erhoeht.
 | 11 | SA-11 | Das Gateway haelt den letzten gueltigen Fahrbefehl ohne zeitliche Grenze | Das Gateway haelt ihn bis zum Ablauf der Frist aus SIA-21, danach sendet es den Nullbefehl. Schwellwert bleibt | Sonst faehrt der Roboter nach einem Ausfall der Quelle in ROS 2 mit dem letzten Sollwert weiter, weil der Timeout ueber CAN nicht ausloest (VZ-18) | 2026-12-26 | K4 |
 | 12 | SIA-20 | Status mit dem Zusatz "Verhalten bei ausbleibendem Sollwert aus ROS 2 noch festzulegen" | Zusatz gestrichen, Referenz um SIA-21 ergaenzt. Beschreibung und Schwellwert bleiben | Das Verhalten legt jetzt SIA-21 fest (VZ-18) | 2026-12-26 | K4 |
 | — | — | — | — | Version 1.11: SIA-21 aufgenommen (Abschnitt 11.5), Abschnitte 13.3 und 13.5 um den Eingang des Gateways ergaenzt, zwei Anforderungen angepasst (Nr. 11 und 12). Kein bestehender Schwellwert geaendert. | 2026-12-26 | — |
+| — | — | — | — | Version 1.12: keine Anforderung, kein Schwellwert und kein Status geaendert. OP-13 haelt fest, dass vorerst kein BMS eingebaut wird und dass der Befund nur den Betrieb am Akku betrifft, nicht den am Labornetzteil. | 2026-12-26 | — |
 
 ### 11.3 Aufnahmen in der Erweiterung K1
 
